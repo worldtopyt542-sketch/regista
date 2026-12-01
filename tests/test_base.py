@@ -103,8 +103,9 @@ class Fonti(unittest.TestCase):
             if "medium" in src:
                 raise RuntimeError("file troppo grande (928 MB)")
 
-        vecchi = fonti.pixabay, fonti.scarica, fonti.pexels, fonti.nasa
-        fonti.pixabay, fonti.scarica = pixabay, scarica
+        vecchi = fonti.pixabay, fonti.scarica, fonti.pexels, fonti.nasa, fonti.nitida, fonti.esa, fonti.nasa_foto
+        fonti.pixabay, fonti.scarica, fonti.nitida = pixabay, scarica, lambda *a: True
+        fonti.esa = fonti.nasa_foto = lambda q, u: None
         fonti.pexels = lambda q, u, c: None
         fonti.nasa = lambda q, u: {"id": "nasa:x", "src": "a~medium.mp4", "alt": ["a~medium.mp4", "a~small.mp4"],
                                    "credito": "NASA", "fonte": "NASA"}
@@ -113,7 +114,7 @@ class Fonti(unittest.TestCase):
             _, info = fonti.trova_clip("jupiter", "stock", set(), {"pixabay": "k"}, "/tmp", 0)
             fonti.trova_clip("saturn", "stock", set(), {"pixabay": "k"}, "/tmp", 1)
         finally:
-            fonti.pixabay, fonti.scarica, fonti.pexels, fonti.nasa = vecchi
+            fonti.pixabay, fonti.scarica, fonti.pexels, fonti.nasa, fonti.nitida, fonti.esa, fonti.nasa_foto = vecchi
             fonti.SPENTE.clear()
         self.assertEqual(info["src"], "a~small.mp4")
         self.assertEqual(chiamate, ["jupiter"])  # Pixabay non si riprova dopo la chiave rifiutata
@@ -175,13 +176,13 @@ class FotoNasa(unittest.TestCase):
     def test_foto_diventa_clip_verticale_e_le_piccole_si_scartano(self):
         import subprocess, tempfile, fonti
         with tempfile.TemporaryDirectory() as d:
-            for lato, atteso in ((2000, True), (600, False)):
+            for lato, atteso in ((4000, True), (2000, False)):  # 2000x1000: ritaglio 9:16 alto 1000, sgranato
                 img, out = os.path.join(d, f"f{lato}.jpg"), os.path.join(d, f"c{lato}.mp4")
                 subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"testsrc=s={lato}x{lato // 2}",
                                 "-frames:v", "1", img], check=True)
                 self.assertEqual(fonti.foto_in_clip(img, out, secondi=2), atteso)
-            self.assertAlmostEqual(editor.durata(os.path.join(d, "c2000.mp4")), 2.0, delta=0.2)
-            self.assertTrue(fonti.orizzontale(os.path.join(d, "c2000.mp4")))  # la foto larga resta larga
+            self.assertAlmostEqual(editor.durata(os.path.join(d, "c4000.mp4")), 2.0, delta=0.2)
+            self.assertTrue(fonti.orizzontale(os.path.join(d, "c4000.mp4")))  # la foto larga resta larga
 
 
 class FontiEsa(unittest.TestCase):
@@ -197,6 +198,21 @@ class FontiEsa(unittest.TestCase):
             "https://cdn.esahubble.org/archives/videos/medium_podcast/heic1509a.mp4"])
         altro = '<a href="https://cdn.eso.org/videos/small_flash/eso1907b.mp4">'
         self.assertEqual(fonti.esa_mp4(altro), ["https://cdn.eso.org/videos/small_flash/eso1907b.mp4"])
+
+
+class Qualita(unittest.TestCase):
+    def test_altezza_utile(self):
+        import fonti
+        self.assertEqual(fonti.altezza_utile(1920, 1080), 1080)   # orizzontale: conta l'altezza
+        self.assertEqual(fonti.altezza_utile(1080, 1920), 1920)   # gia' 9:16
+        self.assertEqual(fonti.altezza_utile(720, 1920), 1280)    # verticale stretto: conta la larghezza
+        self.assertLess(fonti.altezza_utile(1280, 720), fonti.MIN_VIDEO)  # 720p: troppo sgranato
+
+    def test_sfondo_generato(self):
+        import animazione
+        a = animazione.immagine(3, h=192, w=108)
+        self.assertEqual(a.shape, (192, 108, 3))
+        self.assertGreater(a.max(), 100)  # non e' un'immagine nera
 
 
 if __name__ == "__main__":
