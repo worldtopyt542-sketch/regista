@@ -84,8 +84,9 @@ def nasa(query, usati):
         except Exception:
             continue
         mp4 = [a for a in assets if isinstance(a, str) and a.lower().endswith(".mp4")]
-        # solo originale (spesso 4K) o 1080p: 720p e meno, ritagliati in 9:16, si vedono sgranati
-        alt = [a.replace("http://", "https://") for pref in ("~orig.mp4", "~large.mp4")
+        # 1080p (veloce) o originale: 720p e meno, ritagliati in 9:16, si vedono sgranati. Prima ~orig rendeva
+        # un run da 3 video piu' lungo di 90 minuti (file da 200 MB e fotogrammi 4K da estrarre)
+        alt = [a.replace("http://", "https://") for pref in ("~large.mp4", "~orig.mp4")
                for a in mp4 if a.lower().endswith(pref)]
         if alt:
             return {"id": nid, "src": alt[0], "alt": alt, "credito": "NASA",
