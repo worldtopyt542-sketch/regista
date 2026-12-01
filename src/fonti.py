@@ -84,9 +84,8 @@ def nasa(query, usati):
         except Exception:
             continue
         mp4 = [a for a in assets if isinstance(a, str) and a.lower().endswith(".mp4")]
-        # dalla qualita' migliore alla piu' leggera (large = 1080p, orig = master, medium = 720p): se una e'
-        # troppo pesante si prova la successiva; ~small/~mobile (360p) solo come ultima riserva
-        alt = [a.replace("http://", "https://") for pref in ("~large.mp4", "~orig.mp4", "~medium.mp4", "~small.mp4")
+        # solo originale (spesso 4K) o 1080p: 720p e meno, ritagliati in 9:16, si vedono sgranati
+        alt = [a.replace("http://", "https://") for pref in ("~orig.mp4", "~large.mp4")
                for a in mp4 if a.lower().endswith(pref)]
         if alt:
             return {"id": nid, "src": alt[0], "alt": alt, "credito": "NASA",
@@ -177,13 +176,34 @@ def nasa_foto(query, usati):
     return None
 
 
-def foto_in_clip(img, dest, secondi=10, minimo=1000):
+def altezza_utile(w, h):
+    """Altezza in pixel del ritaglio 9:16 piu' grande che sta nel fotogramma: e' quella che finisce a 1920."""
+    return h if w * 16 >= h * 9 else w * 16 // 9
+
+
+MIN_VIDEO = 1080  # sotto, il ritaglio 9:16 viene ingrandito troppo e si vede sgranato (720p -> x2,7)
+MIN_FOTO = 1600   # le foto hanno anche lo zoom lento: serve margine
+
+
+def dimensioni(path):
+    import editor
+    try:
+        w, h = editor.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                           "stream=width,height", "-of", "csv=p=0:s=x", path]).strip().split("x")[:2]
+        return int(w), int(h)
+    except Exception:
+        return 0, 0
+
+
+def nitida(path, minimo=MIN_VIDEO):
+    return altezza_utile(*dimensioni(path)) >= minimo
+
+
+def foto_in_clip(img, dest, secondi=10, minimo=MIN_FOTO):
     """Foto -> clip alta 1920 (o larga 1080) senza tagliarla: il taglio 9:16 lo fa il montaggio intorno al
     soggetto, e anche lo zoom lento. Scarta le foto troppo piccole."""
     import editor
-    dim = editor.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
-                      "-of", "csv=p=0:s=x", img]).strip().split("x")
-    if len(dim) != 2 or max(int(dim[0]), int(dim[1])) < minimo:
+    if not nitida(img, minimo):
         return False
     editor.run(["ffmpeg", "-v", "error", "-y", "-loop", "1", "-i", img, "-t", str(secondi), "-r", "30",
                 "-vf", "scale='if(gt(a,9/16),-2,1080)':'if(gt(a,9/16),1920,-2)',crop='trunc(iw/2)*2':'trunc(ih/2)*2',"
@@ -214,6 +234,12 @@ def trova_clip(query, fonte_preferita, usati, chiavi, cartella, n, riserva=None,
     clip che non lo mostrano (solo per la query e le sue varianti; le ricerche generiche di riserva no)."""
     mirate = varianti(query, riserva)
     for q in mirate + [r for r in RISERVE if r not in (query, riserva)]:
+        if fonte_preferita == "nasa" and q not in mirate:
+            # spazio senza un filmato nitido e pertinente: meglio una nebulosa generata da noi che un filmato a caso
+            import animazione, zlib
+            dest = os.path.join(cartella, f"clip{n}.mp4")
+            print(f"   nessun filmato nitido per '{query}': uso uno sfondo generato")
+            return dest, animazione.clip_generata(dest, zlib.crc32(f"{query}{n}".encode()) % 100000)
         tema = f"{query} ({testo})" if testo and q in mirate else ""
         try:
             return _trova_clip(q, fonte_preferita, usati, chiavi, cartella, n, tema)
@@ -232,7 +258,8 @@ credits or any readable text; logos or watermarks; ANY person facing or talking 
 station included), interviews, press conferences, studio or office shots; people in protective suits; spacecraft or
 hardware on the ground; factories, clean rooms, labs, hangars, control rooms, station interiors full of cables;
 charts and diagrams; black, white or
-blank screens; heavy blur. Also NOT clean if it shows a DIFFERENT subject than the one the narration is about
+blank screens; heavy blur, out of focus, grainy, pixelated or low-resolution images, visible compression
+blocks. Also NOT clean if it shows a DIFFERENT subject than the one the narration is about
 (e.g. the Moon when the narration talks about Venus, a rocket when it talks about a quasar). Narration: {tema}
 Also give, for each frame, the horizontal position of the main subject (planet, rocket, animal, astronaut...)
 from 0.0 (left edge) to 1.0 (right edge), 0.5 if centred or if there is no single subject: the clip will be cropped
@@ -357,9 +384,11 @@ def _trova_clip(query, fonte_preferita, usati, chiavi, cartella, n, tema=""):
                         img = os.path.join(cartella, f"foto{n}" + os.path.splitext(src)[1].lower())
                         scarica(src, img, max_mb=60)
                         if not foto_in_clip(img, dest):
-                            raise RuntimeError("foto troppo piccola")
+                            raise RuntimeError("foto troppo piccola per il 9:16")
                     else:
                         scarica(src, dest)
+                        if not nitida(dest):
+                            raise RuntimeError("risoluzione troppo bassa (%sx%s)" % dimensioni(dest))
                     scaricata = src
                     break
                 except Exception as e:
