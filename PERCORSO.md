@@ -47,6 +47,7 @@ Aggiornato: 27 novembre 2026
 | Una clip mancante o troppo pesante non fa perdere il video | ✅ | fonti.trova_clip |
 | Clip NASA senza titoli, loghi o conferenze stampa (controllo Gemini) | ✅ | fonti.pulisci_clip |
 | Niente clip sgranate: ritaglio 9:16 >= 1080 px, Gemini scarta lo sfocato, nebulosa generata come riserva | ✅ | fonti.nitida, animazione.py |
+| Look variato: palette, cornice semitrasparente, riquadro fonte, copertine, avatar, voci e musiche a rotazione | ✅ | da scegliere su Telegram |
 | Foto NASA ad alta risoluzione (Hubble, Webb) come clip con zoom | ✅ | fonti.nasa_foto |
 | Repository privato o media su un repo separato | ⬜ | oggi e' pubblico |
 

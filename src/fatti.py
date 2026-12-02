@@ -19,8 +19,38 @@ def segmenti(s):
     return out
 
 
-def produci(s, cfg, usati, chiavi, cartella, nome):
-    """Clip trovate una volta, poi voce + montaggio per ogni lingua. Ritorna ({cod: (testi, video, ok)}, crediti)."""
+ORGANIZZAZIONI = ("NASA", "ESA/Hubble", "ESA/Webb", "ESO")  # fonti che compaiono nel riquadro "Source" a schermo
+
+
+def variante(cfg, k):
+    """Look del video numero k: palette, musica, voce per lingua, avatar. Ruotano, cosi' ogni video e' diverso
+    e su Telegram si confrontano le combinazioni. Tutto da config.json -> fatti."""
+    import musica
+    fcfg = cfg.get("fatti") or {}
+    pal = fcfg.get("palette") or list(editor.PALETTE)
+    temi = fcfg.get("musiche") or list(musica.TEMI)
+    voci = {cod: (fcfg.get("voci_prova") or {}).get(cod) or [lg["voce"]] for cod, lg in lingue(cfg).items()}
+    ogni = int(fcfg.get("avatar_ogni") or 0)
+    return {"palette": pal[k % len(pal)], "musica": temi[k % len(temi)],
+            "voci": {cod: v[k % len(v)] for cod, v in voci.items()},
+            "avatar": bool(ogni) and k % ogni == ogni - 1}
+
+
+def voce_sicura(testo, voce, riserva, mp3):
+    try:
+        return editor.voce_ai(testo, voce, mp3)
+    except Exception as e:
+        if voce == riserva:
+            raise
+        print(f"   voce {voce} non disponibile ({str(e)[:80]}), uso {riserva}")
+        return editor.voce_ai(testo, riserva, mp3)
+
+
+def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
+    """Clip trovate una volta, poi voce + montaggio per ogni lingua. Ritorna ({cod: (testi, video, ok)}, crediti).
+    var: variante() del video (palette, musica, voci, avatar)."""
+    var = var or {}
+    editor.LOOK = var.get("palette")
     os.makedirs(cartella, exist_ok=True)
     editor.WORK = cartella
     segs, clip, crediti = segmenti(s), [], []
@@ -43,20 +73,29 @@ def produci(s, cfg, usati, chiavi, cartella, nome):
         print(f"  Lingua {cod}")
         for n, (seg, c, info) in enumerate(zip(segs, clip, crediti)):
             mp3 = os.path.join(cartella, f"voce{n}.mp3")
-            parole = editor.voce_ai(t["frasi"][n], lg["voce"], mp3)
+            parole = voce_sicura(t["frasi"][n], (var.get("voci") or {}).get(cod, lg["voce"]), lg["voce"], mp3)
             pz = os.path.join(cartella, f"seg{n}.mp4")
             etich = (t.get("etichette") or [])[n:n + 1] or [seg["label"]]
             if seg["label"].split(" ")[0] != etich[0].split(" ")[0]:  # il numero "#3" non si traduce
                 etich = [seg["label"]]
             editor.monta_segmento(c, mp3, parole, t["frasi"][n], etich[0], ("Footage: " + info["credito"]) if fcfg.get("credito_a_schermo") else "",
                                   pz, n, font=lg.get("font"), testata=t["titolo"], stacco=n > 0, centro=info.get("centro_x", 0.5),
+                                  fonte=info["credito"] if info.get("credito") in ORGANIZZAZIONI else "", lingua=cod,
+                                  avatar=var.get("avatar"),
                                   cta=comune.cta(cod, cfg) if n == len(segs) - 1 and fcfg.get("cta_finale") else "")
             pezzi.append(pz)
         video = os.path.join(RADICE, "output", nome.replace(".mp4", f"_{cod}.mp4"))
         os.makedirs(os.path.dirname(video), exist_ok=True)
-        editor.unisci(pezzi, video, musica=fcfg.get("musica", True))
+        editor.unisci(pezzi, video, musica=(var.get("musica") or True) if fcfg.get("musica", True) else False)
         editor.marchia(video, video + ".m.mp4"); os.replace(video + ".m.mp4", video)
+        try:  # copertina dalla clip del #1 (senza scritte), nei colori del video
+            import copertina
+            copertina.crea(clip[-2] if len(clip) > 2 else clip[0], t["titolo"], video.replace(".mp4", ".jpg"),
+                           var.get("palette"), cartella=cartella, pulita=True, secondo=1.0)
+        except Exception as e:
+            print("   copertina non riuscita:", str(e)[:200])
         out[cod] = (t, video, editor.critic(video, max_sec=cfg.get("durata_max", 45)))
+    editor.LOOK = None
     return out, crediti
 
 
@@ -137,7 +176,12 @@ def main():
             s = scrittore.scrivi(chiavi["gemini"], tema, arch["titoli"], cfg.get("modello_gemini", "auto"),
                                  spunti=spunti.get(tema), brand=brand)
             print("  Titolo:", s["titolo"])
-            versioni, crediti = produci(s, cfg, usati, chiavi, cartella, f"{oggi}_" + (f"n{voce['n']:03d}" if voce else f"facts{i + 1}") + ".mp4")
+            var = variante(cfg, voce["n"] if voce else len(arch["storico"]) + i)
+            import musica
+            prova = (f"🎨 {var['palette']} · 🎵 {musica.ISPIRAZIONE.get(var['musica'], var['musica'])} · 🗣 "
+                     + ", ".join(var["voci"].values()) + (" · 🤖 avatar" if var["avatar"] else ""))
+            print("  Variante:", prova)
+            versioni, crediti = produci(s, cfg, usati, chiavi, cartella, f"{oggi}_" + (f"n{voce['n']:03d}" if voce else f"facts{i + 1}") + ".mp4", var)
             credito = ", ".join(dict.fromkeys(c["credito"] for c in crediti))[:200]
             tutti_ok = all(v[2] for v in versioni.values())
             gruppo = {"id": comune.nuovo_gruppo(), "creato": datetime.datetime.utcnow().isoformat(), "formato": "facts",
@@ -150,7 +194,7 @@ def main():
             telegram.invia_gruppo(chiavi["telegram"], chat_id, gruppo,
                                   {cod: (v, didascalia(t, cod, credito, "FACTS" + ("" if ok else " · critic ⚠️")))
                                    for cod, (t, v, ok) in versioni.items()},
-                                  "🔎 Fonti da controllare prima di approvare:\n" + controlli)
+                                  "🔎 Fonti da controllare prima di approvare:\n" + controlli + "\n\nVariante di prova: " + prova)
             comune.salva_gruppo(gruppo)
             arch["titoli"] = (arch["titoli"] + [s["titolo"]])[-300:]
             if voce:
