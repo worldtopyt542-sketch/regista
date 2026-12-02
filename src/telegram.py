@@ -44,16 +44,23 @@ def video(token, chat_id, percorso, didascalia, bottoni=None, silenzioso=True, t
             print("   Telegram: invio fallito, riprovo", e)
 
 
-def _video(token, chat_id, percorso, didascalia, bottoni=None, silenzioso=True):
-    with open(percorso, "rb") as f:
+def _video(token, chat_id, percorso, didascalia, bottoni=None, silenzioso=True, copertina=True):
+    """Se accanto al video c'e' la sua copertina (.jpg) la manda come cover del video."""
+    import os
+    cop = os.path.splitext(percorso)[0] + ".jpg"
+    con_cop = copertina and os.path.exists(cop)
+    with open(percorso, "rb") as f, open(cop if con_cop else percorso, "rb") as c:
         r = requests.post(API.format(token=token, metodo="sendVideo"),
                           data={"chat_id": chat_id, "caption": didascalia[:1000],
                                 "supports_streaming": "true", "width": 1080, "height": 1920,
                                 "disable_notification": "true" if silenzioso else "false",
+                                **({"cover": "attach://cover"} if con_cop else {}),
                                 **({"reply_markup": json.dumps({"inline_keyboard": bottoni})} if bottoni else {})},
-                          files={"video": f}, timeout=300)
+                          files={"video": f, **({"cover": c} if con_cop else {})}, timeout=300)
     j = r.json()
     if not j.get("ok"):
+        if con_cop:  # una versione vecchia dell'API senza 'cover': manda il video senza
+            return _video(token, chat_id, percorso, didascalia, bottoni, silenzioso, copertina=False)
         raise RuntimeError(f"Telegram sendVideo: {j.get('description')}")
     return j["result"]
 

@@ -215,5 +215,30 @@ class Qualita(unittest.TestCase):
         self.assertGreater(a.max(), 100)  # non e' un'immagine nera
 
 
+class LookVariato(unittest.TestCase):
+    def test_varianti_ruotano(self):
+        import fatti, json
+        cfg = json.load(open(os.path.join(os.path.dirname(__file__), "..", "config.json")))
+        a, b = fatti.variante(cfg, 0), fatti.variante(cfg, 1)
+        self.assertNotEqual(a["palette"], b["palette"])
+        self.assertNotEqual(a["musica"], b["musica"])
+        self.assertIn(a["palette"], editor.PALETTE)
+        self.assertNotEqual(a["avatar"], b["avatar"])  # avatar_ogni 2: un video si', uno no
+
+    def test_musica_avatar_copertina(self):
+        import tempfile, musica, robot, copertina
+        with tempfile.TemporaryDirectory() as d:
+            for tema in musica.TEMI:
+                musica.genera(tema, 3, os.path.join(d, tema + ".wav"))
+                self.assertAlmostEqual(editor.durata(os.path.join(d, tema + ".wav")), 3, delta=0.2)
+            self.assertEqual(robot.disegna(2).shape, (robot.LATO_H, robot.LATO_W, 4))
+            img = os.path.join(d, "f.png")
+            subprocess_run = __import__("subprocess").run
+            subprocess_run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=s=1080x1920", "-frames:v", "1",
+                            img], check=True)
+            out = copertina.crea(img, "5 Largest Stars in the Universe", os.path.join(d, "c.jpg"), "aurora", pulita=True)
+            self.assertTrue(os.path.getsize(out) > 10000)
+
+
 if __name__ == "__main__":
     unittest.main()

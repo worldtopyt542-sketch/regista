@@ -61,7 +61,7 @@ jobs:
           ls output/*.mp4 >/dev/null 2>&1 || exit 0
           gh release view anteprime >/dev/null 2>&1 || \
             gh release create anteprime --prerelease --title "Anteprime" --notes "Video di prova, non pubblicati. Si sovrascrivono."
-          gh release upload anteprime --clobber output/*.mp4
+          gh release upload anteprime --clobber output/*.mp4 $(ls output/*.jpg 2>/dev/null)
       - name: Conserva i video anche su GitHub (7 giorni)
         if: always()
         uses: actions/upload-artifact@v4

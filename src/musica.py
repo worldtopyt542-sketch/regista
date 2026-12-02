@@ -1,0 +1,185 @@
+"""Musiche di sottofondo sintetizzate qui (nessuna registrazione di terzi). I temi si ispirano a brani storici
+dello spazio e del cielo GIA' IN PUBBLICO DOMINIO come composizioni (Strauss 1896, Holst 1916, Satie 1888,
+melodia popolare di "Twinkle Twinkle"): l'arrangiamento e il suono sono nostri. Mai melodie protette
+(Space Oddity, Rocket Man, Interstellar, Star Wars...)."""
+import subprocess
+import numpy as np
+
+SR = 44100
+TEMI = ("alba", "marte", "stelle", "gimnopedia", "vuoto")
+ISPIRAZIONE = {"alba": "Strauss, Also sprach Zarathustra (1896)", "marte": "Holst, The Planets: Mars (1916)",
+               "stelle": "Twinkle Twinkle Little Star (trad.), in minore", "gimnopedia": "Satie, Gymnopedie n.1 (1888)",
+               "vuoto": "drone originale"}
+
+
+def nota(nome):
+    """'C4' / 'F#5' / 'Eb3' -> Hz."""
+    idx = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}[nome[0]]
+    resto = nome[1:]
+    if resto[0] in "#b":
+        idx += 1 if resto[0] == "#" else -1
+        resto = resto[1:]
+    return 440.0 * 2 ** ((idx + 12 * (int(resto) + 1) - 69) / 12)
+
+
+def _t(sec):
+    return np.arange(int(sec * SR)) / SR
+
+
+def inviluppo(n, a, r):
+    e = np.ones(n, np.float32)
+    na, nr = min(n, int(a * SR)), min(n, int(r * SR))
+    if na:
+        e[:na] = np.linspace(0, 1, na)
+    if nr:
+        e[-nr:] *= np.linspace(1, 0, nr)
+    return e
+
+
+def pad(f, sec, a=1.5, r=2.0):
+    t = _t(sec)
+    s = sum(np.sin(2 * np.pi * f * d * t + k) for k, d in enumerate((1, 1.003, 0.997, 2.001)))
+    s += 0.3 * np.sin(2 * np.pi * f * 0.5 * t)
+    return (s / 4.5 * inviluppo(len(t), a, r)).astype(np.float32)
+
+
+def ottone(f, sec, a=0.25, r=0.8):
+    t = _t(sec)
+    s = sum(np.sin(2 * np.pi * f * k * t) / k ** 1.3 for k in range(1, 9))
+    vib = 1 + 0.004 * np.sin(2 * np.pi * 5 * t)
+    s = s * vib
+    return (s / 2.2 * inviluppo(len(t), a, r)).astype(np.float32)
+
+
+def campana(f, sec):
+    t = _t(sec)
+    s = (np.sin(2 * np.pi * f * t) + 0.4 * np.sin(2 * np.pi * f * 2.76 * t) * np.exp(-t * 3)
+         + 0.2 * np.sin(2 * np.pi * f * 5.4 * t) * np.exp(-t * 6))
+    return (s * np.exp(-t * 1.6) * inviluppo(len(t), 0.005, 0.05) * 0.6).astype(np.float32)
+
+
+def corda(f, sec):
+    t = _t(sec)
+    s = sum(np.sin(2 * np.pi * f * k * t) / k for k in range(1, 6))
+    return (s * np.exp(-t * 7) * inviluppo(len(t), 0.004, 0.03) * 0.5).astype(np.float32)
+
+
+def timpano(f, sec=1.6):
+    t = _t(sec)
+    s = np.sin(2 * np.pi * f * t * (1 + 0.15 * np.exp(-t * 8))) * np.exp(-t * 2.5)
+    rum = np.random.default_rng(1).standard_normal(len(t)) * np.exp(-t * 25) * 0.15
+    return ((s + rum) * 0.9).astype(np.float32)
+
+
+def piano(f, sec):
+    t = _t(sec)
+    s = sum(np.sin(2 * np.pi * f * k * t) * np.exp(-t * (1.2 + k)) / k for k in range(1, 6))
+    return (s * inviluppo(len(t), 0.003, 0.3) * 0.7).astype(np.float32)
+
+
+class Tela:
+    def __init__(self, sec):
+        self.a = np.zeros(int(sec * SR) + SR * 4, np.float32)
+
+    def metti(self, t0, suono, vol=1.0):
+        i = int(t0 * SR)
+        n = min(len(suono), len(self.a) - i)
+        if n > 0:
+            self.a[i:i + n] += suono[:n] * vol
+
+
+def riverbero(x, sec=3.0, mix=0.35):
+    rng = np.random.default_rng(7)
+    n = int(sec * SR)
+    ir = rng.standard_normal(n).astype(np.float32) * np.exp(-np.linspace(0, 7, n)).astype(np.float32)
+    ir /= np.sqrt((ir ** 2).sum())
+    m = 1 << int(np.ceil(np.log2(len(x) + n)))
+    wet = np.fft.irfft(np.fft.rfft(x, m) * np.fft.rfft(ir, m), m)[:len(x)].astype(np.float32)
+    return x * (1 - mix) + wet * mix
+
+
+def _alba(sec):
+    c = Tela(sec)
+    giro = 18.0
+    for k in range(int(sec // giro) + 1):
+        t0 = k * giro
+        c.metti(t0, pad(nota("C2"), giro + 1, 2, 3), 0.5)
+        for i, (n, d) in enumerate((("C4", 2.0), ("G4", 2.0), ("C5", 3.0))):
+            c.metti(t0 + 1 + i * 2.2, ottone(nota(n), d), 0.35)
+        for j, acc in enumerate((("C4", "E4", "G4"), ("C4", "Eb4", "G4"))):  # maggiore poi minore
+            for n in acc:
+                c.metti(t0 + 8.5 + j * 3.5, ottone(nota(n), 3.2, 0.4, 1.5), 0.18)
+        for j in range(6):
+            c.metti(t0 + 15 + j * 0.35, timpano(nota("C2") if j % 2 == 0 else nota("G1")), 0.35)
+    return c.a
+
+
+def _marte(sec):
+    c = Tela(sec)
+    batt = 60 / 150
+    ritmo = (1 / 3, 1 / 3, 1 / 3, 1, 1, 0.5, 0.5, 1)  # 5/4, l'ostinato col legno
+    t, misura = 0.0, 0
+    while t < sec:
+        for d in ritmo:
+            c.metti(t, corda(nota("G2"), 0.4), 0.55)
+            t += d * batt
+        if misura % 2 == 0:
+            c.metti(t - 5 * batt, pad(nota("G2"), 5 * batt * 2, 1.0, 1.5), 0.25)
+            c.metti(t - 5 * batt, pad(nota("Db3"), 5 * batt * 2, 1.0, 1.5), 0.15)  # tritono: tensione
+        misura += 1
+    return c.a
+
+
+def _stelle(sec):
+    c = Tela(sec)
+    mel = "C C G G Ab Ab G - F F Eb Eb D D C - G G F F Eb Eb D - G G F F Eb Eb D -".split()
+    batt = 60 / 66
+    t = 0.0
+    while t < sec:
+        c.metti(t, pad(nota("C3"), 8 * batt * 2, 2, 3), 0.25)
+        c.metti(t + 16 * batt, pad(nota("Ab2"), 16 * batt, 2, 3), 0.25)
+        for n in mel:
+            if n != "-":
+                c.metti(t, campana(nota(n + "5"), 3), 0.45)
+            t += batt
+    return c.a
+
+
+def _gimnopedia(sec):
+    c = Tela(sec)
+    batt = 60 / 72
+    accordi = ((("G2",), ("B3", "D4", "F#4")), (("D2",), ("A3", "C#4", "F#4")))
+    mel = ((0, "F#5", 1), (1, "A5", 1), (2, "G5", 1), (3, "F#5", 1), (4, "C#5", 1), (5, "B4", 1), (6, "C#5", 1),
+           (7, "D5", 1), (8, "A4", 3))  # in battute di 3/4: indice = battuta
+    t, b = 0.0, 0
+    while t < sec:
+        basso, sopra = accordi[b % 2]
+        c.metti(t, piano(nota(basso[0]), 3 * batt), 0.5)
+        for n in sopra:
+            c.metti(t + batt, piano(nota(n), 2 * batt), 0.22)
+        if b >= 4:
+            for (bb, n, d) in mel:
+                if (b - 4) % 12 == bb:
+                    c.metti(t, piano(nota(n), 3 * batt * d), 0.35)
+        t += 3 * batt
+        b += 1
+    return c.a
+
+
+def _vuoto(sec):
+    c = Tela(sec)
+    c.metti(0, pad(nota("A1"), sec, 3, 3), 0.6)
+    c.metti(0, pad(nota("E2"), sec, 5, 3), 0.3)
+    return c.a
+
+
+def genera(tema, sec, out):
+    """Scrive un wav stereo di 'sec' secondi con il tema scelto, con riverbero e dissolvenze."""
+    x = globals()["_" + tema](sec + 1)[:int(sec * SR)]
+    x = riverbero(x, 3.5 if tema != "marte" else 2.0)
+    x *= inviluppo(len(x), 1.0, 2.0)
+    x = x / (np.abs(x).max() or 1) * 0.5
+    st = np.stack([x, np.roll(x, int(0.012 * SR))], 1).astype(np.float32)  # un filo di stereo
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-",
+                    "-ar", "44100", out], input=st.tobytes(), check=True)
+    return out

@@ -90,18 +90,38 @@ def logo_path():
 
 CORNICE = 12  # spessore della barra-cornice
 
+# Combinazioni di colori: ogni video ne usa una (scelta da fatti.py), cosi' il canale non sembra sempre uguale.
+# accento = numero, parola detta e cornice; box = rettangolo dietro al titolo in alto.
+PALETTE = {
+    "oro":      {"accento": "#FFD400", "box": "#000000"},
+    "ghiaccio": {"accento": "#00E5FF", "box": "#0B1E3F"},
+    "nebulosa": {"accento": "#FF4FD8", "box": "#3A0CA3"},
+    "vulcano":  {"accento": "#FF8A00", "box": "#6B1A00"},
+    "aurora":   {"accento": "#3DFFB0", "box": "#053B2F"},
+    "marte":    {"accento": "#FF5A4D", "box": "#4A0A12"},
+    "cometa":   {"accento": "#FFC94A", "box": "#12305E"},
+}
+LOOK = None  # nome della palette del video in corso; None = colore del brand
+
+
+def colori():
+    """(accento, box) in esadecimale per il video in corso."""
+    if LOOK in PALETTE:
+        return PALETTE[LOOK]["accento"], PALETTE[LOOK]["box"]
+    return _brand()["colore"], "#000000"
+
 
 def filtro_marchio(d, ingresso, logo, uscita, y_logo=95):
     """Pezzo di filtergraph: logo piccolo in alto a sinistra (filigrana) + barra di avanzamento a cornice.
     La cornice si colora col tempo partendo dall'angolo in alto a sinistra: giu' a sinistra, a destra in basso,
     su a destra, a sinistra in alto, fino a chiudersi alla fine del video."""
-    col = "0x" + _brand()["colore"].lstrip("#")
+    col = "0x" + colori()[0].lstrip("#") + "@0.6"  # tratto percorso semitrasparente: si vede il video sotto
     T, per = CORNICE, 2 * (W + H)
     p = f"(t/{d:.2f}*{per})"  # pixel di cornice gia' colorati
     return (f"{logo}scale=210:-1,format=rgba,colorchannelmixer=aa=0.75[logo];"
-            f"{ingresso}drawbox=x=0:y=0:w={W}:h={H}:color=white@0.25:t={T}[m0];"
-            f"color=c={col}:s={T}x{H}:d={d:.2f},split[sx][dx];"
-            f"color=c={col}:s={W}x{T}:d={d:.2f},split[gi][su];"
+            f"{ingresso}drawbox=x=0:y=0:w={W}:h={H}:color=white@0.18:t={T}[m0];"
+            f"color=c={col}:s={T}x{H}:d={d:.2f},format=rgba,split[sx][dx];"
+            f"color=c={col}:s={W}x{T}:d={d:.2f},format=rgba,split[gi][su];"
             f"[m0][sx]overlay=x=0:y='min(0,{p}-{H})':shortest=1[m1];"
             f"[m1][gi]overlay=x='min(0,{p}-{H}-{W})':y={H - T}:shortest=1[m2];"
             f"[m2][dx]overlay=x={W - T}:y='max(0,{2 * H + W}-{p})':shortest=1[m3];"
@@ -119,10 +139,17 @@ def marchia(video, out):
     return out
 
 
-def scrivi_ass(path, gruppi, etichetta, dur, credito, hook="", font=None, cap=84, cta="", testata=""):
+FONTE_DETTA = {"en": "SOURCE", "it": "FONTE", "es": "FUENTE"}
+
+
+def scrivi_ass(path, gruppi, etichetta, dur, credito, hook="", font=None, cap=84, cta="", testata="", fonte="",
+               lingua="en"):
+    """fonte: organizzazione delle immagini (NASA, ESA/Hubble...) mostrata in un riquadro piccolo in basso a sinistra."""
     b = _brand()
     font = font or b.get("font") or FONT
-    acc = ass_colore(b["colore"])
+    accento, box = colori()
+    acc = ass_colore(accento)
+    box_ass = ass_colore(box, "30")  # box del titolo, leggermente trasparente
     pulisci = lambda s: s.replace("{", "(").replace("}", ")").replace("\n", " ")
     righe = [
         "[Script Info]", "ScriptType: v4.00+", f"PlayResX: {W}", f"PlayResY: {H}", "",
@@ -136,7 +163,9 @@ def scrivi_ass(path, gruppi, etichetta, dur, credito, hook="", font=None, cap=84
         f"Style: Hook,{font},70,&H00000000,&H000000FF,{acc},&H00000000,-1,0,0,0,100,100,0,0,3,18,0,8,100,100,200,1",
         f"Style: Cred,{font},34,&H00FFFFFF,&H000000FF,&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,2,1,2,100,100,310,1",
         # testata fissa per tutto il video (come gli Shorts di riferimento): chi scorre senza audio capisce subito
-        f"Style: Testa,{font},54,&H00FFFFFF,&H000000FF,&H40000000,&H00000000,-1,0,0,0,100,100,0,0,3,16,0,8,100,100,215,1",
+        f"Style: Testa,{font},54,&H00FFFFFF,&H000000FF,{box_ass},&H00000000,-1,0,0,0,100,100,0,0,3,16,0,8,100,100,215,1",
+        # riquadro fonte: piccolo, in basso a sinistra, sopra la cornice; non ruba l'occhio ai sottotitoli
+        f"Style: Fonte,{font},28,&H30FFFFFF,&H000000FF,&H70000000,&H00000000,-1,0,0,0,100,100,1,0,3,10,0,1,44,100,70,1",
         f"Style: Cta,{font},54,&H00000000,&H000000FF,{acc},&H00000000,-1,0,0,0,100,100,0,0,3,14,0,2,100,100,400,1",
         "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
     ]
@@ -154,6 +183,10 @@ def scrivi_ass(path, gruppi, etichetta, dur, credito, hook="", font=None, cap=84
             txt = " ".join((giallo + pulisci(w).upper() + bianco) if j == i else pulisci(w).upper()
                            for j, (_, _, w) in enumerate(g))
             righe.append(f"Dialogue: 0,{t_ass(a)},{t_ass(b)},Cap,,0,0,0,,{txt}")
+    if fonte:
+        parola = FONTE_DETTA.get(lingua, "SOURCE")
+        righe.append(f"Dialogue: 0,{t_ass(0)},{t_ass(dur)},Fonte,,0,0,0,,"
+                     f"{{\\c{acc}&}}{parola}{{\\c&H30FFFFFF&}} \u00b7 {pulisci(fonte).upper()}")
     if credito:  # vuoto = credito solo nella descrizione del post
         righe.append(f"Dialogue: 0,{t_ass(0)},{t_ass(dur)},Cred,,0,0,0,,{pulisci(credito)}")
     if cta and dur > 6:  # invito a seguire negli ultimi 2.5 s, con dissolvenza
@@ -163,11 +196,12 @@ def scrivi_ass(path, gruppi, etichetta, dur, credito, hook="", font=None, cap=84
 
 
 def monta_segmento(clip, audio, parole, testo, etichetta, credito, out, n, hook="", font=None, cta="",
-                   testata="", stacco=False, centro=0.5):
+                   testata="", stacco=False, centro=0.5, fonte="", lingua="en", avatar=None):
     """stacco=True: lampo bianco + whoosh all'inizio del segmento (cambio scena dei format di riferimento)."""
     dur = durata(audio) + 0.25
     ass = os.path.join(WORK, f"seg{n}.ass")
-    scrivi_ass(ass, gruppi_parole(parole, testo, dur), etichetta, dur, credito, hook, font, cta=cta, testata=testata)
+    scrivi_ass(ass, gruppi_parole(parole, testo, dur), etichetta, dur, credito, hook, font, cta=cta, testata=testata,
+               fonte=fonte, lingua=lingua)
     z = f"(1+0.08*t/{dur:.2f})"  # zoom lento da 1.00 a 1.08
     c = min(max(float(centro or 0.5), 0.0), 1.0)  # dove sta il soggetto (0 = sinistra, 1 = destra)
     vf = (f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}:x='(iw-ow)*{c:.3f}':y='(ih-oh)/2',"
@@ -183,6 +217,16 @@ def monta_segmento(clip, audio, parole, testo, etichetta, credito, out, n, hook=
          "-t", f"{dur:.2f}", "-vf", vf, *af,
          "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
          "-c:a", "aac", "-ar", "44100", "-ac", "2", out])
+    if avatar:  # robottino parlante in basso a destra, la bocca segue la voce
+        import robot as av
+        lista = av.traccia(audio, dur, os.path.join(WORK, f"avatar{n}"), colori()[0])
+        tmp = out + ".av.mp4"
+        run(["ffmpeg", "-y", "-i", out, "-f", "concat", "-safe", "0", "-i", lista, "-filter_complex",
+             f"[1:v]format=rgba,scale={av.LATO_W * 300 // av.LATO_H}:300:flags=neighbor[a];"
+             f"[0:v][a]overlay=x={W - 36 - av.LATO_W * 300 // av.LATO_H}:y={H - 300 - 40}:shortest=1[v]",
+             "-map", "[v]", "-map", "0:a", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+             "-pix_fmt", "yuv420p", "-c:a", "copy", tmp])
+        os.replace(tmp, out)
 
 
 def tappeto(dur, out):
@@ -195,7 +239,16 @@ def tappeto(dur, out):
     return out
 
 
+def colonna(dur, out, tema):
+    """Musica sintetizzata (src/musica.py) portata a circa -32 LUFS: resta ben sotto la voce."""
+    import musica as mu
+    grezza = mu.genera(tema, dur, out + ".grezza.wav")
+    run(["ffmpeg", "-y", "-i", grezza, "-af", "loudnorm=I=-32:TP=-9:LRA=11", "-ar", "44100", "-ac", "2", out])
+    return out
+
+
 def unisci(segmenti, out, musica=False):
+    """musica: False, True (tappeto scuro) o il nome di un tema di src/musica.py."""
     lista = os.path.join(WORK, "lista.txt")
     with open(lista, "w") as f:
         for s in segmenti:
@@ -203,7 +256,8 @@ def unisci(segmenti, out, musica=False):
     tmp = os.path.join(WORK, "unito.mp4")
     run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", lista, "-c", "copy", tmp])
     if musica:  # la voce resta sopra: il tappeto sta circa 18 dB sotto
-        letto = tappeto(durata(tmp), os.path.join(WORK, "tappeto.wav"))
+        letto = (colonna(durata(tmp), os.path.join(WORK, "tappeto.wav"), musica) if isinstance(musica, str)
+                 else tappeto(durata(tmp), os.path.join(WORK, "tappeto.wav")))
         con = os.path.join(WORK, "unito_musica.mp4")
         run(["ffmpeg", "-y", "-i", tmp, "-i", letto, "-filter_complex", "[0:a][1:a]amix=inputs=2:duration=first:normalize=0[a]",
              "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-ar", "44100", con])
