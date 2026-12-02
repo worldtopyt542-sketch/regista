@@ -26,7 +26,7 @@ def _sfumatura(path, pulita=False):
 def _ass(path, titolo, accento, box, font):
     acc, bx = editor.ass_colore(accento), editor.ass_colore(box, "00")
     parole = titolo.upper().replace("{", "(").replace("}", ")").split()
-    # la prima parola (spesso il numero: "5 ...") nel colore del video; righe da 2-3 parole, a capo bilanciato
+    # righe da 2-3 parole, a capo bilanciato
     righe, riga = [], []
     for p in parole:
         riga.append(p)
@@ -35,7 +35,9 @@ def _ass(path, titolo, accento, box, font):
     if riga:
         righe.append(riga)
     testo = "\\N".join(" ".join(r) for r in righe)
-    testo = testo.replace(parole[0], "{\\c" + acc + "&}" + parole[0] + "{\\c&H00FFFFFF&}", 1)
+    # in colore: la prima parola con un numero ("5"), altrimenti l'ultima (il soggetto: MARS, MARTE), mai un articolo
+    chiave = next((p for p in parole if any(ch.isdigit() for ch in p)), parole[-1])
+    testo = testo.replace(chiave, "{\\c" + acc + "&}" + chiave + "{\\c&H00FFFFFF&}", 1)
     dim = 132 if len(righe) <= 3 else 112 if len(righe) == 4 else 96
     alto = max(len(righe) * dim * 62 // 100 + 40, 220)  # meta' altezza del pannello: copre y 1290-1400
     with open(path, "w", encoding="utf-8") as f:
