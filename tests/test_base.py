@@ -226,12 +226,12 @@ class LookVariato(unittest.TestCase):
         self.assertNotEqual(a["avatar"], b["avatar"])  # avatar_ogni 2: un video si', uno no
 
     def test_musica_avatar_copertina(self):
-        import tempfile, musica, avatar, copertina
+        import tempfile, musica, robot, copertina
         with tempfile.TemporaryDirectory() as d:
             for tema in musica.TEMI:
                 musica.genera(tema, 3, os.path.join(d, tema + ".wav"))
                 self.assertAlmostEqual(editor.durata(os.path.join(d, tema + ".wav")), 3, delta=0.2)
-            self.assertEqual(avatar.disegna(2).shape, (avatar.LATO_H, avatar.LATO_W, 4))
+            self.assertEqual(robot.disegna(2).shape, (robot.LATO_H, robot.LATO_W, 4))
             img = os.path.join(d, "f.png")
             subprocess_run = __import__("subprocess").run
             subprocess_run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=s=1080x1920", "-frames:v", "1",

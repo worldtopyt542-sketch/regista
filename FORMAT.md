@@ -66,6 +66,6 @@ Foto NASA: quando i video NASA non bastano o sono sporchi, si usano le foto ad a
 - **Cornice**: il tratto gia' percorso e' semitrasparente (60%).
 - **Riquadro fonte**: "SOURCE · NASA" (FONTE/FUENTE) piccolo in basso a sinistra, solo per NASA, ESA/Hubble, ESA/Webb, ESO. Niente loghi delle agenzie: il loro uso e' regolato e farebbe pensare a un'approvazione.
 - **Copertina** (`src/copertina.py`): per ogni lingua, dalla clip del #1, titolo nei colori del video; va su Telegram come cover e nella Release `anteprime`.
-- **Avatar** (`src/avatar.py`): robottino a blocchi disegnato da noi, bocca a tempo con la voce, in basso a destra; uno ogni `fatti.avatar_ogni` video.
+- **Avatar parlante** (`src/robot.py`): robottino a blocchi disegnato da noi, bocca a tempo con la voce, in basso a destra; uno ogni `fatti.avatar_ogni` video.
 - **Voci** (`fatti.voci_prova`) e **musiche** (`src/musica.py`, `fatti.musiche`) ruotano. Le musiche sono sintetizzate da noi e si ispirano solo a composizioni in pubblico dominio (Strauss, Holst, Satie, "Twinkle Twinkle"); mai brani protetti.
 - Su Telegram ogni video riporta la "Variante di prova" (palette, musica, voci, avatar), cosi' chi approva sceglie le combinazioni migliori.

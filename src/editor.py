@@ -218,7 +218,7 @@ def monta_segmento(clip, audio, parole, testo, etichetta, credito, out, n, hook=
          "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
          "-c:a", "aac", "-ar", "44100", "-ac", "2", out])
     if avatar:  # robottino parlante in basso a destra, la bocca segue la voce
-        import avatar as av
+        import robot as av
         lista = av.traccia(audio, dur, os.path.join(WORK, f"avatar{n}"), colori()[0])
         tmp = out + ".av.mp4"
         run(["ffmpeg", "-y", "-i", out, "-f", "concat", "-safe", "0", "-i", lista, "-filter_complex",
