@@ -1,0 +1,35 @@
+name: Feedback - analizza ora
+
+# Di solito l'analisi dei feedback gira da sola all'inizio di "Off Scale Facts" (notte).
+# Questo la fa partire subito: riassunto su Telegram a entrambi + linee_guida.json aggiornato.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: fatti
+  cancel-in-progress: false
+
+jobs:
+  analizza:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stato del bot (ramo stato)
+        run: .github/carica-stato.sh
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests
+      - env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+          PYTHONUNBUFFERED: "1"
+        run: python src/feedback.py
+      - if: always()
+        run: .github/salva-stato.sh "Analisi feedback $(date -u +%F)" linee_guida.json

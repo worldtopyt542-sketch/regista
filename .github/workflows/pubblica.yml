@@ -8,6 +8,9 @@ on:
       rimanda:
         description: "Quanti video gia' pronti (mai pubblicati) rimandare a tutti i membri su Telegram (0 = nessuno)"
         default: "0"
+      proponi:
+        description: "Proponi su Telegram i N video migliori secondo i vostri 👍/👎 (0 = no)"
+        default: "0"
 
 permissions:
   contents: write
@@ -39,6 +42,7 @@ jobs:
           MEDIA_REPO: ${{ vars.MEDIA_REPO }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RIMANDA: ${{ github.event.inputs.rimanda }}
+          PROPONI: ${{ github.event.inputs.proponi }}
         run: python src/pubblica.py
       - if: always()
         run: .github/salva-stato.sh "Stato pubblicazioni" pubblica.json
