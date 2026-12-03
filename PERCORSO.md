@@ -70,6 +70,7 @@ Aggiornato: 3 dicembre 2026
 | Ricerche e temi pesati su cio' che funziona | ⬜ | |
 | Bot condiviso: stessi video e stesso ✅ per i due proprietari | ⬜ | PR bot condiviso, da provare |
 | 5 video di prova alle 06:00 con 👍/👎 e vocali di feedback | ⬜ | fatti.ora_invio |
+| Rimandare a tutti i video pronti e mai pubblicati (/rimanda) | ⬜ | pubblica.py |
 | Feedback di entrambi analizzati ogni notte (consenso) -> regole per i video dopo | ⬜ | src/feedback.py, linee_guida.json |
 | Modifiche di codice proposte su Telegram: un ✅ di uno dei due -> Issue a entrambi | ⬜ | team.github |
 | Prima settimana con almeno 10 video al giorno pubblicati | ⬜ | |

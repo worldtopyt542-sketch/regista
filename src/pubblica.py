@@ -206,6 +206,56 @@ def aggiorna_voti(token, st, g, membri):
                 print("   voti:", e)
 
 
+def in_sospeso(st, tutti):
+    """Video prodotti, mai approvati ne' scartati, dal piu' recente."""
+    return [g for gid, g in sorted(tutti.items(), reverse=True)
+            if gid not in st["gruppi_fatti"] and gid not in st["in_attesa"]
+            and any(v.get("file_id") for v in g.get("versioni", {}).values())]
+
+
+def rimanda(token, st, tutti, chats, quanti):
+    """Rimanda ai membri i video gia' pronti ma mai decisi (stesso file, nessun ricaricamento) coi pulsanti nuovi.
+    Gli id dei messaggi vanno in pubblica.json -> extra, cosi' ✅/👍/vocali funzionano anche su queste copie."""
+    import telegram
+    lista = in_sospeso(st, tutti)[:quanti]
+    cfg = carica(CONFIG, {}).get("pubblica", {})
+    for c in chats:
+        tg(token, "sendMessage", chat_id=c, text=f"📦 Ti mando {len(lista)} video gia' pronti e mai pubblicati: "
+           "votali 👍/👎, rispondi con un vocale se qualcosa non va, ✅ per pubblicare (basta uno dei due).")
+    for g in lista:
+        ex = st["extra"].setdefault(g["id"], {"bottoni": [], "copie": {}})
+        for c in chats:
+            try:
+                pronte = [cod for cod, v in g["versioni"].items() if v.get("file_id")]
+                for cod in [cod for cod in pronte if ha_destinazione(cod, cfg)] or pronte[:1]:  # solo le lingue coi canali
+                    v = g["versioni"][cod]
+                    m = tg(token, "sendVideo", chat_id=c, video=v["file_id"], disable_notification=True,
+                           caption=(f"{v.get('titolo', g['titolo'])}\n\n{v.get('descrizione', '')}\n\n"
+                                    + " ".join(v.get("hashtags") or []) + f"\n\n{cod.upper()}")[:1000])
+                    ex["copie"].setdefault(cod, []).append(f"{c}:{m['message_id']}")
+                tastiera = telegram.bottoni_gruppo(g["id"], list(g["versioni"]))
+                riga = riga_voti(st, g["id"], chats)
+                m = tg(token, "sendMessage", chat_id=c, text=f"🎬 {g['titolo']}\n🎙 Rispondi al video con un vocale o un testo per dire cosa cambiare.",
+                       reply_markup={"inline_keyboard": ([[{"text": riga, "callback_data": "fatto"}]] if riga else []) + tastiera})
+                ex["bottoni"].append(f"{c}:{m['message_id']}")
+            except Exception as e:
+                print("   rimanda:", g["id"], c, e)
+        unisci_extra(st, g)
+    return len(lista)
+
+
+def unisci_extra(st, g):
+    """Aggiunge (solo in memoria) al gruppo i messaggi rimandati: bottoni sincronizzati e risposte riconosciute."""
+    ex = st["extra"].get(g["id"])
+    if not ex:
+        return
+    base = g.get("msg_tutti") or [m for m in [g.get("msg_bottoni")] if m]
+    g["msg_tutti"] = list(dict.fromkeys(base + ex["bottoni"]))
+    for cod, copie in ex["copie"].items():
+        if cod in g["versioni"]:
+            g["versioni"][cod]["copie"] = list(dict.fromkeys((g["versioni"][cod].get("copie") or []) + copie))
+
+
 def nome_di(u):
     return u.get("first_name") or u.get("username") or str(u.get("id"))
 
@@ -329,17 +379,27 @@ def programma_gruppo(token, st, g, cfg, avvisi, chi=""):
     segna_gruppo(token, g, "🕒 " + (" · ".join(righe) or "nessun canale configurato") + (f" · da {chi}" if chi else ""))
 
 
+RIMANDA = int(os.environ.get("RIMANDA") or 0)
+
+
 def main(attesa=0):
     token = os.environ["TELEGRAM_BOT_TOKEN"]
     cfg = carica(CONFIG, {}).get("pubblica", {})
     st = carica(STATO, {})
     for k, v in {"ultimo_update": 0, "coda_link": [], "pubblicati": [], "programmati": [], "log": [],
-                 "gruppi_fatti": [], "in_attesa": [], "membri": {}, "richieste": {}, "feedback": []}.items():
+                 "gruppi_fatti": [], "in_attesa": [], "membri": {}, "richieste": {}, "feedback": [], "extra": {}}.items():
         st.setdefault(k, v)
     chat = carica(os.path.join(RADICE, "archivio.json"), {}).get("chat_id")
     tutti = comune.gruppi()
     membri = [c for c in [chat, *[int(m) for m in st["membri"]]] if c]  # proprietario + autorizzati
     indice = None
+    st["extra"] = {k: v for k, v in st["extra"].items() if k in tutti}  # i gruppi vecchi spariscono dopo 21 giorni
+    for g in tutti.values():
+        unisci_extra(st, g)
+    global RIMANDA
+    if RIMANDA and membri:  # lancio a mano "rimanda N": una volta sola per giro
+        rimanda(token, st, tutti, membri, RIMANDA)
+        RIMANDA = 0
     avvisi = set()
     upd = requests.get(TG.format(t=token, m="getUpdates"),
                        params={"offset": st["ultimo_update"] + 1, "timeout": attesa},
@@ -362,6 +422,9 @@ def main(attesa=0):
                 st["coda_link"] = list(dict.fromkeys(st["coda_link"] + nuovi))[-50:]
                 tg(token, "sendMessage", chat_id=m["chat"]["id"],
                    text=f"📥 {len(nuovi)} link in coda per il clipper (licenza verificata prima di clippare).")
+            elif testo.startswith("/rimanda"):
+                n = int((re.findall(r"\d+", testo) or ["5"])[0])
+                rimanda(token, st, tutti, membri, min(n, 30))
             elif (testo and not testo.startswith("/")) or m.get("voice") or m.get("audio") or m.get("video_note"):
                 indice = indice or indice_messaggi(tutti)
                 rif = m.get("reply_to_message") or {}
@@ -387,6 +450,10 @@ def main(attesa=0):
             if azione == "auth":
                 st["membri"][nuovo] = nome
                 membri.append(int(nuovo))
+                try:  # il nuovo membro riceve subito i video in attesa
+                    rimanda(token, st, tutti, [int(nuovo)], 5)
+                except Exception as e:
+                    print("   rimanda al nuovo membro:", e)
                 segna(token, msg["chat"]["id"], msg["message_id"], f"✅ {nome} autorizzato")
                 tg(token, "sendMessage", chat_id=int(nuovo), text="✅ Sei dentro! Da ora ricevi i video, puoi approvarli (✅), "
                    "votarli (👍/👎) e rispondere con un vocale per dire cosa cambiare.")
