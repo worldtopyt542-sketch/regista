@@ -27,7 +27,7 @@ Aggiornato: 3 dicembre 2026
 | Clip da video YouTube CC BY (audio + fotogrammi) | ✅ | |
 | Top 5 con voce narrante | ✅ | solo EN |
 | Off Scale Facts con filmati NASA | ✅ | primo giro su Actions 27/11: EN/IT/ES ok |
-| Top 5 in IT ed ES (voce tradotta per segmento) | ⬜ | |
+| Top 5 in IT ed ES (voce tradotta per segmento) | ⬜ | codice pronto (top5.monta per lingua), da provare su Actions |
 | Facts rifatto sugli Shorts di riferimento di Fra | ✅ | testata, numero + nome, whoosh, tappeto, loop |
 | Scaletta di 100 video spazio, seguita in ordine dal bot | ✅ | scaletta.json |
 | Ogni voce della scaletta con filmati in alta qualita' | ⬜ | workflow "Controlla i filmati della scaletta" |

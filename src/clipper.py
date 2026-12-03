@@ -305,21 +305,27 @@ def lavora(url, cfg, chiavi, chat_id, arch, k):
 
 
 def crea_top5(url, src, fonte, momenti, tutte, chiavi, chat_id, lavoro, L, cfg):
-    """Top 5 in inglese (voce narrante); le altre lingue arriveranno quando la voce sara' tradotta per segmento."""
-    video, t = top5.crea(url, src, momenti, tutte, chiavi["gemini"], lavoro, L["en"]["voce"], NICCHIA,
-                         BRAND["tono"], comune.cta("en", cfg))
-    editor.marchia(video, video + ".m.mp4"); os.replace(video + ".m.mp4", video)
-    ok = editor.critic(video, max_sec=50)
+    """Top 5 in tutte le lingue: stessi momenti, voce narrante tradotta per segmento, un gruppo con un solo ✅."""
+    lg = {cod: {**l, "cta": comune.cta(cod, cfg)} for cod, l in L.items()}
+    versioni = top5.crea(url, src, momenti, tutte, chiavi["gemini"], lavoro, nicchia=NICCHIA, tono=BRAND["tono"],
+                         lingue=lg)
+    en = versioni.get("en") or next(iter(versioni.values()))
     gruppo = {"id": comune.nuovo_gruppo(), "creato": datetime.datetime.utcnow().isoformat(), "formato": "top5",
-              "titolo": t["titolo"], "punteggio": 0, "fonte": fonte, "critic_ok": ok, "auto": False,
-              "versioni": {"en": {"titolo": t["titolo"], "descrizione": t.get("descrizione", ""),
-                                  "hashtags": comune.hashtag(t, cfg)}}}
-    telegram.invia_gruppo(chiavi["telegram"], chat_id, gruppo,
-                          {"en": (video, didascalia(t, "en", src["canale"], "TOP 5" + ("" if ok else " · critic ⚠️")))},
-                          f"TOP 5 · {fonte['url']}")
-    comune.salva_gruppo(gruppo)
+              "titolo": en[1]["titolo"], "punteggio": 0, "fonte": fonte, "auto": False, "versioni": {}}
+    video, tutti_ok = {}, True
     os.makedirs(os.path.join(RADICE, "output"), exist_ok=True)  # copia per gli artifact (lavoro/ viene cancellata)
-    shutil.copy(video, os.path.join(RADICE, "output", f"{src['id'].replace(':', '_')}_top5_en.mp4"))
+    for cod, (mp4, t) in versioni.items():
+        editor.marchia(mp4, mp4 + ".m.mp4"); os.replace(mp4 + ".m.mp4", mp4)
+        ok = editor.critic(mp4, max_sec=50)
+        tutti_ok &= ok
+        out = os.path.join(RADICE, "output", f"{src['id'].replace(':', '_')}_top5_{cod}.mp4")
+        shutil.copy(mp4, out)
+        gruppo["versioni"][cod] = {"titolo": t["titolo"], "descrizione": t.get("descrizione", ""),
+                                   "hashtags": comune.hashtag(t, cfg)}
+        video[cod] = (out, didascalia(t, cod, src["canale"], "TOP 5" + ("" if ok else " · critic ⚠️")))
+    gruppo["critic_ok"] = tutti_ok
+    telegram.invia_gruppo(chiavi["telegram"], chat_id, gruppo, video, f"TOP 5 · {fonte['url']}")
+    comune.salva_gruppo(gruppo)
 
 
 def main():
