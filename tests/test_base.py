@@ -312,6 +312,32 @@ class BotCondiviso(unittest.TestCase):
             self.assertEqual(issue.call_count, 1)  # il secondo ✅ non apre un'altra Issue
             self.assertIn("#77", st["proposte_fatte"]["p1"])
 
+    def test_rimanda_i_video_in_sospeso_a_tutti(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            comune.salva(os.path.join(d, "archivio.json"), {"chat_id": 1})
+            comune.salva(os.path.join(d, "pubblica.json"), {"membri": {"2": "Fra"}, "gruppi_fatti": ["g0"]})
+            for gid in ("g0", "g1", "g2"):
+                comune.salva(os.path.join(d, "pronte", gid + ".json"), {"id": gid, "titolo": gid, "versioni": {"en": {"file_id": "F" + gid}}})
+            msg = {"update_id": 1, "message": {"message_id": 5, "chat": {"id": 2, "type": "private"}, "from": {"id": 2}, "text": "/rimanda 5"}}
+            n = iter(range(100, 200))
+            inviati = []
+            def finto(tok, m, **k):
+                inviati.append((m, k))
+                return {"message_id": next(n)}
+            risposta = mock.Mock()
+            risposta.json.return_value = {"result": [msg]}
+            with mock.patch.object(pubblica, "STATO", os.path.join(d, "pubblica.json")), \
+                    mock.patch.object(pubblica, "RADICE", d), mock.patch.object(comune, "PRONTE", os.path.join(d, "pronte")), \
+                    mock.patch.object(pubblica.requests, "get", return_value=risposta), mock.patch.object(pubblica, "_tg", side_effect=finto), \
+                    mock.patch.dict(os.environ, {"TELEGRAM_BOT_TOKEN": "x"}):
+                pubblica.main()
+            st = comune.carica(os.path.join(d, "pubblica.json"), {})
+            video = [k["chat_id"] for m, k in inviati if m == "sendVideo"]
+            self.assertEqual(sorted(video), [1, 1, 2, 2])  # g1 e g2 a entrambi, g0 (gia' deciso) no
+            self.assertEqual(set(st["extra"]), {"g1", "g2"})
+            self.assertEqual(len(st["extra"]["g1"]["bottoni"]), 2)
+
     def test_variante_evita_cio_che_non_piace(self):
         import fatti
         cfg = comune.carica(comune.CONFIG, {})

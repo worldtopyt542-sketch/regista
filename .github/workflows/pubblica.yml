@@ -4,6 +4,10 @@ on:
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
+    inputs:
+      rimanda:
+        description: "Quanti video gia' pronti (mai pubblicati) rimandare a tutti i membri su Telegram (0 = nessuno)"
+        default: "0"
 
 permissions:
   contents: write
@@ -34,6 +38,7 @@ jobs:
           MEDIA_TOKEN: ${{ secrets.MEDIA_TOKEN }}
           MEDIA_REPO: ${{ vars.MEDIA_REPO }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RIMANDA: ${{ github.event.inputs.rimanda }}
         run: python src/pubblica.py
       - if: always()
         run: .github/salva-stato.sh "Stato pubblicazioni" pubblica.json
