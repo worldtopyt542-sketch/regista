@@ -29,6 +29,7 @@ BRAND_BASE = {
     "handle": "@planetoffscale",
     "colore": "#FFD400",
     "logo_video": "assets/logo_video.png",
+    "logo_generato": True,  # bollino/scritta disegnati da src/logo.py col colore del video
     "font": "Inter Display Black",
     "nicchia": "viral videos",
     "tono": "awe-struck documentary narrator: short, vivid, factual sentences",
