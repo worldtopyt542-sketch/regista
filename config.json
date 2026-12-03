@@ -111,15 +111,42 @@
   ],
   "musica": true,
   "cta_finale": false,
-    "credito_a_schermo": false,
-    "palette": ["oro", "ghiaccio", "nebulosa", "vulcano", "aurora", "marte", "cometa"],
-    "musiche": ["alba", "stelle", "marte", "gimnopedia", "vuoto"],
-    "voci_prova": {
-      "en": ["en-US-GuyNeural", "en-US-ChristopherNeural", "en-GB-RyanNeural", "en-US-EricNeural"],
-      "it": ["it-IT-DiegoNeural", "it-IT-GiuseppeMultilingualNeural", "it-IT-IsabellaNeural"],
-      "es": ["es-MX-JorgeNeural", "es-ES-AlvaroNeural", "es-ES-ElviraNeural"]
-    },
-    "avatar_ogni": 2
+  "credito_a_schermo": false,
+  "palette": [
+   "oro",
+   "ghiaccio",
+   "nebulosa",
+   "vulcano",
+   "aurora",
+   "marte",
+   "cometa"
+  ],
+  "musiche": [
+   "alba",
+   "stelle",
+   "marte",
+   "gimnopedia",
+   "vuoto"
+  ],
+  "voci_prova": {
+   "en": [
+    "en-US-GuyNeural",
+    "en-US-ChristopherNeural",
+    "en-GB-RyanNeural",
+    "en-US-EricNeural"
+   ],
+   "it": [
+    "it-IT-DiegoNeural",
+    "it-IT-GiuseppeMultilingualNeural",
+    "it-IT-IsabellaNeural"
+   ],
+   "es": [
+    "es-MX-JorgeNeural",
+    "es-ES-AlvaroNeural",
+    "es-ES-ElviraNeural"
+   ]
+  },
+  "avatar_ogni": 2
  },
  "pubblica": {
   "servizio": "buffer",
@@ -156,6 +183,8 @@
      "22:30"
     ]
    }
-  }
+  },
+  "prova": true,
+  "_prova": "true = ogni ✅ pubblica entro 15 min SOLO su YouTube come video PRIVATO (test tecnico). false = pubblico su tutti i social negli orari migliori."
  }
 }
