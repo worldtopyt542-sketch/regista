@@ -67,18 +67,46 @@ def _video(token, chat_id, percorso, didascalia, bottoni=None, silenzioso=True, 
 
 def bottoni_gruppo(gid, lingue):
     etichetta = "✅ Pubblica " + " ".join(l.upper() for l in lingue)
-    return [[{"text": etichetta, "callback_data": f"ok:{gid}"}, {"text": "❌ Scarta", "callback_data": f"no:{gid}"}]]
+    return [[{"text": etichetta, "callback_data": f"ok:{gid}"}, {"text": "❌ Scarta", "callback_data": f"no:{gid}"}],
+            [{"text": "👍 Mi piace", "callback_data": f"su:{gid}"}, {"text": "👎 Non mi piace", "callback_data": f"giu:{gid}"}]]
+
+
+def bottoni_voto(gid):
+    return [[{"text": "👍 Mi piace", "callback_data": f"su:{gid}"}, {"text": "👎 Non mi piace", "callback_data": f"giu:{gid}"}]]
 
 
 def invia_gruppo(token, chat_id, gruppo, video_per_lingua, extra=""):
-    """Manda tutte le versioni (una per lingua) e UN solo messaggio coi bottoni che approva tutto il gruppo.
-    video_per_lingua: {cod: (percorso, didascalia)}. Riempie gruppo['versioni'][cod]['file_id'/'msg']."""
-    for cod, (percorso, cap) in video_per_lingua.items():
-        m = video(token, chat_id, percorso, cap)
-        v = gruppo["versioni"][cod]
-        v["file_id"], v["msg"] = m["video"]["file_id"], f"{chat_id}:{m['message_id']}"
-    stato = "🤖 Auto-approvata: va in programma da sola" if gruppo.get("auto") else "Approva una volta sola per tutte le lingue"
-    m = messaggio(token, chat_id, f"🎬 {gruppo['titolo']}\n{extra}\n{stato}",
-                  bottoni=None if gruppo.get("auto") else bottoni_gruppo(gruppo["id"], list(video_per_lingua)))
-    gruppo["msg_bottoni"] = f"{chat_id}:{m['message_id']}"
+    """Manda tutte le versioni (una per lingua) e UN solo messaggio coi bottoni che approva tutto il gruppo,
+    a TUTTI i membri del bot (proprietario + autorizzati): il primo ✅ vale per tutti.
+    video_per_lingua: {cod: (percorso, didascalia)}. Riempie gruppo['versioni'][cod]['file_id'/'msg'/'copie']."""
+    import comune
+    chats = chat_id if isinstance(chat_id, list) else comune.destinatari(chat_id)
+    for n, c in enumerate(chats):
+        for cod, (percorso, cap) in video_per_lingua.items():
+            v = gruppo["versioni"][cod]
+            try:
+                if n == 0:
+                    m = video(token, c, percorso, cap)
+                    v["file_id"], v["msg"] = m["video"]["file_id"], f"{c}:{m['message_id']}"
+                else:  # agli altri membri lo stesso file, senza ricaricarlo
+                    m = _chiama(token, "sendVideo", chat_id=c, video=v["file_id"], caption=cap[:1000],
+                                disable_notification="true")
+                    v.setdefault("copie", []).append(f"{c}:{m['message_id']}")
+            except Exception as e:
+                if n == 0:
+                    raise
+                print("   Telegram: non riesco a mandarlo al membro", c, e)
+        stato = ("🤖 Auto-approvata: va in programma da sola" if gruppo.get("auto") else "Approva una volta sola per tutte le lingue")
+        stato += "\n🎙 Rispondi al video con un vocale o un testo per dire cosa cambiare."
+        try:
+            m = messaggio(token, c, f"🎬 {gruppo['titolo']}\n{extra}\n{stato}",
+                          bottoni=bottoni_voto(gruppo["id"]) if gruppo.get("auto") else bottoni_gruppo(gruppo["id"], list(video_per_lingua)))
+        except Exception as e:
+            if n == 0:
+                raise
+            print("   Telegram: bottoni non inviati al membro", c, e)
+            continue
+        gruppo.setdefault("msg_tutti", []).append(f"{c}:{m['message_id']}")
+        if n == 0:
+            gruppo["msg_bottoni"] = f"{c}:{m['message_id']}"
     return gruppo

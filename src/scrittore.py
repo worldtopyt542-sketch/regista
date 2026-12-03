@@ -102,14 +102,14 @@ def valida(s):
     return errori
 
 
-def scrivi(chiave, tema, gia_fatti, modello="auto", tentativi=3, spunti=None, brand=None):
+def scrivi(chiave, tema, gia_fatti, modello="auto", tentativi=3, spunti=None, brand=None, regole=""):
     brand = brand or {}
     testo_spunti = ""
     if spunti:
         testo_spunti += ("\nTrending on YouTube right now for this theme (use ONLY as inspiration for the angle; "
                         "never copy titles, never mention channels): " + " | ".join(spunti[:3]))
     prompt = PROMPT.format(brand=brand.get("nome", "Planet Off Scale"), nicchia=brand.get("nicchia", ""),
-                           tono=brand.get("tono", ""), tema=tema, gia_fatti="; ".join(gia_fatti[-60:]) or "none", spunti=testo_spunti)
+                           tono=brand.get("tono", ""), tema=tema, gia_fatti="; ".join(gia_fatti[-60:]) or "none", spunti=testo_spunti) + regole
     body = {"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"temperature": 0.9, "responseMimeType": "application/json"}}
     global ULTIMO_BUONO
     candidati = modelli_candidati(chiave, ULTIMO_BUONO or (None if modello == "auto" else modello))
@@ -147,7 +147,7 @@ def scrivi(chiave, tema, gia_fatti, modello="auto", tentativi=3, spunti=None, br
     raise RuntimeError("Sceneggiatore: nessun modello ha funzionato. " + " | ".join(problemi[-6:]))
 
 
-def gemini(chiave, prompt, temp=0.5, immagini=None):
+def gemini(chiave, prompt, temp=0.5, immagini=None, audio=None):
     """Chiamata JSON generica (con fotogrammi jpg facoltativi): prova i modelli flash finche' uno risponde."""
     import base64
     global ULTIMO_BUONO
@@ -156,6 +156,9 @@ def gemini(chiave, prompt, temp=0.5, immagini=None):
         parti.append({"text": etichetta})
         parti.append({"inline_data": {"mime_type": "image/jpeg",
                                       "data": base64.b64encode(open(path, "rb").read()).decode()}})
+    for etichetta, path, mime in audio or []:  # vocali di Telegram (ogg/opus): Gemini li ascolta direttamente
+        parti.append({"text": etichetta})
+        parti.append({"inline_data": {"mime_type": mime, "data": base64.b64encode(open(path, "rb").read()).decode()}})
     body = {"contents": [{"parts": parti}],
             "generationConfig": {"temperature": temp, "responseMimeType": "application/json"}}
     import time

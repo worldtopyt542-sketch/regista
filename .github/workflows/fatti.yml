@@ -2,7 +2,7 @@ name: Off Scale Facts (NASA + natura)
 
 on:
   schedule:
-    - cron: "37 4 * * *"   # 05:37 in Italia: arriva su Telegram insieme alle clip della notte
+    - cron: "37 0 * * *"   # parte all'01:37 (GitHub ritarda anche di ore); i 5 video arrivano insieme alle 06:00 (fatti.ora_invio)
   workflow_dispatch:
     inputs:
       quanti:
@@ -17,6 +17,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: fatti
@@ -25,7 +26,7 @@ concurrency:
 jobs:
   produci:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 330
     steps:
       - uses: actions/checkout@v4
       - name: Stato del bot (ramo stato)
@@ -38,6 +39,13 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core fonts-noto-core
       - name: Installa librerie Python
         run: pip install -q -r requirements.txt
+      - name: Analizza i feedback del team (👍/👎 e vocali) -> linee_guida.json
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python src/feedback.py
       - name: Fa lavorare gli agent
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -52,7 +60,7 @@ jobs:
         run: python src/fatti.py
       - name: Salva l'archivio (anti-doppioni) e i video pronti
         if: always()
-        run: .github/salva-stato.sh "Archivio Facts $(date -u +%F)" archivio.json pronte
+        run: .github/salva-stato.sh "Archivio Facts $(date -u +%F)" archivio.json pronte linee_guida.json
       - name: Anteprime nella Release "anteprime" (per vederle in chat)
         if: always()
         env:

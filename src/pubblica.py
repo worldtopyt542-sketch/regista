@@ -162,6 +162,73 @@ def segna(token, chat, msg_id, testo):
         print("   segna:", e)
 
 
+def segna_gruppo(token, g, testo):
+    """Aggiorna i bottoni del gruppo per TUTTI i membri (cosi' nessuno approva due volte); restano 👍/👎."""
+    for chiave in (g.get("msg_tutti") or [g.get("msg_bottoni")]) if g else []:
+        if not chiave:
+            continue
+        c, m = chiave.split(":")
+        try:
+            tg(token, "editMessageReplyMarkup", chat_id=c, message_id=m, reply_markup={"inline_keyboard": [
+                [{"text": testo, "callback_data": "fatto"}],
+                [{"text": "👍", "callback_data": f"su:{g['id']}"}, {"text": "👎", "callback_data": f"giu:{g['id']}"}]]})
+        except Exception as e:
+            print("   segna:", e)
+
+
+def nome_di(u):
+    return u.get("first_name") or u.get("username") or str(u.get("id"))
+
+
+def indice_messaggi(tutti):
+    """'chat:msg' -> id del gruppo: serve a capire a quale video si riferisce un vocale/testo di risposta."""
+    out = {}
+    for gid, g in tutti.items():
+        for k in [g.get("msg_bottoni"), *(g.get("msg_tutti") or [])]:
+            if k:
+                out[k] = gid
+        for v in g.get("versioni", {}).values():
+            for k in [v.get("msg"), *(v.get("copie") or [])]:
+                if k:
+                    out[k] = gid
+    return out
+
+
+def gestisci_estraneo(token, st, chat, u):
+    """Qualcuno che non e' membro scrive al bot: chiedo al proprietario se autorizzarlo (una volta sola)."""
+    m = u.get("message")
+    if not m or not chat or m["chat"].get("type") != "private":
+        return
+    chi = m["chat"]["id"]
+    if str(chi) in st["richieste"]:
+        return
+    st["richieste"][str(chi)] = nome_di(m.get("from") or {})
+    tg(token, "sendMessage", chat_id=chat,
+       text=f"👤 {nome_di(m.get('from') or {})} (@{(m.get('from') or {}).get('username', '-')}) chiede di usare il bot: "
+            "ricevera' gli stessi video e potra' approvarli (✅) e votarli.",
+       reply_markup={"inline_keyboard": [[{"text": "✅ Autorizza", "callback_data": f"auth:{chi}"},
+                                          {"text": "❌ Rifiuta", "callback_data": f"nega:{chi}"}]]})
+    tg(token, "sendMessage", chat_id=chi, text="⏳ Richiesta inviata al proprietario del bot. Ti scrivo appena ti autorizza.")
+
+
+def salva_feedback(token, st, u, gid, voto=None):
+    m = u.get("message") or (u.get("callback_query") or {}).get("message") or {}
+    chi = (u.get("message") or u.get("callback_query") or {}).get("from") or {}
+    voce = {"data": dt.datetime.now(dt.timezone.utc).isoformat(), "gruppo": gid, "chi": nome_di(chi)}
+    if voto:
+        voce["voto"] = voto
+    msg = u.get("message") or {}
+    if msg.get("text"):
+        voce["testo"] = msg["text"][:1500]
+    audio = msg.get("voice") or msg.get("audio") or msg.get("video_note")
+    if audio:
+        voce["audio"] = audio["file_id"]
+    if voto:  # un solo voto per persona e video: l'ultimo vince
+        st["feedback"] = [f for f in st["feedback"] if not (f.get("voto") and f["gruppo"] == gid and f["chi"] == voce["chi"])]
+    st["feedback"] = (st["feedback"] + [voce])[-1500:]
+    return m
+
+
 def visualizzazioni_yt(ids):
     chiave = os.environ.get("YOUTUBE_API_KEY")
     if not (chiave and ids):
@@ -211,7 +278,7 @@ def testi_gruppo(g, lingua):
     return v["titolo"], v.get("descrizione", ""), " ".join(v.get("hashtags") or []), credito, lingua
 
 
-def programma_gruppo(token, st, g, cfg, avvisi):
+def programma_gruppo(token, st, g, cfg, avvisi, chi=""):
     """Mette in programma ogni lingua del gruppo che ha un canale; le altre le salta (e lo dice una volta)."""
     occupati = {p["slot"] for p in st["programmati"]} | set(st.get("slot_usati", []))
     righe = []
@@ -224,12 +291,11 @@ def programma_gruppo(token, st, g, cfg, avvisi):
         quando, slot = prossimo_slot(lingua, occupati, cfg)
         occupati.add(slot)
         st["programmati"].append({"gruppo": g["id"], "lingua": lingua, "file_id": v["file_id"], "msg": v.get("msg", ""),
+                                  "copie": v.get("copie", []),
                                   "slot": slot, "quando": quando.astimezone(dt.timezone.utc).isoformat()})
         righe.append(f"{lingua.upper()} {quando:%d/%m %H:%M}")
     st.setdefault("gruppi_fatti", []).append(g["id"])
-    if g.get("msg_bottoni"):
-        c, m = g["msg_bottoni"].split(":")
-        segna(token, c, m, "🕒 " + (" · ".join(righe) or "nessun canale configurato"))
+    segna_gruppo(token, g, "🕒 " + (" · ".join(righe) or "nessun canale configurato") + (f" · da {chi}" if chi else ""))
 
 
 def main(attesa=0):
@@ -237,10 +303,12 @@ def main(attesa=0):
     cfg = carica(CONFIG, {}).get("pubblica", {})
     st = carica(STATO, {})
     for k, v in {"ultimo_update": 0, "coda_link": [], "pubblicati": [], "programmati": [], "log": [],
-                 "gruppi_fatti": [], "in_attesa": []}.items():
+                 "gruppi_fatti": [], "in_attesa": [], "membri": {}, "richieste": {}, "feedback": []}.items():
         st.setdefault(k, v)
     chat = carica(os.path.join(RADICE, "archivio.json"), {}).get("chat_id")
     tutti = comune.gruppi()
+    membri = [c for c in [chat, *[int(m) for m in st["membri"]]] if c]  # proprietario + autorizzati
+    indice = None
     avvisi = set()
     upd = requests.get(TG.format(t=token, m="getUpdates"),
                        params={"offset": st["ultimo_update"] + 1, "timeout": attesa},
@@ -248,21 +316,58 @@ def main(attesa=0):
     for u in upd:
         st["ultimo_update"] = u["update_id"]
         mittente = (u.get("message") or (u.get("callback_query") or {}).get("message") or {}).get("chat", {}).get("id")
-        if chat and mittente != chat:  # il bot obbedisce solo al proprietario
-            print("   ignorato update da chat", mittente)
+        if chat and mittente not in membri:  # il bot obbedisce solo al proprietario e a chi lui autorizza
+            print("   update da chat non autorizzata", mittente)
+            try:
+                gestisci_estraneo(token, st, chat, u)
+            except Exception as e:
+                print("   richiesta accesso:", e)
             continue
         if u.get("message"):
-            nuovi = URL_RE.findall(u["message"].get("text") or "")
+            m = u["message"]
+            testo = m.get("text") or ""
+            nuovi = URL_RE.findall(testo)
             if nuovi:
                 st["coda_link"] = list(dict.fromkeys(st["coda_link"] + nuovi))[-50:]
-                tg(token, "sendMessage", chat_id=u["message"]["chat"]["id"],
+                tg(token, "sendMessage", chat_id=m["chat"]["id"],
                    text=f"📥 {len(nuovi)} link in coda per il clipper (licenza verificata prima di clippare).")
+            elif (testo and not testo.startswith("/")) or m.get("voice") or m.get("audio") or m.get("video_note"):
+                indice = indice or indice_messaggi(tutti)
+                rif = m.get("reply_to_message") or {}
+                gid = indice.get(f"{m['chat']['id']}:{rif.get('message_id')}") if rif else None
+                salva_feedback(token, st, u, gid)
+                tg(token, "sendMessage", chat_id=m["chat"]["id"], reply_to_message_id=m["message_id"],
+                   text="📝 Feedback salvato" + (f" per «{tutti[gid]['titolo'][:60]}»" if gid in tutti else " (generale)")
+                        + ": lo analizzo stanotte e i prossimi video ne terranno conto.")
             continue
         q = u.get("callback_query")
         if not q:
             continue
         dato = q.get("data", "")
         msg = q["message"]
+        chi = nome_di(q.get("from") or {})
+        if dato.split(":")[0] in ("auth", "nega"):  # solo il proprietario decide chi entra
+            azione, nuovo = dato.split(":", 1)
+            if mittente != chat:
+                tg(token, "answerCallbackQuery", callback_query_id=q["id"], text="Solo il proprietario puo' autorizzare")
+                continue
+            tg(token, "answerCallbackQuery", callback_query_id=q["id"], text="Fatto")
+            nome = st["richieste"].pop(nuovo, nuovo)
+            if azione == "auth":
+                st["membri"][nuovo] = nome
+                membri.append(int(nuovo))
+                segna(token, msg["chat"]["id"], msg["message_id"], f"✅ {nome} autorizzato")
+                tg(token, "sendMessage", chat_id=int(nuovo), text="✅ Sei dentro! Da ora ricevi i video, puoi approvarli (✅), "
+                   "votarli (👍/👎) e rispondere con un vocale per dire cosa cambiare.")
+            else:
+                segna(token, msg["chat"]["id"], msg["message_id"], f"❌ {nome} rifiutato")
+            continue
+        if dato.split(":")[0] in ("su", "giu"):  # 👍 / 👎
+            voto, gid = dato.split(":", 1)
+            salva_feedback(token, st, u, gid, voto)
+            tg(token, "answerCallbackQuery", callback_query_id=q["id"],
+               text=("👍" if voto == "su" else "👎") + " salvato. Rispondi al video con un vocale per dire cosa cambiare.")
+            continue
         if ":" in dato and dato.split(":")[0] in ("ok", "no"):  # gruppo: un ✅ per tutte le lingue
             azione, gid = dato.split(":", 1)
             tg(token, "answerCallbackQuery", callback_query_id=q["id"], text="Ricevuto")
@@ -270,9 +375,12 @@ def main(attesa=0):
                 continue
             if azione == "no":
                 st["gruppi_fatti"].append(gid)
-                segna(token, msg["chat"]["id"], msg["message_id"], "❌ Scartata")
+                if gid in tutti:
+                    segna_gruppo(token, tutti[gid], f"❌ Scartata da {chi}")
+                else:
+                    segna(token, msg["chat"]["id"], msg["message_id"], f"❌ Scartata da {chi}")
             elif gid in tutti:
-                programma_gruppo(token, st, tutti[gid], cfg, avvisi)
+                programma_gruppo(token, st, tutti[gid], cfg, avvisi, chi)
             else:  # il clipper non ha ancora salvato il gruppo: lo programmo al prossimo giro
                 st["in_attesa"] = list(dict.fromkeys(st["in_attesa"] + [gid]))
                 segna(token, msg["chat"]["id"], msg["message_id"], "⏳ Approvata, in coda")
@@ -328,22 +436,24 @@ def main(attesa=0):
                 esiti, ko = [], []
             st["pubblicati"].append(p.get("msg") or f"{p.get('gruppo')}:{p['lingua']}")
             if msg_id:
-                segna(token, chat_id, msg_id, "✅ Pubblicata" + (f" (⚠️ non su {', '.join(ko)})" if ko else ""))
-            if ko and chat:
-                tg(token, "sendMessage", chat_id=chat, text="⚠️ " + " | ".join(
+                for k in [p.get("msg"), *p.get("copie", [])]:
+                    segna(token, *k.split(":"), "✅ Pubblicata" + (f" (⚠️ non su {', '.join(ko)})" if ko else ""))
+            for c in membri if ko else []:
+                tg(token, "sendMessage", chat_id=c, text="⚠️ " + " | ".join(
                     f"{e['servizio']}: {e.get('errore')}" for e in esiti if not e.get("ok"))[:1000])
         except Exception as e:
             voce["esito"] = str(e)[:200]
             if msg_id:
                 segna(token, chat_id, msg_id, "⚠️ Errore: " + str(e)[:40])
-            if chat:
-                tg(token, "sendMessage", chat_id=chat, text=f"⚠️ Pubblicazione fallita ({p['lingua']}): {str(e)[:300]}")
+            for c in membri:
+                tg(token, "sendMessage", chat_id=c, text=f"⚠️ Pubblicazione fallita ({p['lingua']}): {str(e)[:300]}")
         st["programmati"].remove(p)
         st.setdefault("slot_usati", []).append(p["slot"])
         st["log"].append(voce)
 
     if chat and adesso.hour >= 20 and st.get("ultimo_report") != adesso.date().isoformat():
-        report(token, st, chat)
+        for c in membri:
+            report(token, st, c)
         st["ultimo_report"] = adesso.date().isoformat()
     st["pubblicati"], st["log"] = st["pubblicati"][-1000:], st["log"][-2000:]
     st["slot_usati"] = st.get("slot_usati", [])[-500:]

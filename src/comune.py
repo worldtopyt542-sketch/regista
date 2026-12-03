@@ -5,7 +5,8 @@ import datetime, json, os, secrets
 RADICE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG = os.path.join(RADICE, "config.json")
 ARCHIVIO = os.path.join(RADICE, "archivio.json")
-PRONTE = os.path.join(RADICE, "pronte")  # un file per gruppo di clip (scritto da clipper/fatti, letto da pubblica)
+PRONTE = os.path.join(RADICE, "pronte")
+LINEE_GUIDA = os.path.join(RADICE, "linee_guida.json")  # cosa e' piaciuto / non piaciuto (scritto da src/feedback.py)  # un file per gruppo di clip (scritto da clipper/fatti, letto da pubblica)
 
 BOTTONI = [[{"text": "✅ Pubblica", "callback_data": "ok"}, {"text": "❌ Scarta", "callback_data": "no"}]]
 
@@ -116,3 +117,23 @@ def soglia_auto(cfg):
     """Punteggio sopra il quale un gruppo va in programma senza ✅ (None = sempre approvazione manuale)."""
     s = (cfg.get("pubblica") or {}).get("auto_pubblica_sopra")
     return None if s in (None, "", 0) else int(s)
+
+
+def destinatari(chat_id=None):
+    """Chi riceve i video: il proprietario (archivio.json) + i membri autorizzati da lui (pubblica.json -> membri)."""
+    proprietario = chat_id or carica(ARCHIVIO, {}).get("chat_id")
+    membri = carica(os.path.join(RADICE, "pubblica.json"), {}).get("membri") or {}
+    return list(dict.fromkeys([c for c in [proprietario, *[int(m) for m in membri]] if c]))
+
+
+def linee_guida():
+    """Regole imparate dai feedback del team (👍/👎 e vocali): le leggono i generatori."""
+    return carica(LINEE_GUIDA, {}) or {}
+
+
+def regole_prompt():
+    regole = linee_guida().get("regole") or []
+    if not regole:
+        return ""
+    return ("\n\nTEAM FEEDBACK on previous videos (follow these rules strictly, they override the defaults above):\n"
+            + "\n".join(f"- {r}" for r in regole[:15]))
