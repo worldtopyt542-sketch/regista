@@ -24,6 +24,16 @@ ORARI = {  # fasce di massimo traffico serale/pausa pranzo per ogni pubblico
 
 
 def tg(token, metodo, **dati):
+    if metodo == "answerCallbackQuery":  # Telegram la accetta solo per pochi minuti: se e' tardi, pazienza
+        try:
+            return _tg(token, metodo, **dati)
+        except Exception as e:
+            print("   Telegram: conferma del pulsante scaduta, continuo", e)
+            return None
+    return _tg(token, metodo, **dati)
+
+
+def _tg(token, metodo, **dati):
     j = requests.post(TG.format(t=token, m=metodo), json=dati, timeout=60).json()
     if not j.get("ok"):
         raise RuntimeError(f"Telegram {metodo}: {j.get('description')}")
@@ -222,7 +232,7 @@ def programma_gruppo(token, st, g, cfg, avvisi):
         segna(token, c, m, "🕒 " + (" · ".join(righe) or "nessun canale configurato"))
 
 
-def main():
+def main(attesa=0):
     token = os.environ["TELEGRAM_BOT_TOKEN"]
     cfg = carica(CONFIG, {}).get("pubblica", {})
     st = carica(STATO, {})
@@ -233,7 +243,8 @@ def main():
     tutti = comune.gruppi()
     avvisi = set()
     upd = requests.get(TG.format(t=token, m="getUpdates"),
-                       params={"offset": st["ultimo_update"] + 1, "timeout": 0}, timeout=60).json().get("result", [])
+                       params={"offset": st["ultimo_update"] + 1, "timeout": attesa},
+                       timeout=attesa + 60).json().get("result", [])
     for u in upd:
         st["ultimo_update"] = u["update_id"]
         mittente = (u.get("message") or (u.get("callback_query") or {}).get("message") or {}).get("chat", {}).get("id")
@@ -341,4 +352,16 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    # Resta in ascolto per ~50 minuti: un ✅ viene letto in pochi secondi invece che al giro successivo
+    # (GitHub fa partire i giri programmati anche con ore di ritardo).
+    import time, traceback
+    minuti = int(os.environ.get("ASCOLTO_MINUTI", "50"))
+    fine = time.time() + minuti * 60
+    while True:
+        try:
+            main(attesa=25 if minuti else 0)
+        except Exception:
+            traceback.print_exc()
+            time.sleep(20)
+        if time.time() > fine:
+            break
