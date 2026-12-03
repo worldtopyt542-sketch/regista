@@ -65,9 +65,9 @@ CREA = """mutation($i: CreatePostInput!) { createPost(input: $i) { __typename
   ... on LimitReachedError { message } ... on InvalidInputError { message } } }"""
 
 
-def metadati(servizio, titolo):
+def metadati(servizio, titolo, privacy="public"):
     if servizio == "youtube":
-        return {"youtube": {"title": titolo[:100], "privacy": "public", "type": "short", "categoryId": "20",
+        return {"youtube": {"title": titolo[:100], "privacy": privacy, "type": "short", "categoryId": "20",
                             "madeForKids": False, "notifySubscribers": True}}
     if servizio == "instagram":
         return {"instagram": {"type": "reel", "shouldShareToFeed": True}}
@@ -76,7 +76,7 @@ def metadati(servizio, titolo):
     return {}
 
 
-def pubblica(url_video, titolo, testo, servizi=("tiktok", "instagram", "youtube"), ammessi=None):
+def pubblica(url_video, titolo, testo, servizi=("tiktok", "instagram", "youtube"), ammessi=None, privacy="public"):
     """Pubblica subito il video (link pubblico) sui canali Buffer dei servizi scelti.
     ammessi: lista di id canale (una lingua = le sue pagine); None = tutti i canali."""
     esiti = []
@@ -87,7 +87,7 @@ def pubblica(url_video, titolo, testo, servizi=("tiktok", "instagram", "youtube"
             continue
         inp = {"channelId": c["id"], "text": testo, "mode": "shareNow", "schedulingType": "automatic",
                "assets": [{"video": {"url": url_video, "metadata": {"title": titolo[:100]}}}],
-               "metadata": metadati(c["service"], titolo)}
+               "metadata": metadati(c["service"], titolo, privacy)}
         try:
             r = gql(CREA, {"i": inp})["createPost"]
             if r["__typename"] == "PostActionSuccess":

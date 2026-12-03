@@ -43,6 +43,9 @@ def leggi_didascalia(cap):
 
 
 def prossimo_slot(lingua, occupati, cfg):
+    if cfg.get("prova"):  # prova: pubblica al prossimo giro (entro 15 min), non aspetta l'orario di punta
+        t = dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=1)
+        return t, f"{lingua}|prova|{t.isoformat()}"
     o = (cfg.get("orari") or {}).get(lingua) or ORARI.get(lingua) or ORARI["en"]
     tz = ZoneInfo(o["tz"])
     ora = dt.datetime.now(tz)
@@ -97,8 +100,10 @@ def pubblica_buffer(percorso, titolo, desc, tags, canale, lingua, cfg):
     import buffer
     url = url_pubblico(percorso, f"{dt.datetime.now():%Y%m%d%H%M%S}_{lingua}.mp4")
     credito = canale if "\n" in canale or canale.startswith("🎥") else (f"Credit: {canale}" if canale else "")
+    prova = cfg.get("prova")  # modalita' prova: solo YouTube, video privato, nessun effetto sull'algoritmo
     esiti = buffer.pubblica(url, titolo, testo_post(titolo, desc, tags, credito),
-                            cfg.get("piattaforme", ["tiktok", "instagram", "youtube"]), canali_lingua(lingua, cfg))
+                            ["youtube"] if prova else cfg.get("piattaforme", ["tiktok", "instagram", "youtube"]),
+                            canali_lingua(lingua, cfg), "private" if prova else "public")
     falliti = [f"{e['servizio']}: {e['errore']}" for e in esiti if not e["ok"]]
     if falliti and len(falliti) == len(esiti):
         raise RuntimeError("Buffer: " + " | ".join(falliti))
