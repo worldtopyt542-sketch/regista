@@ -1,7 +1,8 @@
 # ==== ANALISTA DEI FEEDBACK: 👍/👎 e vocali del team -> regole per i video del giorno dopo ====
 # Gira all'inizio del workflow "Off Scale Facts", prima di produrre. Legge pubblica.json -> feedback (lo scrive il bot),
 # ascolta i vocali con Gemini e aggiorna linee_guida.json: regole per lo sceneggiatore + stile (palette, musiche, voci).
-# Le richieste grafiche che servono codice finiscono in una Issue per gli sviluppatori.
+# Conta il CONSENSO: il format ottimale e' quello che piace a ENTRAMBI i proprietari (poi si replica in massa).
+# Le modifiche che servono codice vengono proposte su Telegram a tutti e due: basta il ✅ di uno -> Issue per entrambi.
 import datetime as dt, json, os, sys, tempfile
 import requests
 
@@ -12,13 +13,17 @@ from comune import LINEE_GUIDA, RADICE, carica, salva
 TG = "https://api.telegram.org/bot{t}/{m}"
 
 PROMPT = """You are the creative director of "{brand}", a viral Shorts/TikTok/Reels channel ({nicchia}).
-The two owners reviewed yesterday's test videos on Telegram: thumbs up/down and voice or text notes (often in Italian).
-Turn their feedback into concrete, durable rules for the next videos.
+The owners ({persone}) reviewed the test videos on Telegram: thumbs up/down and voice or text notes (often in Italian).
+Goal: find the OPTIMAL format that ALL of them like, to replicate it at scale with other content.
+- Analyse each person's feedback separately, then look for consensus.
+- Videos liked by everyone are the reference: extract what they have in common (hook, pacing, visuals, music, voice) as rules.
+- Rules supported by everyone are firm. If they disagree, do NOT make a firm rule: report the disagreement in "riassunto"
+  and propose a compromise to test tomorrow (put it in "da_provare").
 
 CURRENT RULES (keep the ones still valid, merge duplicates, drop ones contradicted by new feedback):
 {regole}
 
-VIDEOS AND FEEDBACK (voice notes are attached as audio, in the same order, labelled with their id):
+VIDEOS AND FEEDBACK, per person (voice notes are attached as audio, in the same order, labelled with their id):
 {righe}
 
 STYLE OPTIONS used by the generator: palette {palette}; music {musiche}; voices {voci}; avatar on/off.
@@ -28,8 +33,11 @@ Return ONLY JSON:
  "regole": ["max 15 short imperative rules in English for the scriptwriter/editor, e.g. 'Open with the most shocking number'"],
  "stile": {{"palette_evitare": [], "palette_preferite": [], "musiche_evitare": [], "musiche_preferite": [],
            "voci_evitare": [], "avatar": null}},
+ "piace_a_tutti": ["titles of the videos everyone liked"],
+ "disaccordi": ["in Italian: what one liked and the other did not"],
+ "da_provare": ["in Italian: compromises to test in tomorrow's videos"],
  "da_sviluppare": ["visual/editing changes the generator cannot do by itself (code needed), in Italian, concrete"],
- "riassunto": "3-5 lines in Italian for the owners: what you understood and what changes tomorrow"}}
+ "riassunto": "3-5 lines in Italian for the owners: what you both agreed on, where you differ, what changes tomorrow"}}
 Use only option names from the STYLE OPTIONS lists. avatar: true/false only if the feedback is clear, otherwise null."""
 
 
@@ -52,22 +60,6 @@ def descrivi_gruppo(g):
     return f"[{g.get('formato', '?')}] \"{g.get('titolo', '')}\"" + (f" — style: {stile}" if stile else "")
 
 
-def apri_issue(testo):
-    repo, tok = os.environ.get("GITHUB_REPOSITORY"), os.environ.get("GITHUB_TOKEN")
-    if not (repo and tok):
-        return None
-    try:
-        r = requests.post(f"https://api.github.com/repos/{repo}/issues", timeout=60,
-                          headers={"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json"},
-                          json={"title": f"Feedback del team {dt.date.today():%d/%m}: modifiche ai video",
-                                "body": testo + "\n\n_Generata da src/feedback.py dai vocali/👍👎 su Telegram._",
-                                "labels": ["feedback"]})
-        return r.json().get("html_url")
-    except Exception as e:
-        print("Issue non creata:", e)
-        return None
-
-
 def main():
     cfg = carica(comune.CONFIG, {})
     lg = comune.linee_guida()
@@ -87,9 +79,8 @@ def main():
     righe, audio = [], []
     with tempfile.TemporaryDirectory() as cartella:
         for gid, lista in per_video.items():
-            su = sum(1 for f in lista if f.get("voto") == "su")
-            giu = sum(1 for f in lista if f.get("voto") == "giu")
-            righe.append(f"\n* {descrivi_gruppo(tutti.get(gid))}  👍{su} 👎{giu}")
+            voti = ", ".join(f"{f['chi']} {'👍' if f['voto'] == 'su' else '👎'}" for f in lista if f.get("voto"))
+            righe.append(f"\n* {descrivi_gruppo(tutti.get(gid))}  votes: {voti or 'none'}")
             for f in lista:
                 if f.get("testo"):
                     righe.append(f"  - {f['chi']} wrote: {f['testo']}")
@@ -105,7 +96,7 @@ def main():
         brand = comune.brand(cfg)
         prompt = PROMPT.format(brand=brand.get("nome", ""), nicchia=brand.get("nicchia", ""),
                                regole="\n".join(f"- {r}" for r in lg.get("regole") or []) or "(none yet)",
-                               righe="\n".join(righe), palette=fcfg.get("palette"), musiche=fcfg.get("musiche"),
+                               righe="\n".join(righe), persone=", ".join(sorted({f["chi"] for f in nuovi})), palette=fcfg.get("palette"), musiche=fcfg.get("musiche"),
                                voci=json.dumps(fcfg.get("voci_prova") or {}))
         out = scrittore.gemini(chiave, prompt, 0.3, audio=audio)
     lg["regole"] = [str(r) for r in out.get("regole") or lg.get("regole") or []][:15]
@@ -116,19 +107,44 @@ def main():
                                                   "trascrizioni": out.get("trascrizioni") or {},
                                                   "riassunto": out.get("riassunto", "")}]
     lg["storico"] = lg["storico"][-60:]
-    salva(LINEE_GUIDA, lg)
+    lg["da_provare"] = out.get("da_provare") or []
     print(json.dumps(out, ensure_ascii=False, indent=1))
 
-    testo = "🧠 Ho analizzato i vostri feedback (" + str(len(nuovi)) + ")\n\n" + out.get("riassunto", "")
+    testo = "🧠 Ho analizzato i feedback di entrambi (" + str(len(nuovi)) + ")\n\n" + out.get("riassunto", "")
+    for etichetta, k in (("💚 Piaciuti a tutti e due", "piace_a_tutti"), ("⚖️ Dove la pensate diversamente", "disaccordi"),
+                         ("🧪 Domani provo", "da_provare")):
+        if out.get(k):
+            testo += f"\n\n{etichetta}:\n" + "\n".join(f"• {x}" for x in out[k])
+    chats = comune.destinatari()
+    manda(token, chats, testo)
+    # modifiche che servono codice: proposta a tutti e due, basta il ✅ di uno (lo gestisce il Pubblicatore)
     dev = out.get("da_sviluppare") or []
     if dev:
-        url = apri_issue("\n".join(f"- [ ] {d}" for d in dev))
-        testo += "\n\n🛠 Da sviluppare (serve codice):\n" + "\n".join(f"• {d}" for d in dev) + (f"\n{url}" if url else "")
-    for c in comune.destinatari():
+        pid = dt.datetime.utcnow().strftime("%y%m%d%H%M")
+        proposta = {"titolo": f"Feedback del team {dt.date.today():%d/%m}: modifiche ai video",
+                    "testo": "\n".join(f"- [ ] {d}" for d in dev), "msg": []}
+        for c in chats:
+            m = manda(token, [c], "🛠 Modifiche che servono codice (diventano una Issue su GitHub per tutti e due):\n"
+                      + "\n".join(f"• {d}" for d in dev) + "\n\nBasta il ✅ di uno dei due.",
+                      [[{"text": "✅ Apri la Issue", "callback_data": f"dev:{pid}"},
+                        {"text": "❌ Lascia stare", "callback_data": f"nodev:{pid}"}]])
+            if m:
+                proposta["msg"].append(f"{c}:{m['message_id']}")
+        lg.setdefault("proposte", {})[pid] = proposta
+        lg["proposte"] = dict(list(lg["proposte"].items())[-30:])
+    salva(LINEE_GUIDA, lg)
+
+
+def manda(token, chats, testo, bottoni=None):
+    m = None
+    for c in chats:
         try:
-            requests.post(TG.format(t=token, m="sendMessage"), json={"chat_id": c, "text": testo[:4000]}, timeout=60)
+            j = requests.post(TG.format(t=token, m="sendMessage"), timeout=60, json={
+                "chat_id": c, "text": testo[:4000], **({"reply_markup": {"inline_keyboard": bottoni}} if bottoni else {})}).json()
+            m = j.get("result") or m
         except Exception as e:
             print("Telegram:", e)
+    return m
 
 
 if __name__ == "__main__":

@@ -132,8 +132,32 @@ def linee_guida():
 
 
 def regole_prompt():
-    regole = linee_guida().get("regole") or []
-    if not regole:
-        return ""
-    return ("\n\nTEAM FEEDBACK on previous videos (follow these rules strictly, they override the defaults above):\n"
-            + "\n".join(f"- {r}" for r in regole[:15]))
+    lg = linee_guida()
+    regole, prove = lg.get("regole") or [], lg.get("da_provare") or []
+    testo = ""
+    if regole:
+        testo += ("\n\nTEAM FEEDBACK on previous videos (both owners agree: follow these rules strictly, "
+                  "they override the defaults above):\n" + "\n".join(f"- {r}" for r in regole[:15]))
+    if prove:
+        testo += "\nThe owners disagree on some points: try these compromises today:\n" + "\n".join(f"- {r}" for r in prove[:5])
+    return testo
+
+
+def apri_issue(titolo, testo, etichette=("feedback",)):
+    """Issue su GitHub assegnata a tutti i proprietari (config.json -> team.github). Ritorna (numero, url) o None."""
+    import requests
+    repo, tok = os.environ.get("GITHUB_REPOSITORY"), os.environ.get("GITHUB_TOKEN")
+    if not (repo and tok):
+        return None
+    team = (carica(CONFIG, {}).get("team") or {}).get("github") or []
+    corpo = {"title": titolo, "body": testo, "labels": list(etichette), "assignees": team}
+    for tentativo in (corpo, {k: v for k, v in corpo.items() if k != "assignees"}):  # se un assegnatario non va
+        try:
+            r = requests.post(f"https://api.github.com/repos/{repo}/issues", json=tentativo, timeout=60,
+                              headers={"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json"})
+            if r.status_code < 300:
+                return r.json()["number"], r.json()["html_url"]
+            print("Issue:", r.status_code, r.text[:200])
+        except Exception as e:
+            print("Issue non creata:", e)
+    return None

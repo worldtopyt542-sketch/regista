@@ -176,6 +176,36 @@ def segna_gruppo(token, g, testo):
             print("   segna:", e)
 
 
+def riga_voti(st, gid, membri):
+    """'👍 Jaja · 👎 Fra' e, se il video piace a tutti i membri, il segnale che e' pronto (basta un ✅)."""
+    voti = {f.get("chat") or f["chi"]: f for f in st["feedback"] if f.get("gruppo") == gid and f.get("voto")}
+    if not voti:
+        return None
+    testo = " · ".join(f"{'👍' if f['voto'] == 'su' else '👎'} {f['chi']}" for f in voti.values())
+    if len(membri) > 1 and all((voti.get(c) or {}).get("voto") == "su" for c in membri):
+        testo = "💚 Piace a tutti e due: basta un ✅ per pubblicarla"
+    return testo
+
+
+def aggiorna_voti(token, st, g, membri):
+    """Mostra a tutti i membri come e' stato votato il video; i bottoni ✅/❌ restano finche' nessuno decide."""
+    if not g or g["id"] in st["gruppi_fatti"]:
+        return
+    riga = riga_voti(st, g["id"], membri)
+    if not riga:
+        return
+    import telegram
+    tastiera = (telegram.bottoni_voto(g["id"]) if g.get("auto") else telegram.bottoni_gruppo(g["id"], list(g["versioni"])))
+    tastiera = [[{"text": riga, "callback_data": "fatto"}]] + tastiera
+    for chiave in g.get("msg_tutti") or [g.get("msg_bottoni")]:
+        if chiave:
+            c, m = chiave.split(":")
+            try:
+                tg(token, "editMessageReplyMarkup", chat_id=c, message_id=m, reply_markup={"inline_keyboard": tastiera})
+            except Exception as e:
+                print("   voti:", e)
+
+
 def nome_di(u):
     return u.get("first_name") or u.get("username") or str(u.get("id"))
 
@@ -214,7 +244,7 @@ def gestisci_estraneo(token, st, chat, u):
 def salva_feedback(token, st, u, gid, voto=None):
     m = u.get("message") or (u.get("callback_query") or {}).get("message") or {}
     chi = (u.get("message") or u.get("callback_query") or {}).get("from") or {}
-    voce = {"data": dt.datetime.now(dt.timezone.utc).isoformat(), "gruppo": gid, "chi": nome_di(chi)}
+    voce = {"data": dt.datetime.now(dt.timezone.utc).isoformat(), "gruppo": gid, "chi": nome_di(chi), "chat": chi.get("id")}
     if voto:
         voce["voto"] = voto
     msg = u.get("message") or {}
@@ -224,7 +254,8 @@ def salva_feedback(token, st, u, gid, voto=None):
     if audio:
         voce["audio"] = audio["file_id"]
     if voto:  # un solo voto per persona e video: l'ultimo vince
-        st["feedback"] = [f for f in st["feedback"] if not (f.get("voto") and f["gruppo"] == gid and f["chi"] == voce["chi"])]
+        st["feedback"] = [f for f in st["feedback"] if not (f.get("voto") and f["gruppo"] == gid
+                                                              and (f.get("chat") or f["chi"]) == (voce["chat"] or voce["chi"]))]
     st["feedback"] = (st["feedback"] + [voce])[-1500:]
     return m
 
@@ -367,6 +398,27 @@ def main(attesa=0):
             salva_feedback(token, st, u, gid, voto)
             tg(token, "answerCallbackQuery", callback_query_id=q["id"],
                text=("👍" if voto == "su" else "👎") + " salvato. Rispondi al video con un vocale per dire cosa cambiare.")
+            aggiorna_voti(token, st, tutti.get(gid), membri)
+            continue
+        if dato.split(":")[0] in ("dev", "nodev"):  # modifiche proposte dall'analista: basta il ✅ di uno
+            azione, pid = dato.split(":", 1)
+            prop = (comune.linee_guida().get("proposte") or {}).get(pid)
+            fatte = st.setdefault("proposte_fatte", {})
+            if pid in fatte or not prop:
+                tg(token, "answerCallbackQuery", callback_query_id=q["id"], text="Gia' deciso")
+                continue
+            tg(token, "answerCallbackQuery", callback_query_id=q["id"], text="Fatto")
+            if azione == "dev":
+                issue = comune.apri_issue(prop["titolo"], prop["testo"] + f"\n\nApprovata su Telegram da {chi}.")
+                esito = f"✅ Approvata da {chi}" + (f" → Issue #{issue[0]}" if issue else " (Issue non creata ⚠️)")
+            else:
+                esito = f"❌ Lasciata stare da {chi}"
+            fatte[pid] = esito
+            for k in prop.get("msg") or []:
+                segna(token, *k.split(":"), esito)
+            if azione == "dev" and issue:
+                for c in membri:
+                    tg(token, "sendMessage", chat_id=c, text=f"🛠 {esito}\n{issue[1]}")
             continue
         if ":" in dato and dato.split(":")[0] in ("ok", "no"):  # gruppo: un ✅ per tutte le lingue
             azione, gid = dato.split(":", 1)

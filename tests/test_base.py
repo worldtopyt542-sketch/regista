@@ -284,6 +284,23 @@ class BotCondiviso(unittest.TestCase):
             self.assertEqual(st["feedback"][1]["gruppo"], "g1")
             self.assertEqual(st["feedback"][1]["audio"], "V")
 
+    def test_piace_a_entrambi_e_issue_con_un_solo_ok(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            comune.salva(os.path.join(d, "archivio.json"), {"chat_id": 1})
+            comune.salva(os.path.join(d, "pubblica.json"), {"membri": {"2": "Fra"}})
+            comune.salva(os.path.join(d, "pronte", "g1.json"), {"id": "g1", "titolo": "t", "versioni": {"en": {}},
+                                                                "msg_tutti": ["1:11", "2:21"]})
+            comune.salva(os.path.join(d, "linee_guida.json"), {"proposte": {"p1": {"titolo": "x", "testo": "y", "msg": ["1:7", "2:8"]}}})
+            q = lambda uid, chat, dato: {"update_id": uid, "callback_query": {"id": "q", "data": dato, "from": {"id": chat, "first_name": f"U{chat}"},
+                                                                             "message": {"message_id": 9, "chat": {"id": chat}}}}
+            with mock.patch.object(comune, "LINEE_GUIDA", os.path.join(d, "linee_guida.json")), \
+                    mock.patch.object(comune, "apri_issue", return_value=(77, "https://x/77")) as issue:
+                inviati, st = self.giro(d, [q(1, 1, "su:g1"), q(2, 2, "su:g1"), q(3, 2, "dev:p1"), q(4, 1, "dev:p1")])
+            self.assertTrue(any("Piace a tutti e due" in str(k) for m, k in inviati))
+            self.assertEqual(issue.call_count, 1)  # il secondo ✅ non apre un'altra Issue
+            self.assertIn("#77", st["proposte_fatte"]["p1"])
+
     def test_variante_evita_cio_che_non_piace(self):
         import fatti
         cfg = comune.carica(comune.CONFIG, {})
