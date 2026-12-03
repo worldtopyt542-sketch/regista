@@ -239,6 +239,17 @@ class LookVariato(unittest.TestCase):
             out = copertina.crea(img, "5 Largest Stars in the Universe", os.path.join(d, "c.jpg"), "aurora", pulita=True)
             self.assertTrue(os.path.getsize(out) > 10000)
 
+    def test_logo_col_colore_del_video(self):
+        import tempfile, logo
+        with tempfile.TemporaryDirectory() as d:
+            a = logo.bollino("#FFD400", os.path.join(d, "a.png"), lato=120)
+            b = logo.bollino("#00E5FF", os.path.join(d, "b.png"), lato=120)
+            self.assertNotEqual(open(a, "rb").read(), open(b, "rb").read())
+            s = logo.scritta("Planet Off Scale", "#FF4FD8", out=os.path.join(d, "s.png"))
+            self.assertTrue(os.path.getsize(s) > 5000)
+            self.assertEqual(sorted(os.listdir(d)), ["a.png", "b.png", "s.png"])  # niente file di lavoro lasciati
+        self.assertEqual(logo._righe("Planet Off Scale"), ("PLANET", "OFF SCALE"))
+
 
 if __name__ == "__main__":
     unittest.main()

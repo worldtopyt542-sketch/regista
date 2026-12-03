@@ -85,7 +85,22 @@ def ass_colore(hexrgb, alpha="00"):
 
 
 def logo_path():
-    return os.path.join(os.path.dirname(ASSETS), _brand()["logo_video"])
+    """Filigrana del video: il bollino generato con l'accento della palette in corso (brand 'logo_generato'),
+    altrimenti il PNG fisso del brand kit."""
+    b = _brand()
+    if b.get("logo_generato", True):
+        import logo
+        return logo.bollino(colori()[0])
+    return os.path.join(os.path.dirname(ASSETS), b["logo_video"])
+
+
+def logo_copertina():
+    """Icona + nome del canale per copertine e profilo, con l'accento della palette in corso."""
+    b = _brand()
+    if b.get("logo_generato", True):
+        import logo
+        return logo.scritta(b["nome"], colori()[0], b.get("font") or FONT)
+    return os.path.join(os.path.dirname(ASSETS), b["logo_video"])
 
 
 CORNICE = 12  # spessore della barra-cornice
@@ -111,14 +126,17 @@ def colori():
     return _brand()["colore"], "#000000"
 
 
-def filtro_marchio(d, ingresso, logo, uscita, y_logo=95):
+LOGO_LATO, LOGO_X, LOGO_Y = 150, 30, 70  # bollino in alto a sinistra, dentro la cornice
+
+
+def filtro_marchio(d, ingresso, logo, uscita, y_logo=LOGO_Y):
     """Pezzo di filtergraph: logo piccolo in alto a sinistra (filigrana) + barra di avanzamento a cornice.
     La cornice si colora col tempo partendo dall'angolo in alto a sinistra: giu' a sinistra, a destra in basso,
     su a destra, a sinistra in alto, fino a chiudersi alla fine del video."""
     col = "0x" + colori()[0].lstrip("#") + "@0.6"  # tratto percorso semitrasparente: si vede il video sotto
     T, per = CORNICE, 2 * (W + H)
     p = f"(t/{d:.2f}*{per})"  # pixel di cornice gia' colorati
-    return (f"{logo}scale=210:-1,format=rgba,colorchannelmixer=aa=0.75[logo];"
+    return (f"{logo}scale={LOGO_LATO}:-1,format=rgba,colorchannelmixer=aa=0.85[logo];"
             f"{ingresso}drawbox=x=0:y=0:w={W}:h={H}:color=white@0.18:t={T}[m0];"
             f"color=c={col}:s={T}x{H}:d={d:.2f},format=rgba,split[sx][dx];"
             f"color=c={col}:s={W}x{T}:d={d:.2f},format=rgba,split[gi][su];"
@@ -126,7 +144,7 @@ def filtro_marchio(d, ingresso, logo, uscita, y_logo=95):
             f"[m1][gi]overlay=x='min(0,{p}-{H}-{W})':y={H - T}:shortest=1[m2];"
             f"[m2][dx]overlay=x={W - T}:y='max(0,{2 * H + W}-{p})':shortest=1[m3];"
             f"[m3][su]overlay=x='max(0,{per}-{p})':y=0:shortest=1[m4];"
-            f"[m4][logo]overlay=x=36:y={y_logo}{uscita}")
+            f"[m4][logo]overlay=x={LOGO_X}:y={y_logo}{uscita}")
 
 
 def marchia(video, out):

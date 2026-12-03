@@ -65,6 +65,7 @@ def crea(sorgente, titolo, out, palette=None, secondo=None, cartella=None, pulit
     try:
         accento, box = editor.colori()
         font = editor._brand().get("font") or editor.FONT
+        logo = editor.logo_copertina()
     finally:
         editor.LOOK = vecchio
     base = os.path.join(cartella, "_cop")
@@ -74,10 +75,10 @@ def crea(sorgente, titolo, out, palette=None, secondo=None, cartella=None, pulit
     if sorgente.lower().endswith((".mp4", ".mov", ".webm")):
         t = secondo if secondo is not None else editor.durata(sorgente) * 0.7
         ingresso = ["-ss", f"{t:.2f}"] + ingresso
-    editor.run(["ffmpeg", "-y", *ingresso, "-i", sf, "-i", editor.logo_path(), "-filter_complex",
+    editor.run(["ffmpeg", "-y", *ingresso, "-i", sf, "-i", logo, "-filter_complex",
                 f"[0:v]crop=iw-40:ih-40,scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"  # via la vecchia cornice
                 f"eq=saturation=1.15:contrast=1.05[b];"
-                f"[b][1:v]overlay=0:0[c];[2:v]scale=420:-1[l];[c][l]overlay=x=(W-w)/2:y=170,"
+                f"[b][1:v]overlay=0:0[c];[2:v]scale=560:-1[l];[c][l]overlay=x=(W-w)/2-20:y=150,"
                 f"{editor.ass_filtro(ass)}[v]", "-map", "[v]", "-frames:v", "1", "-q:v", "2", out])
     return out
 
