@@ -3,11 +3,17 @@ import json, os, sys
 import requests
 
 API = "https://api.buffer.com"
+CHIAVE = None  # chiave dell'account Buffer in uso (un account gratuito per lingua: 3 canali ciascuno)
+
+
+def chiave_lingua(lingua):
+    """BUFFER_API_KEY_IT / _ES / _EN se esiste (account dedicato a quella lingua), altrimenti None."""
+    return (os.environ.get(f"BUFFER_API_KEY_{lingua.upper()}") or "").strip() or None
 
 
 def gql(query, variabili=None):
     r = requests.post(API, json={"query": query, "variables": variabili or {}}, timeout=120,
-                      headers={"Authorization": "Bearer " + os.environ["BUFFER_API_KEY"]})
+                      headers={"Authorization": "Bearer " + (CHIAVE or os.environ["BUFFER_API_KEY"]).strip()})
     try:
         j = r.json()
     except Exception:
@@ -140,8 +146,15 @@ def canali():
 if __name__ == "__main__":
     if len(sys.argv) > 1:
         mostra(sys.argv[1:])
-        print("CANALI (copia gli id in config.json -> pubblica.canali -> lingua):")
-        for c in canali():
-            print(f"  {c['id']}  {c['service']:<10} {c['name']}{'  (scollegato)' if c['isDisconnected'] else ''}")
+        for nome in ["BUFFER_API_KEY"] + [f"BUFFER_API_KEY_{l}" for l in ("EN", "IT", "ES")]:
+            if not (os.environ.get(nome) or "").strip():
+                continue
+            CHIAVE = os.environ[nome].strip()
+            print(f"CANALI dell'account {nome}:")
+            try:
+                for c in canali():
+                    print(f"  {c['id']}  {c['service']:<10} {c['name']}{'  (scollegato)' if c['isDisconnected'] else ''}")
+            except Exception as e:
+                print("  errore:", e)
     else:
         diagnosi()

@@ -338,6 +338,15 @@ class BotCondiviso(unittest.TestCase):
             self.assertEqual(set(st["extra"]), {"g1", "g2"})
             self.assertEqual(len(st["extra"]["g1"]["bottoni"]), 2)
 
+    def test_account_buffer_per_lingua(self):
+        cfg = {"servizio": "buffer", "canali": {"en": [], "it": [], "es": []}}
+        with mock.patch.dict(os.environ, {"BUFFER_API_KEY_IT": "k-it"}):
+            self.assertTrue(pubblica.ha_destinazione("it", cfg))
+            self.assertIsNone(pubblica.canali_lingua("it", cfg))  # tutti i canali dell'account IT
+        with mock.patch.dict(os.environ, {"BUFFER_API_KEY_IT": ""}):
+            self.assertFalse(pubblica.ha_destinazione("it", cfg))
+            self.assertIsNone(pubblica.canali_lingua("en", cfg))
+
     def test_classifica_prima_cio_che_piace_a_tutti(self):
         st = {"gruppi_fatti": [], "in_attesa": [], "feedback": [
             {"gruppo": "a", "chat": 1, "chi": "A", "voto": "su"},

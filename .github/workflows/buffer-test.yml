@@ -15,4 +15,7 @@ jobs:
       - run: pip install -q requests
       - env:
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          BUFFER_API_KEY_EN: ${{ secrets.BUFFER_API_KEY_EN }}
+          BUFFER_API_KEY_IT: ${{ secrets.BUFFER_API_KEY_IT }}
+          BUFFER_API_KEY_ES: ${{ secrets.BUFFER_API_KEY_ES }}
         run: python src/buffer.py PostType TikTokPostMetadataInput YoutubePrivacy VideoMetadataInput LimitReachedError InvalidInputError
