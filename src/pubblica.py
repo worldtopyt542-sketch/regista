@@ -89,7 +89,11 @@ def url_pubblico(percorso, nome):
 
 
 def canali_lingua(lingua, cfg):
-    """Buffer: id dei canali di quella lingua (config pubblica.canali). None = tutti (solo se la mappa e' vuota)."""
+    """Buffer: id dei canali di quella lingua (config pubblica.canali). None = tutti (solo se la mappa e' vuota).
+    Se la lingua ha un suo account Buffer (secret BUFFER_API_KEY_IT ecc.) valgono tutti i canali di quell'account."""
+    import buffer
+    if buffer.chiave_lingua(lingua):
+        return (cfg.get("canali") or {}).get(lingua) or None
     mappa = {k: v for k, v in (cfg.get("canali") or {}).items() if v}
     if not mappa:
         return None if lingua == "en" else []
@@ -98,7 +102,8 @@ def canali_lingua(lingua, cfg):
 
 def ha_destinazione(lingua, cfg):
     if cfg.get("servizio", "buffer") == "buffer":
-        return canali_lingua(lingua, cfg) != []
+        import buffer
+        return bool(buffer.chiave_lingua(lingua)) or canali_lingua(lingua, cfg) != []
     return bool((cfg.get("profili") or {}).get(lingua) or (lingua == "en" and os.environ.get("UPLOAD_POST_USER")))
 
 
@@ -111,6 +116,7 @@ def pubblica_buffer(percorso, titolo, desc, tags, canale, lingua, cfg):
     url = url_pubblico(percorso, f"{dt.datetime.now():%Y%m%d%H%M%S}_{lingua}.mp4")
     credito = canale if "\n" in canale or canale.startswith("🎥") else (f"Credit: {canale}" if canale else "")
     prova = cfg.get("prova")  # modalita' prova: solo YouTube, video privato, nessun effetto sull'algoritmo
+    buffer.CHIAVE = buffer.chiave_lingua(lingua)  # account Buffer della lingua (se c'e'), altrimenti quello principale
     esiti = buffer.pubblica(url, titolo, testo_post(titolo, desc, tags, credito),
                             ["youtube"] if prova else cfg.get("piattaforme", ["tiktok", "instagram", "youtube"]),
                             canali_lingua(lingua, cfg), "private" if prova else "public")
