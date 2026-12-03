@@ -322,5 +322,29 @@ class BotCondiviso(unittest.TestCase):
                 self.assertFalse(v["avatar"])
 
 
+class Top5Lingue(unittest.TestCase):
+    def test_crea_un_video_per_lingua_con_voce_tradotta(self):
+        import top5
+        voci = [f"Number {5 - i}: boom" for i in range(5)]
+        scelta = {"titolo": "Top", "items": [{"inizio": i * 20, "fine": i * 20 + 6} for i in range(5)]}
+        voce = {"gancio": "Wait", "voci": voci, "titolo": "Top 5 launches", "descrizione": "d", "hashtags": ["#space"]}
+        it = {"gancio": "Aspetta", "voci": [f"Numero {5 - i}: bum" for i in range(5)], "titolo": "Top 5 lanci",
+              "descrizione": "d", "hashtags": ["#spazio"]}
+        dette = []
+        with mock.patch.object(top5.scrittore, "gemini", side_effect=[scelta, voce]), \
+                mock.patch.object(top5.scrittore, "traduci", return_value={"it": it}) as tr, \
+                mock.patch.object(top5.sorgenti, "scarica_pezzo", side_effect=lambda u, a, b, out: out), \
+                mock.patch.object(top5.editor, "run"), mock.patch.object(top5.editor, "unisci"), \
+                mock.patch.object(top5.editor, "scrivi_ass"), mock.patch.object(top5.editor, "durata", return_value=1.5), \
+                mock.patch.object(top5.editor, "voce_ai", side_effect=lambda f, v, m: dette.append((v, f)) or []):
+            out = top5.crea("u", {"titolo": "x", "canale": "c"}, [], [], "k", "/tmp",
+                            lingue={"en": {"nome": "English", "voce": "en-V"}, "it": {"nome": "Italiano", "voce": "it-V"}})
+        self.assertEqual(set(out), {"en", "it"})
+        self.assertEqual(out["it"][1]["titolo"], "Top 5 lanci")
+        self.assertEqual(tr.call_args[0][2], {"it": "Italiano"})
+        self.assertIn(("it-V", "Aspetta Numero 5: bum"), dette)
+        self.assertEqual(len([v for v, _ in dette if v == "it-V"]), 5)
+
+
 if __name__ == "__main__":
     unittest.main()
