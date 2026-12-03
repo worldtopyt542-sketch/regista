@@ -338,6 +338,14 @@ class BotCondiviso(unittest.TestCase):
             self.assertEqual(set(st["extra"]), {"g1", "g2"})
             self.assertEqual(len(st["extra"]["g1"]["bottoni"]), 2)
 
+    def test_classifica_prima_cio_che_piace_a_tutti(self):
+        st = {"gruppi_fatti": [], "in_attesa": [], "feedback": [
+            {"gruppo": "a", "chat": 1, "chi": "A", "voto": "su"},
+            {"gruppo": "b", "chat": 1, "chi": "A", "voto": "su"}, {"gruppo": "b", "chat": 2, "chi": "F", "voto": "su"},
+            {"gruppo": "c", "chat": 1, "chi": "A", "voto": "su"}, {"gruppo": "c", "chat": 2, "chi": "F", "voto": "giu"}]}
+        tutti = {k: {"id": k, "titolo": k, "versioni": {"en": {"file_id": "F"}}} for k in "abcd"}
+        self.assertEqual([g["id"] for g in pubblica.classifica(st, tutti, [1, 2])], ["b", "a"])
+
     def test_variante_evita_cio_che_non_piace(self):
         import fatti
         cfg = comune.carica(comune.CONFIG, {})

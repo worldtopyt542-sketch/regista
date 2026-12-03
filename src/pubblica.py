@@ -213,13 +213,39 @@ def in_sospeso(st, tutti):
             and any(v.get("file_id") for v in g.get("versioni", {}).values())]
 
 
-def rimanda(token, st, tutti, chats, quanti):
+def classifica(st, tutti, membri):
+    """Video in sospeso ordinati dai vostri voti: prima quelli che piacciono a tutti, poi per 👍 meno 👎.
+    Esclusi quelli con almeno un 👎 o mai votati."""
+    out = []
+    for g in in_sospeso(st, tutti):
+        voti = {f.get("chat") or f["chi"]: f["voto"] for f in st["feedback"] if f.get("gruppo") == g["id"] and f.get("voto")}
+        su, giu = list(voti.values()).count("su"), list(voti.values()).count("giu")
+        if su and not giu:
+            out.append((all(voti.get(c) == "su" for c in membri), su, g["id"], g))
+    return [g for *_, g in sorted(out, key=lambda x: x[:3], reverse=True)]
+
+
+def proponi(token, st, tutti, membri, quanti):
+    """I migliori N secondo i voti di entrambi, rimandati coi bottoni: basta un ✅ per pubblicarli."""
+    scelti = classifica(st, tutti, membri)[:quanti]
+    if not scelti:
+        for c in membri:
+            tg(token, "sendMessage", chat_id=c, text="🏆 Nessun video con soli 👍: votatene qualcuno e riprovate (/proponi 5).")
+        return 0
+    for c in membri:
+        tg(token, "sendMessage", chat_id=c, text=f"🏆 I {len(scelti)} video migliori secondo i vostri voti "
+           "(💚 = piace a tutti e due). Basta il ✅ di uno per pubblicarli:\n"
+           + "\n".join(f"{i + 1}. {g['titolo']}" for i, g in enumerate(scelti)))
+    return rimanda(token, st, tutti, membri, quanti, scelti)
+
+
+def rimanda(token, st, tutti, chats, quanti, lista=None):
     """Rimanda ai membri i video gia' pronti ma mai decisi (stesso file, nessun ricaricamento) coi pulsanti nuovi.
     Gli id dei messaggi vanno in pubblica.json -> extra, cosi' ✅/👍/vocali funzionano anche su queste copie."""
     import telegram
-    lista = in_sospeso(st, tutti)[:quanti]
+    lista = in_sospeso(st, tutti)[:quanti] if lista is None else lista
     cfg = carica(CONFIG, {}).get("pubblica", {})
-    for c in chats:
+    for c in chats if lista is None else []:
         tg(token, "sendMessage", chat_id=c, text=f"📦 Ti mando {len(lista)} video gia' pronti e mai pubblicati: "
            "votali 👍/👎, rispondi con un vocale se qualcosa non va, ✅ per pubblicare (basta uno dei due).")
     for g in lista:
@@ -380,6 +406,7 @@ def programma_gruppo(token, st, g, cfg, avvisi, chi=""):
 
 
 RIMANDA = int(os.environ.get("RIMANDA") or 0)
+PROPONI = int(os.environ.get("PROPONI") or 0)
 
 
 def main(attesa=0):
@@ -396,10 +423,13 @@ def main(attesa=0):
     st["extra"] = {k: v for k, v in st["extra"].items() if k in tutti}  # i gruppi vecchi spariscono dopo 21 giorni
     for g in tutti.values():
         unisci_extra(st, g)
-    global RIMANDA
+    global RIMANDA, PROPONI
     if RIMANDA and membri:  # lancio a mano "rimanda N": una volta sola per giro
         rimanda(token, st, tutti, membri, RIMANDA)
         RIMANDA = 0
+    if PROPONI and membri:
+        proponi(token, st, tutti, membri, PROPONI)
+        PROPONI = 0
     avvisi = set()
     upd = requests.get(TG.format(t=token, m="getUpdates"),
                        params={"offset": st["ultimo_update"] + 1, "timeout": attesa},
@@ -422,6 +452,8 @@ def main(attesa=0):
                 st["coda_link"] = list(dict.fromkeys(st["coda_link"] + nuovi))[-50:]
                 tg(token, "sendMessage", chat_id=m["chat"]["id"],
                    text=f"📥 {len(nuovi)} link in coda per il clipper (licenza verificata prima di clippare).")
+            elif testo.startswith("/proponi"):
+                proponi(token, st, tutti, membri, min(int((re.findall(r"\d+", testo) or ["5"])[0]), 20))
             elif testo.startswith("/rimanda"):
                 n = int((re.findall(r"\d+", testo) or ["5"])[0])
                 rimanda(token, st, tutti, membri, min(n, 30))
