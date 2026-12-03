@@ -3,7 +3,7 @@
 # Il ramo main e' protetto ("solo tramite Pull Request"): il bot non puo' scriverci, quindi lo stato vive a parte.
 # Se il ramo `stato` non esiste ancora (primo giro), restano i file di main.
 set -u
-STATO_FILE="archivio.json clipper.json pubblica.json pronte"
+STATO_FILE="archivio.json clipper.json pubblica.json pronte linee_guida.json"
 if ! git fetch -q --depth=1 origin stato 2>/dev/null; then
   echo "Ramo stato non ancora creato: uso lo stato che c'e' su main"
   exit 0

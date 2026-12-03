@@ -4,7 +4,7 @@ La strada del canale, a target. Le percentuali contano solo cio' che e' **verifi
 Actions o pubblicato davvero). Formato rigido: `## Target N — nome · **X%**` e righe con ✅ o ⬜, perche' la
 mappa di Fra (Egghead) lo legge con uno script. Lo aggiornate tutti e due, nella stessa PR del lavoro.
 
-Aggiornato: 27 novembre 2026
+Aggiornato: 3 dicembre 2026
 
 ---
 
@@ -68,6 +68,10 @@ Aggiornato: 27 novembre 2026
 |---|---|---|
 | Views per video, formato, lingua e ricerca salvate ogni giorno | ⬜ | |
 | Ricerche e temi pesati su cio' che funziona | ⬜ | |
+| Bot condiviso: stessi video e stesso ✅ per i due proprietari | ⬜ | PR bot condiviso, da provare |
+| 5 video di prova alle 06:00 con 👍/👎 e vocali di feedback | ⬜ | fatti.ora_invio |
+| Feedback di entrambi analizzati ogni notte (consenso) -> regole per i video dopo | ⬜ | src/feedback.py, linee_guida.json |
+| Modifiche di codice proposte su Telegram: un ✅ di uno dei due -> Issue a entrambi | ⬜ | team.github |
 | Prima settimana con almeno 10 video al giorno pubblicati | ⬜ | |
 
 **Il prossimo passo:** unire la PR #4, lanciare a mano "Autoclipper" e "Off Scale Facts" e guardare i video su Telegram.

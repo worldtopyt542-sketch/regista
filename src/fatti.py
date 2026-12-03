@@ -31,9 +31,36 @@ def variante(cfg, k):
     temi = fcfg.get("musiche") or list(musica.TEMI)
     voci = {cod: (fcfg.get("voci_prova") or {}).get(cod) or [lg["voce"]] for cod, lg in lingue(cfg).items()}
     ogni = int(fcfg.get("avatar_ogni") or 0)
+    stile = comune.linee_guida().get("stile") or {}  # imparato dai 👍/👎 e dai vocali del team
+
+    def filtra(opzioni, evitare, preferite=()):
+        resto = [o for o in opzioni if o not in (evitare or [])] or opzioni
+        pref = [o for o in resto if o in (preferite or [])]
+        return pref + resto if pref else resto  # le preferite escono piu' spesso
+    pal = filtra(pal, stile.get("palette_evitare"), stile.get("palette_preferite"))
+    temi = filtra(temi, stile.get("musiche_evitare"), stile.get("musiche_preferite"))
+    voci = {cod: filtra(v, stile.get("voci_evitare")) for cod, v in voci.items()}
+    avatar = bool(ogni) and k % ogni == ogni - 1
+    if isinstance(stile.get("avatar"), bool):
+        avatar = stile["avatar"]
     return {"palette": pal[k % len(pal)], "musica": temi[k % len(temi)],
-            "voci": {cod: v[k % len(v)] for cod, v in voci.items()},
-            "avatar": bool(ogni) and k % ogni == ogni - 1}
+            "voci": {cod: v[k % len(v)] for cod, v in voci.items()}, "avatar": avatar}
+
+
+def attendi_orario(fcfg):
+    """Il giro parte presto (GitHub lo avvia spesso in ritardo): i video escono tutti insieme all'orario fissato."""
+    ora = os.environ.get("ORA_INVIO", fcfg.get("ora_invio", "")) if os.environ.get("GITHUB_EVENT_NAME") == "schedule" else ""
+    if not ora:
+        return
+    import time
+    from zoneinfo import ZoneInfo
+    adesso = datetime.datetime.now(ZoneInfo(fcfg.get("fuso", "Europe/Rome")))
+    h, m = map(int, ora.split(":"))
+    obiettivo = adesso.replace(hour=h, minute=m, second=0, microsecond=0)
+    attesa = (obiettivo - adesso).total_seconds()
+    if 0 < attesa < 5 * 3600:
+        print(f"Video pronti: aspetto le {ora} per inviarli ({int(attesa // 60)} min)")
+        time.sleep(attesa)
 
 
 def voce_sicura(testo, voce, riserva, mp3):
@@ -128,6 +155,21 @@ def prossime(arch, quanti, formato=None, numero=None):
     return [v for v in voci if v["n"] not in fatte and (not formato or v.get("formato") == formato)][:quanti]
 
 
+def invia(chiavi, chat_id, da_inviare):
+    """Manda su Telegram (a tutti i membri) i gruppi pronti e li salva per il Pubblicatore. Svuota la lista."""
+    while da_inviare:
+        gruppo, video, extra = da_inviare.pop(0)
+        try:
+            telegram.invia_gruppo(chiavi["telegram"], chat_id, gruppo, video, extra)
+            comune.salva_gruppo(gruppo)
+        except Exception as e:
+            traceback.print_exc()
+            try:
+                telegram.messaggio(chiavi["telegram"], chat_id, f"❌ Invio non riuscito ({gruppo['titolo']}): {e}")
+            except Exception:
+                pass
+
+
 def main():
     cfg = carica(CONFIG, {})
     fcfg = cfg.get("fatti", {})
@@ -167,14 +209,17 @@ def main():
     fatti = 0
     soglia_auto = fcfg.get("auto_se_critic_ok", False)
 
+    differito = bool(fcfg.get("ora_invio")) and os.environ.get("GITHUB_EVENT_NAME") == "schedule"
+    da_inviare, cartelle = [], []
     for i in range(quanti):
         voce = scaletta[i] if scaletta else None
         tema = tema_scaletta(voce) if voce else temi[i % len(temi)]
         print(f"\n=== Facts {i + 1}/{quanti} - tema: {tema}")
         cartella = os.path.join(RADICE, "lavoro", str(i))
+        cartelle.append(cartella)
         try:
             s = scrittore.scrivi(chiavi["gemini"], tema, arch["titoli"], cfg.get("modello_gemini", "auto"),
-                                 spunti=spunti.get(tema), brand=brand)
+                                 spunti=spunti.get(tema), brand=brand, regole=comune.regole_prompt())
             print("  Titolo:", s["titolo"])
             var = variante(cfg, voce["n"] if voce else len(arch["storico"]) + i)
             import musica
@@ -186,16 +231,17 @@ def main():
             tutti_ok = all(v[2] for v in versioni.values())
             gruppo = {"id": comune.nuovo_gruppo(), "creato": datetime.datetime.utcnow().isoformat(), "formato": "facts",
                       "titolo": s["titolo"], "punteggio": 0, "critic_ok": tutti_ok, "auto": bool(soglia_auto and tutti_ok),
-                      "fonte": None, "crediti": crediti_testo(crediti),
+                      "fonte": None, "crediti": crediti_testo(crediti), "variante": var,
                       "verifica": [it.get("verifica", "") for it in s["items"]],
                       "versioni": {cod: {"titolo": t["titolo"], "descrizione": t.get("descrizione", ""),
                                          "hashtags": comune.hashtag(t, cfg)} for cod, (t, _, _) in versioni.items()}}
             controlli = "\n".join(f"{it.get('label')}: {it.get('verifica', '-')}" for it in s["items"])
-            telegram.invia_gruppo(chiavi["telegram"], chat_id, gruppo,
-                                  {cod: (v, didascalia(t, cod, credito, "FACTS" + ("" if ok else " · critic ⚠️")))
-                                   for cod, (t, v, ok) in versioni.items()},
-                                  "🔎 Fonti da controllare prima di approvare:\n" + controlli + "\n\nVariante di prova: " + prova)
-            comune.salva_gruppo(gruppo)
+            da_inviare.append((gruppo, {cod: (v, didascalia(t, cod, credito, "FACTS" + ("" if ok else " · critic ⚠️")))
+                                        for cod, (t, v, ok) in versioni.items()},
+                               "🔎 Fonti da controllare prima di approvare:\n" + controlli + "\n\nVariante di prova: " + prova))
+            cartella = None  # i file servono fino all'invio
+            if not differito:
+                invia(chiavi, chat_id, da_inviare)
             arch["titoli"] = (arch["titoli"] + [s["titolo"]])[-300:]
             if voce:
                 arch["scaletta_fatte"] = sorted(set(arch.get("scaletta_fatte") or []) | {voce["n"]})
@@ -212,8 +258,14 @@ def main():
             except Exception:
                 pass
         finally:
-            shutil.rmtree(cartella, ignore_errors=True)
+            if cartella:
+                shutil.rmtree(cartella, ignore_errors=True)
         salva(ARCHIVIO, arch)
+    if da_inviare:
+        attendi_orario(fcfg)
+        invia(chiavi, chat_id, da_inviare)
+    for c in cartelle:
+        shutil.rmtree(c, ignore_errors=True)
     if fatti == 0:
         sys.exit(1)
 

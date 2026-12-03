@@ -251,5 +251,76 @@ class LookVariato(unittest.TestCase):
         self.assertEqual(logo._righe("Planet Off Scale"), ("PLANET", "OFF SCALE"))
 
 
+class BotCondiviso(unittest.TestCase):
+    """Proprietario (1) + amico (2): richiesta d'accesso, ✅ dell'amico, 👍 e vocale di risposta come feedback."""
+
+    def giro(self, d, updates):
+        inviati = []
+        risposta = mock.Mock()
+        risposta.json.return_value = {"result": updates}
+        with mock.patch.object(pubblica, "STATO", os.path.join(d, "pubblica.json")), \
+                mock.patch.object(pubblica, "RADICE", d), mock.patch.object(comune, "PRONTE", os.path.join(d, "pronte")), \
+                mock.patch.object(pubblica.requests, "get", return_value=risposta), \
+                mock.patch.object(pubblica, "_tg", side_effect=lambda tok, m, **k: inviati.append((m, k)) or {}), \
+                mock.patch.dict(os.environ, {"TELEGRAM_BOT_TOKEN": "x"}):
+            pubblica.main()
+        return inviati, comune.carica(os.path.join(d, "pubblica.json"), {})
+
+    def test_flusso(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            comune.salva(os.path.join(d, "archivio.json"), {"chat_id": 1})
+            g = {"id": "g1", "titolo": "Big stars", "versioni": {"en": {"titolo": "t", "file_id": "F", "msg": "1:10",
+                                                                         "copie": ["2:20"]}},
+                 "msg_bottoni": "1:11", "msg_tutti": ["1:11", "2:21"]}
+            comune.salva(os.path.join(d, "pronte", "g1.json"), g)
+            amico = {"id": 2, "first_name": "Fra"}
+            inviati, st = self.giro(d, [{"update_id": 1, "message": {"message_id": 5, "chat": {"id": 2, "type": "private"},
+                                                                       "from": amico, "text": "/start"}}])
+            self.assertIn("2", st["richieste"])
+            self.assertTrue(any("auth:2" in str(k) for m, k in inviati))
+            # il proprietario autorizza, l'amico approva, mette 👍 e risponde con un vocale
+            q = lambda uid, chat, dato, chi: {"update_id": uid, "callback_query": {"id": "q", "data": dato, "from": chi,
+                                              "message": {"message_id": 99, "chat": {"id": chat}}}}
+            inviati, st = self.giro(d, [
+                q(2, 1, "auth:2", {"id": 1, "first_name": "Jaja"}),
+                q(3, 2, "ok:g1", amico), q(4, 2, "su:g1", amico),
+                {"update_id": 5, "message": {"message_id": 30, "chat": {"id": 2, "type": "private"}, "from": amico,
+                                             "voice": {"file_id": "V"}, "reply_to_message": {"message_id": 20}}}])
+            self.assertIn("2", st["membri"])
+            self.assertIn("g1", st["gruppi_fatti"])
+            modificati = {(k["chat_id"], k["message_id"]) for m, k in inviati if m == "editMessageReplyMarkup"}
+            self.assertTrue({("1", "11"), ("2", "21")} <= modificati)  # bottoni aggiornati per entrambi
+            self.assertEqual([f.get("voto") for f in st["feedback"]], ["su", None])
+            self.assertEqual(st["feedback"][1]["gruppo"], "g1")
+            self.assertEqual(st["feedback"][1]["audio"], "V")
+
+    def test_piace_a_entrambi_e_issue_con_un_solo_ok(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            comune.salva(os.path.join(d, "archivio.json"), {"chat_id": 1})
+            comune.salva(os.path.join(d, "pubblica.json"), {"membri": {"2": "Fra"}})
+            comune.salva(os.path.join(d, "pronte", "g1.json"), {"id": "g1", "titolo": "t", "versioni": {"en": {}},
+                                                                "msg_tutti": ["1:11", "2:21"]})
+            comune.salva(os.path.join(d, "linee_guida.json"), {"proposte": {"p1": {"titolo": "x", "testo": "y", "msg": ["1:7", "2:8"]}}})
+            q = lambda uid, chat, dato: {"update_id": uid, "callback_query": {"id": "q", "data": dato, "from": {"id": chat, "first_name": f"U{chat}"},
+                                                                             "message": {"message_id": 9, "chat": {"id": chat}}}}
+            with mock.patch.object(comune, "LINEE_GUIDA", os.path.join(d, "linee_guida.json")), \
+                    mock.patch.object(comune, "apri_issue", return_value=(77, "https://x/77")) as issue:
+                inviati, st = self.giro(d, [q(1, 1, "su:g1"), q(2, 2, "su:g1"), q(3, 2, "dev:p1"), q(4, 1, "dev:p1")])
+            self.assertTrue(any("Piace a tutti e due" in str(k) for m, k in inviati))
+            self.assertEqual(issue.call_count, 1)  # il secondo ✅ non apre un'altra Issue
+            self.assertIn("#77", st["proposte_fatte"]["p1"])
+
+    def test_variante_evita_cio_che_non_piace(self):
+        import fatti
+        cfg = comune.carica(comune.CONFIG, {})
+        with mock.patch.object(comune, "linee_guida", return_value={"stile": {"palette_evitare": ["oro"], "avatar": False}}):
+            for k in range(10):
+                v = fatti.variante(cfg, k)
+                self.assertNotEqual(v["palette"], "oro")
+                self.assertFalse(v["avatar"])
+
+
 if __name__ == "__main__":
     unittest.main()
