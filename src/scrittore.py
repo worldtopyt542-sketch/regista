@@ -25,8 +25,8 @@ Rules:
   of 14-20 words that names it, gives ONE striking REAL number or scale comparison, and ends on a surprising detail.
 - Every item must show something DIFFERENT on screen: never two items about the same object or picture, and
   five different footage queries.
-- Finale: max 16 words: one last wow line, then a call to action, e.g. "Which one blew your mind? Comment below and
-  follow for more." (vary it).
+- Finale: max 18 words: one last wow line, then the classic call to action of viral Shorts, e.g. "If you like
+  this kind of content, leave a like and follow for more!" (vary it a little).
 - For each item one footage search query (2-4 plain English words) that a stock/NASA library can match,
   e.g. "solar flare", "humpback whale", "rocket launch night". No brand names.
 - "fonte": "nasa" for space/Earth-from-orbit footage, "stock" for animals, nature, weather, oceans.

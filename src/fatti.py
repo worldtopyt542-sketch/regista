@@ -110,6 +110,15 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
         etichette = [e[0] if seg["label"].split(" ")[0] == e[0].split(" ")[0] else seg["label"]  # "#3" non si traduce
                      for e, seg in zip(etichette, segs)]
         classifica = classifica_top5(etichette) if fcfg.get("classifica_laterale", True) else None
+        fine = None
+        if fcfg.get("chiusura", True):  # schermata finale: logo, invito a like e follow, icone dei canali
+            try:
+                import chiusura
+                b = comune.brand(cfg)
+                fine = chiusura.crea(os.path.join(cartella, f"chiusura_{cod}.png"), editor.logo_copertina(),
+                                     editor.colori()[0], cod, lg.get("handle") or b.get("handle", ""), b.get("chiusura"))
+            except Exception as e:
+                print("   chiusura non riuscita:", str(e)[:200])
         for n, (seg, c, info) in enumerate(zip(segs, clip, crediti)):
             mp3 = os.path.join(cartella, f"voce{n}.mp3")
             parole = voce_sicura(t["frasi"][n], (var.get("voci") or {}).get(cod, lg["voce"]), lg["voce"], mp3)
@@ -120,6 +129,7 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
                                   fonte=info["credito"] if info.get("credito") in ORGANIZZAZIONI else "", lingua=cod,
                                   avatar=var.get("avatar"),
                                   cta=comune.cta(cod, cfg) if ultimo and fcfg.get("cta_finale") else "",
+                                  chiusura=fine if ultimo else None,
                                   classifica=classifica, attuale=-2 if n == 0 else -1 if ultimo else n - 1,
                                   timbro="TOP 5" if classifica and n == 0 else "")
             pezzi.append(pz)

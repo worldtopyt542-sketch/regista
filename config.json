@@ -30,11 +30,11 @@
   },
   "it": {
    "nome": "Italian",
-   "voce": "it-IT-DiegoNeural"
+   "voce": "it-IT-DiegoNeural", "handle": "@planetoffscale.it"
   },
   "es": {
    "nome": "Spanish (Latin American)",
-   "voce": "es-MX-JorgeNeural"
+   "voce": "es-MX-JorgeNeural", "handle": "@planetoffscale.es"
   }
  },
  "lingue_future": {
