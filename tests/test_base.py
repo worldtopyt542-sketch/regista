@@ -127,7 +127,8 @@ class FormatRiferimenti(unittest.TestCase):
             ass = os.path.join(d, "s.ass")
             editor.scrivi_ass(ass, [[(0, 1, "ciao")]], "#3 Bootes void", 4.0, "Footage: NASA", testata="5 scary things")
             testo = open(ass, encoding="utf-8").read()
-        self.assertIn("Testa,,0,0,0,,5 SCARY THINGS", testo)
+        self.assertIn("}5 SCARY THINGS", testo)  # titolo sopra un solo rettangolo
+        self.assertIn("\\p1}m 0 0 l", testo)
         self.assertIn("Rank,,0,0,410,,", testo)
         self.assertIn("}#3\\N", testo)  # il numero entra con uno scatto
         self.assertIn("BOOTES VOID", testo)

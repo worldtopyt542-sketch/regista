@@ -105,6 +105,7 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
     out = {}
     for cod, lg in L.items():
         t, pezzi = trad[cod], []
+        editor.LINGUA = cod
         print(f"  Lingua {cod}")
         etichette = [(t.get("etichette") or [])[n:n + 1] or [seg["label"]] for n, seg in enumerate(segs)]
         etichette = [e[0] if seg["label"].split(" ")[0] == e[0].split(" ")[0] else seg["label"]  # "#3" non si traduce
@@ -116,7 +117,7 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
                 import chiusura
                 b = comune.brand(cfg)
                 fine = chiusura.crea(os.path.join(cartella, f"chiusura_{cod}.png"), editor.logo_copertina(),
-                                     editor.colori()[0], cod, lg.get("handle") or b.get("handle", ""), b.get("chiusura"))
+                                     editor.colori()[0], cod, b.get("handle", ""), b.get("chiusura"))
             except Exception as e:
                 print("   chiusura non riuscita:", str(e)[:200])
         for n, (seg, c, info) in enumerate(zip(segs, clip, crediti)):
