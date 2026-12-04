@@ -111,11 +111,12 @@ def stelle(seme, h=H, w=W):
     return sfondo
 
 
-def scena(sfondo, scala=1.0, anelli=False, atm=None, inclin=0.18):
-    """Precalcola tutto cio' che non cambia con la rotazione; ritorna disegna(tex, rot) -> array h x w x 3 uint8."""
+def scena(sfondo, scala=1.0, anelli=False, atm=None, inclin=0.18, fx=0.5, fy=0.5):
+    """Precalcola tutto cio' che non cambia con la rotazione; ritorna disegna(tex, rot) -> array h x w x 3 uint8.
+    fx, fy: centro del pianeta (frazioni del fotogramma)."""
     h, w, _ = sfondo.shape
     R = 0.40 * w * scala
-    cy, cx = h * 0.5, w * 0.5
+    cy, cx = h * fy, w * fx
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     x, y = (xx - cx) / R, (yy - cy) / R
     del yy, xx
@@ -185,8 +186,14 @@ def fotogramma(tex, sfondo, rot, scala=1.0, anelli=False, atm=None, inclin=0.18)
     return scena(sfondo, scala, anelli, atm, inclin)(tex, rot)
 
 
-def clip_pianeta(dest, nome, seme=0, secondi=10, w=W, h=H, fps=FPS):
-    """Clip 9:16 del pianeta che ruota lentamente; ritorna info come le altre fonti."""
+# inquadrature diverse dello stesso pianeta (scala, centro x, centro y): nello stesso video mai due volte uguale
+VISTE = ((1.0, 0.5, 0.5), (1.9, 0.68, 0.72), (2.4, 0.28, 0.30), (1.45, 0.5, 0.80), (3.0, 0.75, 0.35))
+
+
+def clip_pianeta(dest, nome, seme=0, secondi=10, w=W, h=H, fps=FPS, vista=0):
+    """Clip 9:16 del pianeta che ruota lentamente; ritorna info come le altre fonti.
+    vista: quante volte questo pianeta e' gia' comparso nel video (cambia l'inquadratura)."""
+    sc, fx, fy = VISTE[vista % len(VISTE)]
     tipo, _, anelli = PIANETI[nome]
     tex = texture(nome, seme)
     sfondo = stelle(seme, h, w)
@@ -195,7 +202,7 @@ def clip_pianeta(dest, nome, seme=0, secondi=10, w=W, h=H, fps=FPS):
     p = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}",
                           "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "17",
                           "-pix_fmt", "yuv420p", dest], stdin=subprocess.PIPE)
-    disegna = scena(sfondo, 0.9 if anelli else 1.0, anelli, ATMOSFERA.get(nome))
+    disegna = scena(sfondo, (0.9 if anelli else 1.0) * sc, anelli, ATMOSFERA.get(nome), fx=fx, fy=fy)
     try:
         for k in range(n):
             p.stdin.write(disegna(tex, giro * k / max(n - 1, 1)).tobytes())
@@ -204,7 +211,7 @@ def clip_pianeta(dest, nome, seme=0, secondi=10, w=W, h=H, fps=FPS):
         p.wait()
     if p.returncode:
         raise RuntimeError("ffmpeg non ha creato la clip del pianeta")
-    return {"id": f"pianeta:{nome}:{seme}", "src": "generata", "credito": "animazione originale",
+    return {"id": f"pianeta:{nome}:{seme}:{vista}", "src": "generata", "credito": "animazione originale",
             "fonte": "Original 3D animation (no third-party footage)", "centro_x": 0.5}
 
 

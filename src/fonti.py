@@ -1,5 +1,5 @@
 # ==== AGENT SCOUT: trova clip reali con licenza libera (NASA pubblico dominio, Pixabay, Pexels) ====
-import json, os, shutil, urllib.parse, urllib.request
+import json, os, shutil, subprocess, urllib.parse, urllib.request
 
 UA = {"User-Agent": "planet-off-scale-regista"}
 SOSPETTI = ("©", "copyright", "courtesy of", "used with permission", "all rights reserved")
@@ -265,6 +265,26 @@ def varianti(query, riserva=None):
 
 
 RISERVE = ("galaxy", "stars night sky", "earth from space", "nature")
+PIANETI_NEL_VIDEO = {}  # pianeta 3D -> volte gia' usato nel video in corso (fatti.py lo azzera a ogni video)
+
+
+def impronta(path, sec=None):
+    """Miniatura 24x24 in grigi del fotogramma centrale: serve a scoprire la stessa immagine due volte nel video."""
+    import editor, numpy as np
+    try:
+        t = sec if sec is not None else min(editor.durata(path) / 2, 4)
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t:.2f}", "-i", path, "-frames:v", "1",
+                              "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,scale=24:24",
+                              "-f", "rawvideo", "-pix_fmt", "gray", "-"], capture_output=True, timeout=120).stdout
+        return np.frombuffer(raw, np.uint8).astype(np.float32) if len(raw) == 576 else None
+    except Exception:
+        return None
+
+
+def doppione(a, viste, soglia=10.0):
+    """True se l'impronta 'a' e' quasi uguale a una gia' vista (differenza media sotto soglia, su 255)."""
+    import numpy as np
+    return a is not None and any(b is not None and float(np.mean(np.abs(a - b))) < soglia for b in viste)
 
 
 def trova_clip(query, fonte_preferita, usati, chiavi, cartella, n, riserva=None, testo=""):
@@ -280,8 +300,10 @@ def trova_clip(query, fonte_preferita, usati, chiavi, cartella, n, riserva=None,
             seme = zlib.crc32(f"{query}{n}".encode()) % 100000
             pianeta = pianeti.riconosci(query)
             if pianeta:  # un pianeta 3D fatto da noi e' piu' pertinente di una nebulosa
-                print(f"   nessun filmato nitido per '{query}': uso un {pianeta} 3D generato")
-                return dest, pianeti.clip_pianeta(dest, pianeta, seme)
+                vista = PIANETI_NEL_VIDEO.get(pianeta, 0)
+                PIANETI_NEL_VIDEO[pianeta] = vista + 1
+                print(f"   nessun filmato nitido per '{query}': uso un {pianeta} 3D generato (inquadratura {vista})")
+                return dest, pianeti.clip_pianeta(dest, pianeta, seme, vista=vista)
             print(f"   nessun filmato nitido per '{query}': uso uno sfondo generato")
             return dest, animazione.clip_generata(dest, seme)
         tema = f"{query} ({testo})" if testo and q in mirate else ""
