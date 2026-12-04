@@ -23,37 +23,92 @@ def _sfumatura(path, pulita=False):
     return path
 
 
-def _ass(path, titolo, accento, box, font):
-    acc, bx = editor.ass_colore(accento), editor.ass_colore(box, "00")
+def _ingombro(png=None, ass=None, w=W, h=H):
+    """(x0, y0, x1, y1) dei pixel visibili: di un PNG trasparente o di un .ass disegnato su un fondo trasparente.
+    Serve a mettere pannello e logo attorno a quello che si vede davvero, non a una stima."""
+    if ass:
+        cmd = ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", f"color=c=black@0:s={w}x{h},format=rgba",
+               "-vf", editor.ass_filtro(ass) + ":alpha=1", "-frames:v", "1"]
+    else:
+        w, h = _dim(png)
+        cmd = ["ffmpeg", "-v", "error", "-i", png]
+    raw = subprocess.run(cmd + ["-f", "rawvideo", "-pix_fmt", "rgba", "-"], capture_output=True, check=True).stdout
+    a = np.frombuffer(raw, np.uint8).reshape(h, w, 4)[..., 3] > 40
+    ys, xs = np.nonzero(a)
+    if not len(xs):
+        return 0, 0, w, h
+    return int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
+
+
+def _dim(path):
+    out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
+                          "-of", "csv=p=0", path], capture_output=True, text=True, check=True).stdout
+    w, h = out.strip().split(",")[:2]
+    return int(w), int(h)
+
+
+CENTRO_Y = 1345       # centro verticale del titolo
+LARGO_MAX = W - 200   # riga piu' lunga del titolo: lascia 100 px per lato
+MARGINE_X, MARGINE_Y = 56, 46  # aria fra testo e bordo del pannello
+
+
+def _righe(titolo, soglia=11):
     parole = titolo.upper().replace("{", "(").replace("}", ")").split()
-    # righe da 2-3 parole, a capo bilanciato
     righe, riga = [], []
-    for p in parole:
+    for p in parole:  # a capo appena la riga arriva a `soglia` caratteri
         riga.append(p)
-        if len(" ".join(riga)) >= 11:
+        if len(" ".join(riga)) >= soglia:
             righe.append(riga); riga = []
     if riga:
         righe.append(riga)
-    testo = "\\N".join(" ".join(r) for r in righe)
-    # in colore: la prima parola con un numero ("5"), altrimenti l'ultima (il soggetto: MARS, MARTE), mai un articolo
+    return parole, righe
+
+
+def _intesta(font, dim, colori_box=None):
+    """Intestazione .ass. WrapStyle 0: libass manda a capo con righe di lunghezza simile."""
+    bx, acc = colori_box or ("&H00000000", "&H00000000")
+    return [
+        "[Script Info]", "ScriptType: v4.00+", "WrapStyle: 0", f"PlayResX: {W}", f"PlayResY: {H}", "", "[V4+ Styles]",
+        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, "
+        "Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, "
+        "MarginR, MarginV, Encoding",
+        f"Style: T,{font},{dim},&H00FFFFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,0,0,5,{(W - LARGO_MAX) // 2},{(W - LARGO_MAX) // 2},0,1",
+        f"Style: P,{font},10,{bx},&H000000FF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1",
+        f"Style: B,{font},10,{acc},&H000000FF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1",
+        "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"]
+
+
+def _ass(path, titolo, accento, box, font):
+    """Titolo grande + pannello colorato + trattino d'accento. Il pannello si misura sul testo disegnato davvero:
+    stesso centro del testo, stessa larghezza piu' un margine fisso, in qualunque lingua."""
+    acc, bx = editor.ass_colore(accento), editor.ass_colore(box, "00")
+
+    parole = titolo.upper().replace("{", "(").replace("}", ")").split()
+    testo = " ".join(parole)
+    # in colore: la prima parola con un numero ("5"), altrimenti l'ultima (il soggetto: MARS), mai un articolo
     chiave = next((p for p in parole if any(ch.isdigit() for ch in p)), parole[-1])
     testo = testo.replace(chiave, "{\\c" + acc + "&}" + chiave + "{\\c&H00FFFFFF&}", 1)
-    dim = 132 if len(righe) <= 3 else 112 if len(righe) == 4 else 96
-    alto = max(len(righe) * dim * 62 // 100 + 40, 220)  # meta' altezza del pannello: copre y 1290-1400
+    riga_t = f"Dialogue: 1,0:00:00.00,0:00:10.00,T,,0,0,0,,{{\\pos({W // 2},{CENTRO_Y})}}{testo}"
+    n = len(_righe(titolo)[1])
+    dim = 132 if n <= 3 else 112 if n == 4 else 96
+    # a capo lo decide libass (righe bilanciate dentro LARGO_MAX); se una parola sola e' piu' larga, si rimpicciolisce
+    while True:
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("\n".join(_intesta(font, dim) + [riga_t, ""]))
+        x0, y0, x1, y1 = _ingombro(ass=path)
+        if x1 - x0 <= LARGO_MAX or dim <= 64:
+            break
+        dim -= 8
+    px0, px1 = max(x0 - MARGINE_X, 30), min(x1 + MARGINE_X, W - 30)
+    py0, py1 = y0 - MARGINE_Y, y1 + MARGINE_Y
+    cx = (px0 + px1) // 2
     with open(path, "w", encoding="utf-8") as f:
-        f.write("\n".join([
-            "[Script Info]", "ScriptType: v4.00+", f"PlayResX: {W}", f"PlayResY: {H}", "", "[V4+ Styles]",
-            "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, "
-            "Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, "
-            "MarginR, MarginV, Encoding",
-            f"Style: T,{font},{dim},&H00FFFFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,0,0,5,80,80,0,1",
-            f"Style: P,{font},10,{bx},&H000000FF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1",
-            f"Style: B,{font},10,&H00FFFFFF,&H000000FF,{acc},&H00000000,-1,0,0,0,100,100,0,0,3,9,0,2,0,0,{H - 1345 + alto + 30},1",
-            "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
-            "Dialogue: 0,0:00:00.00,0:00:10.00,B,,0,0,0,,{\\p1}m 0 0 l 260 0 260 10 0 10{\\p0}",  # trattino colorato
-            f"Dialogue: 0,0:00:00.00,0:00:10.00,P,,0,0,0,,{{\\pos(0,0)\\p1}}m 50 {1345 - alto} l {W - 50} {1345 - alto} "
-            f"{W - 50} {1345 + alto} 50 {1345 + alto}{{\\p0}}",
-            f"Dialogue: 1,0:00:00.00,0:00:10.00,T,,0,0,0,,{{\\pos({W // 2},1345)}}{testo}", ""]))
+        f.write("\n".join(_intesta(font, dim, (bx, acc)) + [
+            f"Dialogue: 0,0:00:00.00,0:00:10.00,B,,0,0,0,,{{\\pos(0,0)\\p1}}m {cx - 130} {py0 - 38} l {cx + 130} "
+            f"{py0 - 38} {cx + 130} {py0 - 28} {cx - 130} {py0 - 28}{{\\p0}}",  # trattino colorato sopra il pannello
+            f"Dialogue: 0,0:00:00.00,0:00:10.00,P,,0,0,0,,{{\\pos(0,0)\\p1}}m {px0} {py0} l {px1} {py0} "
+            f"{px1} {py1} {px0} {py1}{{\\p0}}",
+            riga_t, ""]))
     return path
 
 
@@ -75,10 +130,11 @@ def crea(sorgente, titolo, out, palette=None, secondo=None, cartella=None, pulit
     if sorgente.lower().endswith((".mp4", ".mov", ".webm")):
         t = secondo if secondo is not None else editor.durata(sorgente) * 0.7
         ingresso = ["-ss", f"{t:.2f}"] + ingresso
+    lx0, ly0, lx1, ly1 = _ingombro(png=logo)  # il logo si centra su quello che si vede, non sul PNG intero
     editor.run(["ffmpeg", "-y", *ingresso, "-i", sf, "-i", logo, "-filter_complex",
                 f"[0:v]crop=iw-40:ih-40,scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"  # via la vecchia cornice
                 f"eq=saturation=1.15:contrast=1.05[b];"
-                f"[b][1:v]overlay=0:0[c];[2:v]scale=560:-1[l];[c][l]overlay=x=(W-w)/2-20:y=150,"
+                f"[b][1:v]overlay=0:0[c];[2:v]crop={lx1 - lx0}:{ly1 - ly0}:{lx0}:{ly0},scale=520:-1[l];[c][l]overlay=x=(W-w)/2:y=170,"
                 f"{editor.ass_filtro(ass)}[v]", "-map", "[v]", "-frames:v", "1", "-q:v", "2", out])
     return out
 
