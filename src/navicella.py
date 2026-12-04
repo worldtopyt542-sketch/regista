@@ -1,6 +1,6 @@
 """Mascotte dei video (navicella.py): una navicella spaziale cartoon disegnata qui (contorni spessi, colori piatti,
 occhi un po' storti), nessuna grafica di terzi. Il viso sta nella cupola: la bocca segue la voce, gli occhi
-sbattono, la navicella ondeggia e le luci sul bordo lampeggiano col colore del video.
+sbattono, la navicella ondeggia, le luci sul bordo lampeggiano e sotto tremolano due razzetti (niente raggio).
 Stessa interfaccia di robot.py: traccia(audio, dur, cartella, accento) -> lista concat per ffmpeg."""
 import math, os
 
@@ -34,32 +34,44 @@ def disegna(bocca=0, occhi=True, fase=0, accento="#FFD400"):
     def ell(x0, y0, x1, y1, fill, outline=INK, width=lw):
         d.ellipse([x0, y0 + dy, x1, y1 + dy], fill=fill, outline=outline, width=width)
 
-    # alone del raggio sotto la navicella (debole, col colore del video)
-    d.polygon([(cx - 40 * s, 205 * s + dy), (cx + 40 * s, 205 * s + dy), (cx + 95 * s, h), (cx - 95 * s, h)],
-              fill=(255, 255, 210, 46))
-    # antenna
-    d.line([(cx + 24 * s, 50 * s + dy), (cx + 40 * s, 20 * s + dy)], fill=INK, width=lw + 4 * s)
-    d.line([(cx + 24 * s, 50 * s + dy), (cx + 40 * s, 20 * s + dy)], fill=(170, 185, 205, 255), width=4 * s)
-    ell(cx + 29 * s, 6 * s, cx + 51 * s, 28 * s, acc if fase % 2 == 0 else (255, 255, 255, 255))
-    # cupola di vetro
-    ell(cx - 84 * s, 34 * s, cx + 84 * s, 210 * s, (150, 232, 255, 255))
-    d.chord([cx - 66 * s, 48 * s + dy, cx + 30 * s, 150 * s + dy], 200, 260, fill=(235, 252, 255, 255))  # riflesso
-    # disco: bordo inferiore scuro, corpo metallico, fascia del colore del video
-    ell(cx - 170 * s, 140 * s, cx + 170 * s, 232 * s, (88, 104, 128, 255))
-    ell(cx - 172 * s, 122 * s, cx + 172 * s, 206 * s, (196, 210, 224, 255))
+    # niente raggio sotto: e' una navicella da viaggio, non un disco che rapisce. Ai lati due ugelli con la fiamma.
+    # antenna storta
+    d.line([(cx + 24 * s, 50 * s + dy), (cx + 44 * s, 24 * s + dy)], fill=INK, width=lw + 4 * s)
+    d.line([(cx + 24 * s, 50 * s + dy), (cx + 44 * s, 24 * s + dy)], fill=(150, 160, 140, 255), width=4 * s)
+    ell(cx + 33 * s, 8 * s, cx + 55 * s, 30 * s, acc if fase % 2 == 0 else (255, 255, 255, 255))
+    # cupola di vetro verdina
+    ell(cx - 84 * s, 34 * s, cx + 84 * s, 210 * s, (178, 240, 205, 255))
+    d.chord([cx - 66 * s, 48 * s + dy, cx + 30 * s, 150 * s + dy], 200, 260, fill=(236, 255, 240, 255))  # riflesso
+    fiamma = 30 + (fase % 3) * 10                   # sotto: due razzetti con la fiamma che tremola
+    for xu in (-70, 70):
+        x0 = cx + xu * s
+        d.rectangle([x0 - 14 * s, 222 * s + dy, x0 + 14 * s, 240 * s + dy], fill=(110, 118, 104, 255), outline=INK, width=3 * s)
+        d.polygon([(x0 - 11 * s, 241 * s + dy), (x0 + 11 * s, 241 * s + dy), (x0, (241 + fiamma) * s + dy)],
+                  fill=(255, 150, 30, 255), outline=INK, width=3 * s)
+        d.polygon([(x0 - 6 * s, 242 * s + dy), (x0 + 6 * s, 242 * s + dy), (x0, (242 + fiamma * 0.55) * s + dy)],
+                  fill=(255, 240, 160, 255))
+    # scafo: metallo grigio-verde un po' vissuto, fascia col colore del video, bulloni e una toppa
+    ell(cx - 170 * s, 140 * s, cx + 170 * s, 232 * s, (92, 100, 86, 255))
+    ell(cx - 172 * s, 122 * s, cx + 172 * s, 206 * s, (176, 186, 164, 255))
     d.chord([cx - 160 * s, 128 * s + dy, cx + 160 * s, 196 * s + dy], 0, 180, fill=acc)
     d.arc([cx - 172 * s, 122 * s + dy, cx + 172 * s, 206 * s + dy], 0, 360, fill=INK, width=lw)
+    for xb in (-150, -95, 95, 150):                 # bulloni sulla parte alta
+        yb = 150 + abs(xb) * 0.03
+        ell(cx + (xb - 4) * s, (yb - 4) * s, cx + (xb + 4) * s, (yb + 4) * s, (120, 128, 112, 255), width=2 * s)
+    d.rectangle([cx + 98 * s, 132 * s + dy, cx + 126 * s, 148 * s + dy], fill=(150, 112, 80, 255),
+                outline=INK, width=3 * s)            # toppa arrugginita
     # luci sul bordo: si accendono a turno
     for k, xl in enumerate((-120, -60, 0, 60, 120)):
         acceso = (k + fase) % 2 == 0
         yl = 188 - abs(xl) * 0.12
         ell(cx + (xl - 11) * s, (yl - 11) * s, cx + (xl + 11) * s, (yl + 11) * s,
-            (255, 250, 200, 255) if acceso else (70, 80, 100, 255), width=3 * s)
+            (255, 236, 150, 255) if acceso else (64, 70, 60, 255), width=3 * s)
     # viso dentro la cupola: occhi un po' diversi (stile cartoon), bocca che parla
-    for ex, er, pr in ((-30, 21, 9), (28, 25, 11)):
+    for ex, er, pr in ((-30, 21, 5), (28, 26, 7)):
         if occhi:
             ell(cx + (ex - er) * s, (84 - er) * s, cx + (ex + er) * s, (84 + er) * s, (255, 255, 255, 255), width=4 * s)
-            ell(cx + (ex - pr + 4) * s, (84 - pr + 3) * s, cx + (ex + pr + 4) * s, (84 + pr + 3) * s, INK, width=1)
+            po = 6 if ex < 0 else -3  # pupille che guardano un po' storte
+            ell(cx + (ex - pr + po) * s, (84 - pr + 2) * s, cx + (ex + pr + po) * s, (84 + pr + 2) * s, INK, width=1)
         else:
             d.line([(cx + (ex - er) * s, 86 * s + dy), (cx + (ex + er) * s, 86 * s + dy)], fill=INK, width=lw)
     if bocca == 0:

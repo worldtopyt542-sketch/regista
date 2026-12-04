@@ -178,7 +178,7 @@ def filtro_marchio(d, ingresso, logo, uscita, y_logo=LOGO_Y, stella=None):
             f"[m3][su]overlay=x='max(0,{per}-{p})':y=0:shortest=1[m4];"
             + (f"{stella}format=rgba[st];[m4][st]overlay=x='{_testa(p, 'x')}':y='{_testa(p, 'y')}':shortest=1[m5];"
                if stella else "")
-            + f"[{'m5' if stella else 'm4'}][logo]overlay=x={LOGO_X}:y={y_logo}{uscita}")
+            + f"[{'m5' if stella else 'm4'}][logo]overlay=x={LOGO_X}:y={y_logo}{':shortest=1' if stella else ''}{uscita}")
 
 
 def _testa(p, asse):
@@ -198,7 +198,7 @@ def marchia(video, out):
     con_stella = _brand().get("stella_barra", True)
     fc = filtro_marchio(d, "[0:v]", "[1:v]", "[v]", stella="[2:v]" if con_stella else None)
     extra = ["-loop", "1", "-i", stella_path()] if con_stella else []
-    run(["ffmpeg", "-y", "-i", video, "-i", logo_path(), *extra, "-filter_complex", fc,
+    run(["ffmpeg", "-y", "-i", video, "-loop", "1", "-i", logo_path(), *extra, "-filter_complex", fc,
          "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-maxrate", "3M",
          "-bufsize", "6M", "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", out])
     return out
