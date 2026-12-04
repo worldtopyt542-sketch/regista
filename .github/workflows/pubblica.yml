@@ -38,6 +38,11 @@ jobs:
           UPLOAD_POST_USER: ${{ secrets.UPLOAD_POST_USER }}
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN_EN: ${{ secrets.YT_REFRESH_TOKEN_EN }}
+          YT_REFRESH_TOKEN_IT: ${{ secrets.YT_REFRESH_TOKEN_IT }}
+          YT_REFRESH_TOKEN_ES: ${{ secrets.YT_REFRESH_TOKEN_ES }}
           BUFFER_API_KEY_EN: ${{ secrets.BUFFER_API_KEY_EN }}
           BUFFER_API_KEY_IT: ${{ secrets.BUFFER_API_KEY_IT }}
           BUFFER_API_KEY_ES: ${{ secrets.BUFFER_API_KEY_ES }}

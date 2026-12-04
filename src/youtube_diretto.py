@@ -1,0 +1,96 @@
+# ==== YouTube senza Buffer: caricamento diretto con la YouTube Data API (100 video al giorno gratis, pubblici) ====
+# Secret: YT_CLIENT_ID, YT_CLIENT_SECRET (un progetto Google per tutti i canali) e YT_REFRESH_TOKEN_EN / _IT / _ES
+# (uno per canale). Il refresh token si ottiene una volta sul PC: python src/youtube_diretto.py autorizza client.json
+import json, os, sys
+import requests
+
+TOKEN = "https://oauth2.googleapis.com/token"
+UPLOAD = "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status"
+SCOPE = "https://www.googleapis.com/auth/youtube.upload"
+
+
+def refresh_token(lingua):
+    return (os.environ.get(f"YT_REFRESH_TOKEN_{lingua.upper()}") or "").strip()
+
+
+def attivo(lingua):
+    """True se il canale YouTube di quella lingua si puo' usare senza Buffer."""
+    return bool(os.environ.get("YT_CLIENT_ID") and os.environ.get("YT_CLIENT_SECRET") and refresh_token(lingua))
+
+
+def accesso(lingua):
+    r = requests.post(TOKEN, timeout=60, data={
+        "client_id": os.environ["YT_CLIENT_ID"], "client_secret": os.environ["YT_CLIENT_SECRET"],
+        "refresh_token": refresh_token(lingua), "grant_type": "refresh_token"})
+    if r.status_code >= 300:
+        raise RuntimeError(f"YouTube token HTTP {r.status_code}: {r.text[:300]}")
+    return r.json()["access_token"]
+
+
+def metadati(titolo, descrizione, tags, privacy="public", lingua="en"):
+    titolo = (titolo or "").replace("<", "").replace(">", "")[:100]  # YouTube rifiuta < > e oltre 100 caratteri
+    if "#shorts" not in (titolo + descrizione).lower():
+        descrizione = (descrizione + "\n\n#Shorts").strip()
+    return {"snippet": {"title": titolo, "description": descrizione[:4900].replace("<", "").replace(">", ""),
+                        "tags": [t.lstrip("#") for t in (tags or [])][:15], "categoryId": "20",
+                        "defaultLanguage": lingua, "defaultAudioLanguage": lingua},
+            "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": False}}
+
+
+def carica(percorso, titolo, descrizione, tags, lingua, privacy="public"):
+    """Carica lo Short sul canale della lingua. Ritorna l'id del video."""
+    h = {"Authorization": "Bearer " + accesso(lingua)}
+    dim = os.path.getsize(percorso)
+    r = requests.post(UPLOAD, timeout=120, json=metadati(titolo, descrizione, tags, privacy, lingua),
+                      headers={**h, "X-Upload-Content-Type": "video/mp4", "X-Upload-Content-Length": str(dim)})
+    if r.status_code >= 300 or "Location" not in r.headers:
+        raise RuntimeError(f"YouTube upload HTTP {r.status_code}: {r.text[:300]}")
+    with open(percorso, "rb") as f:
+        up = requests.put(r.headers["Location"], data=f, timeout=900,
+                          headers={**h, "Content-Type": "video/mp4", "Content-Length": str(dim)})
+    if up.status_code >= 300:
+        raise RuntimeError(f"YouTube upload HTTP {up.status_code}: {up.text[:300]}")
+    return up.json()["id"]
+
+
+def autorizza(client_json, porta=8765):
+    """Da lanciare sul PC, una volta per canale: apre il login Google e stampa il refresh token da mettere nei secret."""
+    import http.server, urllib.parse, webbrowser
+    c = json.load(open(client_json))
+    c = c.get("installed") or c.get("web") or c
+    redirect = f"http://localhost:{porta}"
+    url = "https://accounts.google.com/o/oauth2/v2/auth?" + urllib.parse.urlencode({
+        "client_id": c["client_id"], "redirect_uri": redirect, "response_type": "code", "scope": SCOPE,
+        "access_type": "offline", "prompt": "consent select_account"})
+    codice = {}
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            codice.update(urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query))
+            self.send_response(200); self.end_headers()
+            self.wfile.write("Fatto, puoi chiudere questa pagina.".encode())
+
+        def log_message(self, *a):
+            pass
+
+    print("Scegli il canale YouTube giusto (EN, IT o ES) nella pagina che si apre:\n" + url)
+    webbrowser.open(url)
+    srv = http.server.HTTPServer(("localhost", porta), H)
+    while "code" not in codice and "error" not in codice:
+        srv.handle_request()
+    if "error" in codice:
+        sys.exit("Google ha rifiutato: " + codice["error"][0])
+    r = requests.post(TOKEN, timeout=60, data={
+        "client_id": c["client_id"], "client_secret": c["client_secret"], "code": codice["code"][0],
+        "redirect_uri": redirect, "grant_type": "authorization_code"}).json()
+    if "refresh_token" not in r:
+        sys.exit("Nessun refresh token: " + json.dumps(r)[:300])
+    print("\nRefresh token (mettilo nel secret YT_REFRESH_TOKEN_<LINGUA> su GitHub):\n" + r["refresh_token"])
+    print(f"\nYT_CLIENT_ID = {c['client_id']}\nYT_CLIENT_SECRET = {c['client_secret']}")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "autorizza":
+        autorizza(sys.argv[2])
+    else:
+        sys.exit("Uso: python src/youtube_diretto.py autorizza client.json")
