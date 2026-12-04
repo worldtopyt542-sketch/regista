@@ -148,6 +148,44 @@ def esa(query, usati):
     return None
 
 
+# NASA Scientific Visualization Studio: animazioni scientifiche fino a 4K/8K, pubblico dominio salvo diversa indicazione
+SVS = "https://svs.gsfc.nasa.gov"
+SVS_ESCLUSI = ("caption", "print", "_frames", "thumb", "preview", "searchweb", "dome", "8k", "4320")
+
+
+def svs_mp4(pagina):
+    """Filmati mp4 di una pagina SVS abbastanza nitidi per il 9:16, dal piu' leggero (1080p) al 4K; niente 8K/fulldome."""
+    film = []
+    for g in pagina.get("media_groups") or []:
+        for it in g.get("items") or []:
+            ins = it.get("instance") or it.get("media") or {}
+            url, w, h = str(ins.get("url") or ""), ins.get("width") or 0, ins.get("height") or 0
+            if (ins.get("media_type") != "Movie" or not url.lower().endswith(".mp4")
+                    or any(x in url.lower() for x in SVS_ESCLUSI) or w > 4096 or h > 4096):
+                continue
+            if altezza_utile(w, h) >= MIN_VIDEO:
+                film.append((w * h, url.replace("http://", "https://")))
+    return list(dict.fromkeys(u for _, u in sorted(film)))
+
+
+def svs(query, usati):
+    """Visualizzazioni NASA SVS (pubblico dominio): pianeti, Sole, Terra, Luna, buchi neri in 1080p-4K."""
+    url = f"{SVS}/api/search/?" + urllib.parse.urlencode({"search": query, "limit": 15})
+    for r in _get_json(url).get("results", []):
+        sid = f"svs:{r.get('id')}"
+        testo = f"{r.get('title', '')} {r.get('description', '')}".lower()
+        if sid in usati or r.get("result_type") == "Interactive" or any(p in testo for p in SOSPETTI):
+            continue
+        try:
+            alt = svs_mp4(_get_json(f"{SVS}/api/{r['id']}/"))
+        except Exception:
+            continue
+        if alt:
+            return {"id": sid, "src": alt[0], "alt": alt[:3], "credito": "NASA",
+                    "fonte": f"NASA's Scientific Visualization Studio, {r.get('title', '')}: {SVS}/{r['id']}/"}
+    return None
+
+
 NO_FOTO = ("infographic", "chart", "diagram", "graph", "logo", "portrait", "conference", "briefing", "poster",
            "patch", "insignia", "headshot", "award", "ceremony", "meeting", "illustration of text")
 
@@ -237,10 +275,15 @@ def trova_clip(query, fonte_preferita, usati, chiavi, cartella, n, riserva=None,
     for q in mirate + [r for r in RISERVE if r not in (query, riserva)]:
         if fonte_preferita == "nasa" and q not in mirate:
             # spazio senza un filmato nitido e pertinente: meglio una nebulosa generata da noi che un filmato a caso
-            import animazione, zlib
+            import animazione, pianeti, zlib
             dest = os.path.join(cartella, f"clip{n}.mp4")
+            seme = zlib.crc32(f"{query}{n}".encode()) % 100000
+            pianeta = pianeti.riconosci(query)
+            if pianeta:  # un pianeta 3D fatto da noi e' piu' pertinente di una nebulosa
+                print(f"   nessun filmato nitido per '{query}': uso un {pianeta} 3D generato")
+                return dest, pianeti.clip_pianeta(dest, pianeta, seme)
             print(f"   nessun filmato nitido per '{query}': uso uno sfondo generato")
-            return dest, animazione.clip_generata(dest, zlib.crc32(f"{query}{n}".encode()) % 100000)
+            return dest, animazione.clip_generata(dest, seme)
         tema = f"{query} ({testo})" if testo and q in mirate else ""
         try:
             return _trova_clip(q, fonte_preferita, usati, chiavi, cartella, n, tema)
@@ -353,9 +396,9 @@ def _trova_clip(query, fonte_preferita, usati, chiavi, cartella, n, tema=""):
     """'nasa' = spazio (pubblico dominio); altrimenti stock (Pixabay/Pexels: licenze d'uso gratuito).
     Le clip NASA (spesso con titoli, loghi, conferenze stampa) passano dal controllo di Gemini: fino a 4 candidate."""
     stock = ["pexels", "pixabay"]
-    ordine = ["nasa", "esa", "nasafoto"] + stock if fonte_preferita == "nasa" else stock + ["nasa", "esa", "nasafoto"]
+    ordine = ["nasa", "svs", "esa", "nasafoto"] + stock if fonte_preferita == "nasa" else stock + ["nasa", "svs", "esa", "nasafoto"]
     for f in ordine:
-        for _ in range(4 if f == "nasa" and chiavi.get("gemini") else 3 if f in ("nasafoto", "esa") else 1):
+        for _ in range(4 if f == "nasa" and chiavi.get("gemini") else 3 if f in ("nasafoto", "esa", "svs") else 1):
             if f in SPENTE:
                 break
             try:
@@ -363,6 +406,8 @@ def _trova_clip(query, fonte_preferita, usati, chiavi, cartella, n, tema=""):
                     info = nasa(query, usati)
                 elif f == "esa":
                     info = esa(query, usati)
+                elif f == "svs":
+                    info = svs(query, usati)
                 elif f == "nasafoto":
                     info = nasa_foto(query, usati)
                 elif f == "pexels":
@@ -387,7 +432,7 @@ def _trova_clip(query, fonte_preferita, usati, chiavi, cartella, n, tema=""):
                         if not foto_in_clip(img, dest):
                             raise RuntimeError("foto troppo piccola per il 9:16")
                     else:
-                        scarica(src, dest)
+                        scarica(src, dest, max_mb=400 if f == "svs" else 200)
                         if not nitida(dest):
                             raise RuntimeError("risoluzione troppo bassa (%sx%s)" % dimensioni(dest))
                     scaricata = src
@@ -399,7 +444,7 @@ def _trova_clip(query, fonte_preferita, usati, chiavi, cartella, n, tema=""):
                 continue
             centro = 0.5
             if chiavi.get("gemini"):  # anche le verticali: una foto verticale di una camera bianca passava senza controllo
-                centro = pulisci_clip(dest, chiavi["gemini"], 10 if f in ("nasa", "esa") else 2 if info.get("foto") else 5,
+                centro = pulisci_clip(dest, chiavi["gemini"], 10 if f in ("nasa", "esa", "svs") else 2 if info.get("foto") else 5,
                                       tema or "space, Earth or nature")
                 if centro is None:
                     print(f"   {f}: clip scartata (testo, loghi o persone che parlano): {info['id']}")
