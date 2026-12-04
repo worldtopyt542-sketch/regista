@@ -128,7 +128,8 @@ class FormatRiferimenti(unittest.TestCase):
             editor.scrivi_ass(ass, [[(0, 1, "ciao")]], "#3 Bootes void", 4.0, "Footage: NASA", testata="5 scary things")
             testo = open(ass, encoding="utf-8").read()
         self.assertIn("Testa,,0,0,0,,5 SCARY THINGS", testo)
-        self.assertIn("Rank,,0,0,410,,#3", testo)
+        self.assertIn("Rank,,0,0,410,,", testo)
+        self.assertIn("}#3\\N", testo)  # il numero entra con uno scatto
         self.assertIn("BOOTES VOID", testo)
 
 
@@ -243,7 +244,7 @@ class LookVariato(unittest.TestCase):
         self.assertNotEqual(a["palette"], b["palette"])
         self.assertNotEqual(a["musica"], b["musica"])
         self.assertIn(a["palette"], editor.PALETTE)
-        self.assertNotEqual(a["avatar"], b["avatar"])  # avatar_ogni 2: un video si', uno no
+        self.assertTrue(a["avatar"] and b["avatar"])  # avatar_ogni 1: la navicella in tutti i video (feedback 03/12)
 
     def test_musica_avatar_copertina(self):
         import tempfile, musica, robot, copertina

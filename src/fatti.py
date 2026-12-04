@@ -77,39 +77,51 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
     """Clip trovate una volta, poi voce + montaggio per ogni lingua. Ritorna ({cod: (testi, video, ok)}, crediti).
     var: variante() del video (palette, musica, voci, avatar)."""
     var = var or {}
+    fcfg = cfg.get("fatti") or {}
     editor.LOOK = var.get("palette")
+    editor.VELOCITA = fcfg.get("velocita_voce") or "+0%"
     os.makedirs(cartella, exist_ok=True)
     editor.WORK = cartella
-    segs, clip, crediti = segmenti(s), [], []
+    fonti.PIANETI_NEL_VIDEO.clear()
+    segs, clip, crediti, impronte = segmenti(s), [], [], []
     for n, seg in enumerate(segs):
         print(f"  [{n + 1}/{len(segs)}] {seg['label'] or 'gancio/finale'}: {seg['query']}")
-        c, info = fonti.trova_clip(seg["query"], seg["fonte"], usati, chiavi, cartella, n,
-                                   riserva=s.get("hook_query"), testo=f"{seg['label']} {seg['testo']}".strip())
-        usati.add(info["id"])
+        for prova in range(3):  # mai la stessa immagine due volte nello stesso video
+            c, info = fonti.trova_clip(seg["query"], seg["fonte"], usati, chiavi, cartella, n + 10 * prova,
+                                       riserva=s.get("hook_query"), testo=f"{seg['label']} {seg['testo']}".strip())
+            usati.add(info["id"])
+            imp = fonti.impronta(c)
+            if not fonti.doppione(imp, impronte):
+                break
+            print("   immagine gia' usata in questo video: ne cerco un'altra")
+        impronte.append(imp)
         clip.append(c)
         crediti.append(info)
     base = {"titolo": s["titolo"], "descrizione": s.get("descrizione", ""), "hashtags": s.get("hashtags") or [],
             "frasi": [seg["testo"] for seg in segs], "etichette": [seg["label"] for seg in segs]}
     L = lingue(cfg)
-    fcfg = cfg.get("fatti") or {}
     trad = scrittore.traduci(chiavi["gemini"], base, {k: v["nome"] for k, v in L.items() if k != "en"})
     trad["en"] = base
     out = {}
     for cod, lg in L.items():
         t, pezzi = trad[cod], []
         print(f"  Lingua {cod}")
+        etichette = [(t.get("etichette") or [])[n:n + 1] or [seg["label"]] for n, seg in enumerate(segs)]
+        etichette = [e[0] if seg["label"].split(" ")[0] == e[0].split(" ")[0] else seg["label"]  # "#3" non si traduce
+                     for e, seg in zip(etichette, segs)]
+        classifica = classifica_top5(etichette) if fcfg.get("classifica_laterale", True) else None
         for n, (seg, c, info) in enumerate(zip(segs, clip, crediti)):
             mp3 = os.path.join(cartella, f"voce{n}.mp3")
             parole = voce_sicura(t["frasi"][n], (var.get("voci") or {}).get(cod, lg["voce"]), lg["voce"], mp3)
             pz = os.path.join(cartella, f"seg{n}.mp4")
-            etich = (t.get("etichette") or [])[n:n + 1] or [seg["label"]]
-            if seg["label"].split(" ")[0] != etich[0].split(" ")[0]:  # il numero "#3" non si traduce
-                etich = [seg["label"]]
-            editor.monta_segmento(c, mp3, parole, t["frasi"][n], etich[0], ("Footage: " + info["credito"]) if fcfg.get("credito_a_schermo") else "",
+            ultimo = n == len(segs) - 1
+            editor.monta_segmento(c, mp3, parole, t["frasi"][n], etichette[n], ("Footage: " + info["credito"]) if fcfg.get("credito_a_schermo") else "",
                                   pz, n, font=lg.get("font"), testata=t["titolo"], stacco=n > 0, centro=info.get("centro_x", 0.5),
                                   fonte=info["credito"] if info.get("credito") in ORGANIZZAZIONI else "", lingua=cod,
                                   avatar=var.get("avatar"),
-                                  cta=comune.cta(cod, cfg) if n == len(segs) - 1 and fcfg.get("cta_finale") else "")
+                                  cta=comune.cta(cod, cfg) if ultimo and fcfg.get("cta_finale") else "",
+                                  classifica=classifica, attuale=-2 if n == 0 else -1 if ultimo else n - 1,
+                                  timbro="TOP 5" if classifica and n == 0 else "")
             pezzi.append(pz)
         video = os.path.join(RADICE, "output", nome.replace(".mp4", f"_{cod}.mp4"))
         os.makedirs(os.path.dirname(video), exist_ok=True)
@@ -124,6 +136,27 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
         out[cod] = (t, video, editor.critic(video, max_sec=cfg.get("durata_max", 45)))
     editor.LOOK = None
     return out, crediti
+
+
+def classifica_top5(etichette):
+    """[(numero, nome)] dei Top 5 (dal #5 al #1) per la lista laterale; None se il video non e' un conto alla rovescia."""
+    voci = [e.partition(" ") for e in etichette[1:-1]]
+    if len(voci) != 5 or not all(num.startswith("#") for num, _, _ in voci):
+        return None
+    return [(num, nome) for num, _, nome in voci]
+
+
+FONTI_DETTE = {"en": "Sources", "it": "Fonti", "es": "Fuentes"}
+
+
+def con_fonti(descrizione, verifiche, cod):
+    """Aggiunge alla descrizione del post i siti che confermano i dati (dati veri, fonti citate)."""
+    import urllib.parse
+    siti = list(dict.fromkeys(urllib.parse.urlparse(u).netloc.replace("www.", "") for u in verifiche
+                              if isinstance(u, str) and u.startswith("http")))
+    if not siti:
+        return descrizione
+    return f"{descrizione}\n\n📚 {FONTI_DETTE.get(cod, 'Sources')}: " + ", ".join(siti[:5])
 
 
 def crediti_testo(crediti):
@@ -233,7 +266,9 @@ def main():
                       "titolo": s["titolo"], "punteggio": 0, "critic_ok": tutti_ok, "auto": bool(soglia_auto and tutti_ok),
                       "fonte": None, "crediti": crediti_testo(crediti), "variante": var,
                       "verifica": [it.get("verifica", "") for it in s["items"]],
-                      "versioni": {cod: {"titolo": t["titolo"], "descrizione": t.get("descrizione", ""),
+                      "versioni": {cod: {"titolo": t["titolo"],
+                                         "descrizione": con_fonti(t.get("descrizione", ""),
+                                                                  [it.get("verifica") for it in s["items"]], cod),
                                          "hashtags": comune.hashtag(t, cfg)} for cod, (t, _, _) in versioni.items()}}
             controlli = "\n".join(f"{it.get('label')}: {it.get('verifica', '-')}" for it in s["items"])
             da_inviare.append((gruppo, {cod: (v, didascalia(t, cod, credito, "FACTS" + ("" if ok else " · critic ⚠️")))

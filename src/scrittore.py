@@ -15,20 +15,25 @@ Do NOT repeat any of these already-published titles: {gia_fatti}
 Rules:
 - Only well-established facts (NASA, ESA, NOAA, National Geographic, peer-reviewed science). No myths, no rumours.
   Prefer facts with a striking NUMBER or COMPARISON of scale ("big enough to fit 1,300 Earths").
-- Style of the reference Shorts that work: dark, mysterious, a little scary. Every fact must feel unsettling or
-  unbelievable ("the scariest", "nothing can stop it", "no one will be alive to see it"), but stay TRUE.
-- Total spoken text 100-120 words, NEVER more than 130 (40-50 seconds: translations get longer). Short, punchy sentences.
-- Hook: max 18 words. Either a rhetorical question ("Have you ever heard...?", "Did you know...?") or
-  "These are the 5 ... in the universe." plus a dare ("If number one doesn't scare you, nothing will.").
-- Each item: "nome" = its on-screen title, 1-4 words (e.g. "BOOTES VOID", "TON 618"), and "testo" of 15-22 words
-  that names it, gives ONE striking number or scale comparison, and ends on an eerie detail.
-- Finale: max 14 words, an unresolved eerie line that flows back into the hook so the video loops.
-  NEVER ask to like, subscribe, follow or comment.
+- Tone: awe and wonder, energetic and fun, NOT dark or scary. Every fact must feel unbelievable
+  ("bigger than...", "faster than...", "nobody expected..."), but stay TRUE.
+- Total spoken text 90-110 words, NEVER more than 120 (35-45 seconds: translations get longer). Short, punchy sentences.
+- Hook: max 18 words and it must say right away WHAT the video is about. In a countdown it must say it is a top 5
+  ("Top 5 ... in the universe!" or "These are the 5 ..."), plus a dare ("Wait for number one.").
+  In a story it names the subject and the promise ("This is the craziest thing about Venus.").
+- Each item: "nome" = its on-screen title, 1-3 words, max 16 characters (e.g. "BOOTES VOID", "TON 618"), and "testo"
+  of 14-20 words that names it, gives ONE striking REAL number or scale comparison, and ends on a surprising detail.
+- Every item must show something DIFFERENT on screen: never two items about the same object or picture, and
+  five different footage queries.
+- Finale: max 16 words: one last wow line, then a call to action, e.g. "Which one blew your mind? Comment below and
+  follow for more." (vary it).
 - For each item one footage search query (2-4 plain English words) that a stock/NASA library can match,
   e.g. "solar flare", "humpback whale", "rocket launch night". No brand names.
 - "fonte": "nasa" for space/Earth-from-orbit footage, "stock" for animals, nature, weather, oceans.
 - "verifica": one public URL (nasa.gov, esa.int, noaa.gov, nationalgeographic.com, britannica.com...) that supports the fact.
-- "descrizione": one catchy sentence for the post.
+- "titolo": max 60 characters, catchy and searchable (the main keyword first, e.g. "5 Biggest Stars in the Universe").
+- "descrizione": the post caption, 2-3 short sentences, SEO-friendly: main keywords in the first sentence, 2 REAL
+  numbers from the script, end with a question to the viewer. Never invent data.
 
 Reply with JSON only, no markdown:
 {{"titolo": "...", "descrizione": "...", "hook": "...", "hook_query": "...", "hook_fonte": "nasa",

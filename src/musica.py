@@ -6,8 +6,9 @@ import subprocess
 import numpy as np
 
 SR = 44100
-TEMI = ("alba", "marte", "stelle", "gimnopedia", "vuoto")
-ISPIRAZIONE = {"alba": "Strauss, Also sprach Zarathustra (1896)", "marte": "Holst, The Planets: Mars (1916)",
+TEMI = ("alba", "marte", "stelle", "gimnopedia", "vuoto", "lofi", "orbita")
+ISPIRAZIONE = {"lofi": "lo-fi chill originale (accordi e melodia nostri)", "orbita": "synth pop chill originale (arpeggi nostri)",
+               "alba": "Strauss, Also sprach Zarathustra (1896)", "marte": "Holst, The Planets: Mars (1916)",
                "stelle": "Twinkle Twinkle Little Star (trad.), in minore", "gimnopedia": "Satie, Gymnopedie n.1 (1888)",
                "vuoto": "drone originale"}
 
@@ -173,10 +174,69 @@ def _vuoto(sec):
     return c.a
 
 
+def cassa(sec=0.35):
+    t = _t(sec)
+    return (np.sin(2 * np.pi * 55 * t * (1 + 1.5 * np.exp(-t * 30))) * np.exp(-t * 9)).astype(np.float32)
+
+
+def charleston(sec=0.08, seme=3):
+    t = _t(sec)
+    rum = np.random.default_rng(seme).standard_normal(len(t)).astype(np.float32)
+    rum = np.diff(rum, prepend=0)  # passa-alto grezzo: suono "tsk"
+    return (rum * np.exp(-t * 60) * 0.25).astype(np.float32)
+
+
+def _lofi(sec):
+    """Lo-fi chill (accordi maj7/min7, piano morbido, cassa e charleston leggeri): non cupo, mai invadente."""
+    c = Tela(sec)
+    batt = 60 / 80
+    accordi = (("F3", "A3", "C4", "E4"), ("E3", "G3", "B3", "D4"), ("D3", "F3", "A3", "C4"), ("C3", "E3", "G3", "B3"))
+    mel = (("E5", 0), ("G5", 1.5), ("A5", 2.5), ("G5", 4), ("E5", 5.5), ("D5", 8), ("E5", 9.5), ("C5", 10.5),
+           ("D5", 12), ("B4", 13.5), ("C5", 14.5))
+    t, giro = 0.0, 0
+    while t < sec:
+        for k, acc in enumerate(accordi):
+            t0 = t + k * 4 * batt
+            for n in acc:
+                c.metti(t0, piano(nota(n), 4 * batt), 0.16)
+            c.metti(t0, pad(nota(acc[0]) / 2, 4 * batt, 0.4, 0.8), 0.18)
+            for b in range(4):
+                c.metti(t0 + b * batt, cassa(), 0.45 if b in (0, 2) else 0.0)
+                for h in (0, 0.5):
+                    c.metti(t0 + (b + h + 0.04 * (h > 0)) * batt, charleston(seme=b), 0.5)
+        if giro % 2 == 1:
+            for n, b in mel:
+                c.metti(t + b * batt, campana(nota(n), 2.0), 0.22)
+        t += 16 * batt
+        giro += 1
+    return c.a
+
+
+def _orbita(sec):
+    """Synth pop chill e luminoso (do maggiore, arpeggi in ottavi): coinvolgente ma rilassato."""
+    c = Tela(sec)
+    batt = 60 / 100
+    accordi = (("C4", "E4", "G4"), ("G3", "B3", "D4"), ("A3", "C4", "E4"), ("F3", "A3", "C4"))
+    t = 0.0
+    while t < sec:
+        for k, acc in enumerate(accordi):
+            t0 = t + k * 4 * batt
+            c.metti(t0, pad(nota(acc[0]) / 2, 4 * batt + 0.5, 0.3, 1.0), 0.22)
+            arp = [acc[0], acc[1], acc[2], acc[1]] * 2
+            for i, n in enumerate(arp):
+                ott = n[:-1] + str(int(n[-1]) + 1)
+                c.metti(t0 + i * batt / 2, corda(nota(ott), 0.5), 0.22)
+            for b in range(4):
+                c.metti(t0 + b * batt, cassa(), 0.4 if b % 2 == 0 else 0.15)
+                c.metti(t0 + (b + 0.5) * batt, charleston(seme=k), 0.45)
+        t += 16 * batt
+    return c.a
+
+
 def genera(tema, sec, out):
     """Scrive un wav stereo di 'sec' secondi con il tema scelto, con riverbero e dissolvenze."""
     x = globals()["_" + tema](sec + 1)[:int(sec * SR)]
-    x = riverbero(x, 3.5 if tema != "marte" else 2.0)
+    x = riverbero(x, {"marte": 2.0, "lofi": 1.2, "orbita": 1.6}.get(tema, 3.5), 0.35 if tema not in ("lofi", "orbita") else 0.2)
     x *= inviluppo(len(x), 1.0, 2.0)
     x = x / (np.abs(x).max() or 1) * 0.5
     st = np.stack([x, np.roll(x, int(0.012 * SR))], 1).astype(np.float32)  # un filo di stereo

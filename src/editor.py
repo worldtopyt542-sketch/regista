@@ -20,12 +20,15 @@ def durata(path):
 
 
 # ---------- Voce AI (Edge TTS) con tempi delle parole ----------
+VELOCITA = "+0%"  # ritmo della voce (Edge TTS), es. "+12%": fatti.py lo prende da config.json -> fatti.velocita_voce
+
+
 async def _tts(testo, voce, mp3):
     import edge_tts
     try:
-        com = edge_tts.Communicate(testo, voce, boundary="WordBoundary")
+        com = edge_tts.Communicate(testo, voce, rate=VELOCITA, boundary="WordBoundary")
     except TypeError:
-        com = edge_tts.Communicate(testo, voce)
+        com = edge_tts.Communicate(testo, voce, rate=VELOCITA)
     parole = []
     with open(mp3, "wb") as f:
         async for c in com.stream():
@@ -129,7 +132,36 @@ def colori():
 LOGO_LATO, LOGO_X, LOGO_Y = 150, 30, 70  # bollino in alto a sinistra, dentro la cornice
 
 
-def filtro_marchio(d, ingresso, logo, uscita, y_logo=LOGO_Y):
+STELLA = 74  # lato della stella che fa da testa alla barra-cornice
+
+
+def stella_path():
+    """Stellina a 5 punte (disegnata qui) con alone, colori del video: e' la 'testa' della barra di avanzamento."""
+    import math
+    from PIL import Image, ImageDraw, ImageFilter
+    acc = colori()[0]
+    path = os.path.join(WORK, f"stella_{acc.lstrip('#')}.png")
+    if os.path.exists(path):
+        return path
+    os.makedirs(WORK, exist_ok=True)
+    ss, lato = 4, STELLA * 4
+    c = lato / 2
+    punte = [(c + (lato * (0.46 if k % 2 == 0 else 0.2)) * math.sin(math.pi * k / 5),
+              c * 1.06 - (lato * (0.46 if k % 2 == 0 else 0.2)) * math.cos(math.pi * k / 5)) for k in range(10)]
+    alone = Image.new("RGBA", (lato, lato), (0, 0, 0, 0))
+    ImageDraw.Draw(alone).polygon(punte, fill=tuple(int(acc.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)) + (200,))
+    alone = alone.filter(ImageFilter.GaussianBlur(9 * ss))
+    im = Image.new("RGBA", (lato, lato), (0, 0, 0, 0))
+    im.alpha_composite(alone)
+    d = ImageDraw.Draw(im)
+    d.polygon(punte, fill=(255, 214, 10, 255), outline=(20, 18, 31, 255), width=4 * ss)
+    interno = [(c + (x - c) * 0.55, c * 1.06 + (y - c * 1.06) * 0.55 - 2 * ss) for x, y in punte]
+    d.polygon(interno, fill=(255, 241, 150, 255))
+    im.resize((STELLA, STELLA), Image.LANCZOS).save(path)
+    return path
+
+
+def filtro_marchio(d, ingresso, logo, uscita, y_logo=LOGO_Y, stella=None):
     """Pezzo di filtergraph: logo piccolo in alto a sinistra (filigrana) + barra di avanzamento a cornice.
     La cornice si colora col tempo partendo dall'angolo in alto a sinistra: giu' a sinistra, a destra in basso,
     su a destra, a sinistra in alto, fino a chiudersi alla fine del video."""
@@ -144,14 +176,29 @@ def filtro_marchio(d, ingresso, logo, uscita, y_logo=LOGO_Y):
             f"[m1][gi]overlay=x='min(0,{p}-{H}-{W})':y={H - T}:shortest=1[m2];"
             f"[m2][dx]overlay=x={W - T}:y='max(0,{2 * H + W}-{p})':shortest=1[m3];"
             f"[m3][su]overlay=x='max(0,{per}-{p})':y=0:shortest=1[m4];"
-            f"[m4][logo]overlay=x={LOGO_X}:y={y_logo}{uscita}")
+            + (f"{stella}format=rgba[st];[m4][st]overlay=x='{_testa(p, 'x')}':y='{_testa(p, 'y')}':shortest=1[m5];"
+               if stella else "")
+            + f"[{'m5' if stella else 'm4'}][logo]overlay=x={LOGO_X}:y={y_logo}{':shortest=1' if stella else ''}{uscita}")
+
+
+def _testa(p, asse):
+    """Posizione (angolo in alto a sinistra) della stella sulla testa della barra: stesso giro della cornice."""
+    T, S, per = CORNICE, STELLA, 2 * (W + H)
+    p = f"min({p},{per - 1})"
+    if asse == "x":
+        e = f"if(lt({p},{H}),{T / 2},if(lt({p},{H + W}),{p}-{H},if(lt({p},{2 * H + W}),{W - T / 2},{per}-{p})))"
+    else:
+        e = f"if(lt({p},{H}),{p},if(lt({p},{H + W}),{H - T / 2},if(lt({p},{2 * H + W}),{2 * H + W}-{p},{T / 2})))"
+    return f"min(max(({e})-{S / 2},0),{(W if asse == 'x' else H) - S})"
 
 
 def marchia(video, out):
     """Format riconoscibile su ogni video: logo 'bug' + barra di avanzamento (usato da Top 5 e Facts)."""
     d = durata(video)
-    fc = filtro_marchio(d, "[0:v]", "[1:v]", "[v]")
-    run(["ffmpeg", "-y", "-i", video, "-i", logo_path(), "-filter_complex", fc,
+    con_stella = _brand().get("stella_barra", True)
+    fc = filtro_marchio(d, "[0:v]", "[1:v]", "[v]", stella="[2:v]" if con_stella else None)
+    extra = ["-loop", "1", "-i", stella_path()] if con_stella else []
+    run(["ffmpeg", "-y", "-i", video, "-loop", "1", "-i", logo_path(), *extra, "-filter_complex", fc,
          "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-maxrate", "3M",
          "-bufsize", "6M", "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", out])
     return out
@@ -160,9 +207,28 @@ def marchia(video, out):
 FONTE_DETTA = {"en": "SOURCE", "it": "FONTE", "es": "FUENTE"}
 
 
+def righe_classifica(classifica, attuale, dur, acc):
+    """Classifica laterale dei Top 5 (a sinistra, a meta' altezza, piccola): resta per tutto il video.
+    Le posizioni gia' svelate mostrano il nome, quella in corso e' evidenziata, le altre restano '???' (suspense)."""
+    out, y0, passo = [], 760, 74
+    for k, (num, nome) in enumerate(classifica):
+        nome = (nome or "").upper()
+        nome = nome if len(nome) <= 16 else nome[:15].rstrip() + "\u2026"
+        if attuale == -1 or 0 <= k < attuale:  # -1 = finale: tutte svelate; -2 = gancio: tutte nascoste
+            stile, testo = "{\\alpha&H20&}", f"{num} {nome}"
+        elif k == attuale:  # la riga in corso entra con un piccolo scatto, col colore del video
+            stile, testo = "{\\c" + acc + "&\\fscx118\\fscy118\\t(0,220,\\fscx100\\fscy100)}", f"{num} {nome}"
+        else:
+            stile, testo = "{\\alpha&H60&}", f"{num} ???"
+        out.append(f"Dialogue: 2,{t_ass(0)},{t_ass(dur)},Lista,,0,0,0,,{{\\pos(34,{y0 + k * passo})}}{stile}{testo}")
+    return out
+
+
 def scrivi_ass(path, gruppi, etichetta, dur, credito, hook="", font=None, cap=84, cta="", testata="", fonte="",
-               lingua="en"):
-    """fonte: organizzazione delle immagini (NASA, ESA/Hubble...) mostrata in un riquadro piccolo in basso a sinistra."""
+               lingua="en", classifica=None, attuale=-1, timbro=""):
+    """fonte: organizzazione delle immagini (NASA, ESA/Hubble...) mostrata in un riquadro piccolo in basso a sinistra.
+    classifica: [(numero, nome)] dei Top 5 per la lista laterale; attuale: indice in corso (-1 tutte svelate, -2 nessuna).
+    timbro: scritta grande del gancio (es. 'TOP 5') che entra con uno scatto nei primi secondi."""
     b = _brand()
     font = font or b.get("font") or FONT
     accento, box = colori()
@@ -185,6 +251,9 @@ def scrivi_ass(path, gruppi, etichetta, dur, credito, hook="", font=None, cap=84
         # riquadro fonte: piccolo, in basso a sinistra, sopra la cornice; non ruba l'occhio ai sottotitoli
         f"Style: Fonte,{font},28,&H30FFFFFF,&H000000FF,&H70000000,&H00000000,-1,0,0,0,100,100,1,0,3,10,0,1,44,100,70,1",
         f"Style: Cta,{font},54,&H00000000,&H000000FF,{acc},&H00000000,-1,0,0,0,100,100,0,0,3,14,0,2,100,100,400,1",
+        # classifica laterale: righe piccole a sinistra, ognuna nel suo riquadro scuro semitrasparente
+        f"Style: Lista,{font},36,&H00FFFFFF,&H000000FF,&H70000000,&H00000000,-1,0,0,0,100,100,0,0,3,8,0,4,0,0,0,1",
+        f"Style: Timbro,{font},230,{acc},&H000000FF,&H00000000,&HA0000000,-1,0,0,0,100,100,0,0,1,12,6,5,0,0,0,1",
         "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
     ]
     if testata:
@@ -192,7 +261,16 @@ def scrivi_ass(path, gruppi, etichetta, dur, credito, hook="", font=None, cap=84
     if etichetta:  # "#3 BOOTES VOID": numero grande, nome sotto piu' piccolo e bianco
         num, _, nome = pulisci(etichetta).partition(" ")
         nome = ("\\N{\\fs72\\c&H00FFFFFF&}" + nome.upper()) if nome else ""
-        righe.append(f"Dialogue: 0,{t_ass(0)},{t_ass(dur)},Rank,,0,0,{410 if testata else 330},,{num}{nome}")
+        # il numero entra con uno scatto (grande -> giusto, con un piccolo rimbalzo)
+        pop = "{\\fad(80,0)\\fscx175\\fscy175\\frz-8\\t(0,180,\\fscx92\\fscy92\\frz2)\\t(180,320,\\fscx100\\fscy100\\frz0)}"
+        righe.append(f"Dialogue: 0,{t_ass(0)},{t_ass(dur)},Rank,,0,0,{410 if testata else 330},,{pop}{num}{nome}")
+    if classifica:
+        righe += righe_classifica(classifica, attuale, dur, acc)
+    if timbro:  # "TOP 5" grande al centro nel gancio: si capisce subito che e' una classifica
+        fine = min(dur, 2.6)
+        righe.append(f"Dialogue: 3,{t_ass(0.05)},{t_ass(fine)},Timbro,,0,0,0,,{{\\pos(540,820)\\fad(0,200)"
+                     f"\\fscx240\\fscy240\\frz-12\\t(0,200,\\fscx95\\fscy95\\frz-6)\\t(200,330,\\fscx105\\fscy105)"
+                     f"\\t(330,450,\\fscx100\\fscy100)}}{pulisci(timbro).upper()}")
     if hook:  # titolo-gancio in un box nero per i primi 3 secondi
         righe.append(f"Dialogue: 0,{t_ass(0)},{t_ass(min(3, dur))},Hook,,0,0,0,,{pulisci(hook).upper()}")
     giallo, bianco = "{\\c" + acc + "&}", r"{\c&H00FFFFFF&}"
@@ -207,19 +285,21 @@ def scrivi_ass(path, gruppi, etichetta, dur, credito, hook="", font=None, cap=84
                      f"{{\\c{acc}&}}{parola}{{\\c&H30FFFFFF&}} \u00b7 {pulisci(fonte).upper()}")
     if credito:  # vuoto = credito solo nella descrizione del post
         righe.append(f"Dialogue: 0,{t_ass(0)},{t_ass(dur)},Cred,,0,0,0,,{pulisci(credito)}")
-    if cta and dur > 6:  # invito a seguire negli ultimi 2.5 s, con dissolvenza
-        righe.append(f"Dialogue: 1,{t_ass(dur - 2.5)},{t_ass(dur)},Cta,,0,0,0,,{{\\fad(250,0)}}{pulisci(cta).upper()}")
+    if cta and dur > 2:  # invito a seguire/commentare negli ultimi 3 s, entra con uno scatto
+        righe.append(f"Dialogue: 1,{t_ass(max(0.4, dur - 3))},{t_ass(dur)},Cta,,0,0,0,,"
+                     f"{{\\fad(150,0)\\fscx130\\fscy130\\t(0,200,\\fscx100\\fscy100)}}\u2b50 {pulisci(cta).upper()}")
     with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(righe) + "\n")
 
 
 def monta_segmento(clip, audio, parole, testo, etichetta, credito, out, n, hook="", font=None, cta="",
-                   testata="", stacco=False, centro=0.5, fonte="", lingua="en", avatar=None):
+                   testata="", stacco=False, centro=0.5, fonte="", lingua="en", avatar=None, classifica=None,
+                   attuale=-1, timbro=""):
     """stacco=True: lampo bianco + whoosh all'inizio del segmento (cambio scena dei format di riferimento)."""
     dur = durata(audio) + 0.25
     ass = os.path.join(WORK, f"seg{n}.ass")
     scrivi_ass(ass, gruppi_parole(parole, testo, dur), etichetta, dur, credito, hook, font, cta=cta, testata=testata,
-               fonte=fonte, lingua=lingua)
+               fonte=fonte, lingua=lingua, classifica=classifica, attuale=attuale, timbro=timbro)
     z = f"(1+0.08*t/{dur:.2f})"  # zoom lento da 1.00 a 1.08
     c = min(max(float(centro or 0.5), 0.0), 1.0)  # dove sta il soggetto (0 = sinistra, 1 = destra)
     vf = (f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}:x='(iw-ow)*{c:.3f}':y='(ih-oh)/2',"
@@ -235,8 +315,9 @@ def monta_segmento(clip, audio, parole, testo, etichetta, credito, out, n, hook=
          "-t", f"{dur:.2f}", "-vf", vf, *af,
          "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
          "-c:a", "aac", "-ar", "44100", "-ac", "2", out])
-    if avatar:  # robottino parlante in basso a destra, la bocca segue la voce
-        import robot as av
+    if avatar:  # mascotte parlante in basso a destra (navicella; "robot" = il robottino di prima), la bocca segue la voce
+        import importlib
+        av = importlib.import_module("robot" if _brand().get("mascotte") == "robot" else "navicella")
         lista = av.traccia(audio, dur, os.path.join(WORK, f"avatar{n}"), colori()[0])
         tmp = out + ".av.mp4"
         run(["ffmpeg", "-y", "-i", out, "-f", "concat", "-safe", "0", "-i", lista, "-filter_complex",
@@ -258,10 +339,10 @@ def tappeto(dur, out):
 
 
 def colonna(dur, out, tema):
-    """Musica sintetizzata (src/musica.py) portata a circa -32 LUFS: resta ben sotto la voce."""
+    """Musica sintetizzata (src/musica.py) portata a circa -28 LUFS: si sente (piu' coinvolgente) ma resta sotto la voce."""
     import musica as mu
     grezza = mu.genera(tema, dur, out + ".grezza.wav")
-    run(["ffmpeg", "-y", "-i", grezza, "-af", "loudnorm=I=-32:TP=-9:LRA=11", "-ar", "44100", "-ac", "2", out])
+    run(["ffmpeg", "-y", "-i", grezza, "-af", "loudnorm=I=-28:TP=-9:LRA=11", "-ar", "44100", "-ac", "2", out])
     return out
 
 

@@ -8,7 +8,7 @@
   "logo_video": "assets/logo_video.png",
   "font": "Inter Display Black",
   "nicchia": "Planet Off Scale: jaw-dropping real videos of space and rocket launches, wild animals and nature, and incredible moments caught on camera",
-  "tono": "dramatic, mysterious narrator: short punchy sentences, a striking number in every fact, an eerie twist",
+  "tono": "energetic, awe-filled narrator: short punchy sentences, a striking real number in every fact, a surprising twist, never dark",
   "hashtag_fissi": [
    "#shorts",
    "#planetoffscale"
@@ -113,7 +113,8 @@
    "migrations across the planet"
   ],
   "musica": true,
-  "cta_finale": false,
+  "cta_finale": true,
+  "velocita_voce": "+12%",
   "credito_a_schermo": false,
   "palette": [
    "oro",
@@ -125,11 +126,10 @@
    "cometa"
   ],
   "musiche": [
-   "alba",
-   "stelle",
-   "marte",
+   "lofi",
+   "orbita",
    "gimnopedia",
-   "vuoto"
+   "alba"
   ],
   "voci_prova": {
    "en": [
@@ -149,7 +149,7 @@
     "es-ES-ElviraNeural"
    ]
   },
-  "avatar_ogni": 2
+  "avatar_ogni": 1
  },
  "pubblica": {
   "servizio": "buffer",
