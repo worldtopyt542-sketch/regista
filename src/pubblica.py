@@ -102,7 +102,9 @@ def canali_lingua(lingua, cfg):
 
 def ha_destinazione(lingua, cfg):
     if cfg.get("servizio", "buffer") == "buffer":
-        import buffer
+        import buffer, youtube_diretto
+        if "youtube" in cfg.get("diretto", []) and youtube_diretto.attivo(lingua):
+            return True
         return bool(buffer.chiave_lingua(lingua)) or canali_lingua(lingua, cfg) != []
     return bool((cfg.get("profili") or {}).get(lingua) or (lingua == "en" and os.environ.get("UPLOAD_POST_USER")))
 
@@ -113,13 +115,25 @@ def testo_post(titolo, desc, tags, credito):
 
 def pubblica_buffer(percorso, titolo, desc, tags, canale, lingua, cfg):
     import buffer
-    url = url_pubblico(percorso, f"{dt.datetime.now():%Y%m%d%H%M%S}_{lingua}.mp4")
     credito = canale if "\n" in canale or canale.startswith("🎥") else (f"Credit: {canale}" if canale else "")
     prova = cfg.get("prova")  # modalita' prova: solo YouTube, video privato, nessun effetto sull'algoritmo
-    buffer.CHIAVE = buffer.chiave_lingua(lingua)  # account Buffer della lingua (se c'e'), altrimenti quello principale
-    esiti = buffer.pubblica(url, titolo, testo_post(titolo, desc, tags, credito),
-                            ["youtube"] if prova else cfg.get("piattaforme", ["tiktok", "instagram", "youtube"]),
-                            canali_lingua(lingua, cfg), "private" if prova else "public")
+    servizi = ["youtube"] if prova else cfg.get("piattaforme", ["tiktok", "instagram", "youtube"])
+    esiti = []
+    if "youtube" in servizi and "youtube" in cfg.get("diretto", []):  # YouTube senza Buffer (src/youtube_diretto.py)
+        import youtube_diretto
+        if youtube_diretto.attivo(lingua):
+            servizi = [s for s in servizi if s != "youtube"]
+            try:
+                vid = youtube_diretto.carica(percorso, titolo, testo_post(titolo, desc, tags, credito), tags.split(),
+                                             lingua, "private" if prova else "public")
+                esiti.append({"servizio": "youtube", "ok": True, "id": vid, "diretto": True})
+            except Exception as e:
+                esiti.append({"servizio": "youtube", "ok": False, "errore": str(e)[:200], "diretto": True})
+    if servizi:
+        url = url_pubblico(percorso, f"{dt.datetime.now():%Y%m%d%H%M%S}_{lingua}.mp4")
+        buffer.CHIAVE = buffer.chiave_lingua(lingua)  # account Buffer della lingua (se c'e'), altrimenti quello principale
+        esiti += buffer.pubblica(url, titolo, testo_post(titolo, desc, tags, credito), servizi,
+                                 canali_lingua(lingua, cfg), "private" if prova else "public")
     falliti = [f"{e['servizio']}: {e['errore']}" for e in esiti if not e["ok"]]
     if falliti and len(falliti) == len(esiti):
         raise RuntimeError("Buffer: " + " | ".join(falliti))
@@ -597,7 +611,8 @@ def main(attesa=0):
             voce["yt"] = list(dict.fromkeys(YT_RE.findall(risposta)))
             try:
                 esiti = json.loads(risposta)
-                voce["buffer"] = [e["id"] for e in esiti if e.get("ok")]
+                voce["buffer"] = [e["id"] for e in esiti if e.get("ok") and not e.get("diretto")]
+                voce["yt"] += [e["id"] for e in esiti if e.get("ok") and e.get("diretto")]  # views lette da YouTube
                 ko = [e["servizio"] for e in esiti if not e.get("ok")]
             except Exception:
                 esiti, ko = [], []

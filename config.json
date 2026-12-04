@@ -155,6 +155,8 @@
   "_carosello": "true = i video arrivano su Telegram uno alla volta in un solo messaggio: 👍/👎 per passare al prossimo (/vota lo rimanda in fondo)",
   "carosello": true,
   "servizio": "buffer",
+  "diretto": ["youtube"],
+  "_diretto": "piattaforme pubblicate senza Buffer quando ci sono i secret (YouTube: YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN_<LINGUA>). Senza secret si usa Buffer.",
   "piattaforme": [
    "tiktok",
    "instagram",

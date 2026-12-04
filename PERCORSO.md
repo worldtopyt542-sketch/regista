@@ -65,6 +65,7 @@ Aggiornato: 4 dicembre 2026
 | Un ✅ per tutte le lingue, canali per lingua | ✅ | pubblica.canali |
 | Pagine IT su TikTok, Instagram, YouTube collegate a Buffer | ⬜ | account Buffer gratuito IT, secret BUFFER_API_KEY_IT |
 | Pagine ES su TikTok, Instagram, YouTube collegate a Buffer | ⬜ | account Buffer gratuito ES, secret BUFFER_API_KEY_ES |
+| YouTube senza Buffer (API diretta, 100 video al giorno) | ⬜ | src/youtube_diretto.py, secret YT_* |
 | Auto-pubblicazione sopra soglia accesa | ⬜ | auto_pubblica_sopra |
 
 ## Target 5 — Crescita misurata · **0%**

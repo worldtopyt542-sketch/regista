@@ -411,5 +411,46 @@ class Top5Lingue(unittest.TestCase):
         self.assertEqual(len([v for v, _ in dette if v == "it-V"]), 5)
 
 
+class YoutubeDiretto(unittest.TestCase):
+    ENV = {"YT_CLIENT_ID": "id", "YT_CLIENT_SECRET": "s", "YT_REFRESH_TOKEN_IT": "r"}
+
+    def test_attivo_solo_con_i_secret_della_lingua(self):
+        import youtube_diretto
+        with mock.patch.dict(os.environ, self.ENV):
+            os.environ.pop("YT_REFRESH_TOKEN_ES", None)
+            self.assertTrue(youtube_diretto.attivo("it"))
+            self.assertFalse(youtube_diretto.attivo("es"))
+
+    def test_metadati_short(self):
+        import youtube_diretto
+        m = youtube_diretto.metadati("<b>" + "x" * 120, "desc", ["#space"], "public", "it")
+        self.assertEqual(len(m["snippet"]["title"]), 100)
+        self.assertNotIn("<", m["snippet"]["title"])
+        self.assertIn("#Shorts", m["snippet"]["description"])
+        self.assertEqual(m["snippet"]["tags"], ["space"])
+
+    def test_youtube_diretto_e_il_resto_su_buffer(self):
+        import buffer, youtube_diretto
+        cfg = {"diretto": ["youtube"], "piattaforme": ["tiktok", "instagram", "youtube"], "canali": {}}
+        with mock.patch.dict(os.environ, self.ENV), \
+                mock.patch.object(youtube_diretto, "carica", return_value="abc") as yt, \
+                mock.patch.object(buffer, "pubblica", return_value=[{"servizio": "tiktok", "ok": True, "id": "b1"}]) as bf, \
+                mock.patch.object(pubblica, "url_pubblico", return_value="https://x/v.mp4"):
+            esiti = __import__("json").loads(pubblica.pubblica_buffer("v.mp4", "T", "d", "#a", "c", "it", cfg))
+        self.assertEqual(yt.call_args[0][4], "it")
+        self.assertEqual(bf.call_args[0][3], ["tiktok", "instagram"])
+        self.assertEqual({e["servizio"] for e in esiti}, {"youtube", "tiktok"})
+
+    def test_senza_secret_tutto_su_buffer(self):
+        import buffer
+        cfg = {"diretto": ["youtube"], "piattaforme": ["tiktok", "youtube"], "canali": {}}
+        env = {k: "" for k in self.ENV}
+        with mock.patch.dict(os.environ, env), \
+                mock.patch.object(buffer, "pubblica", return_value=[{"servizio": "youtube", "ok": True, "id": "b"}]) as bf, \
+                mock.patch.object(pubblica, "url_pubblico", return_value="u"):
+            pubblica.pubblica_buffer("v.mp4", "T", "d", "#a", "c", "it", cfg)
+        self.assertEqual(bf.call_args[0][3], ["tiktok", "youtube"])
+
+
 if __name__ == "__main__":
     unittest.main()
