@@ -205,6 +205,19 @@ def prossime(arch, quanti, formato=None, numero=None):
     return [v for v in voci if v["n"] not in fatte and (not formato or v.get("formato") == formato)][:quanti]
 
 
+def salva_subito(gruppo):
+    """Su Actions salva subito il gruppo sul ramo stato: il carosello lo mostra appena e' pronto, senza aspettare
+    la fine del giro (che con tanti video dura ore)."""
+    script = os.path.join(RADICE, ".github", "salva-stato.sh")
+    if os.environ.get("GITHUB_ACTIONS") != "true" or not os.path.exists(script):
+        return
+    import subprocess
+    try:
+        subprocess.run([script, f"Video pronto: {gruppo.get('titolo', '')[:60]}", "pronte"], cwd=RADICE, timeout=180)
+    except Exception as e:
+        print("   salvataggio immediato non riuscito (si salva a fine giro):", e)
+
+
 def invia(chiavi, chat_id, da_inviare):
     """Manda su Telegram (a tutti i membri) i gruppi pronti e li salva per il Pubblicatore. Svuota la lista."""
     while da_inviare:
@@ -212,6 +225,7 @@ def invia(chiavi, chat_id, da_inviare):
         try:
             telegram.invia_gruppo(chiavi["telegram"], chat_id, gruppo, video, extra)
             comune.salva_gruppo(gruppo)
+            salva_subito(gruppo)
         except Exception as e:
             traceback.print_exc()
             try:
