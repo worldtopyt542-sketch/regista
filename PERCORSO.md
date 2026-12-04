@@ -18,6 +18,7 @@ Aggiornato: 4 dicembre 2026
 | Logo nuovo: bollino nel video, scritta sulle copertine, colore della palette | ✅ | src/logo.py |
 | Scritte e logo centrati, clip tagliate in 9:16 intorno al soggetto | ✅ | editor + fonti.pulisci_clip |
 | Feedback del 03/12: gancio "TOP 5", CTA finale, classifica laterale, stella sulla barra, navicella, musica chill, voce +12%, niente immagini ripetute | ⬜ | Issue #64, da provare su Actions |
+| Schermata di chiusura: logo, invito a like e follow, icone dei canali con l'handle per lingua | ⬜ | src/chiusura.py, Issue #64 |
 | Giro vero su Actions dopo il merge, video controllati a occhio | ⬜ | |
 | Anteprima con un video CC vero nella CI | ⬜ | |
 

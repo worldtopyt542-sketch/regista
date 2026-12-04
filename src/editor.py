@@ -294,9 +294,11 @@ def scrivi_ass(path, gruppi, etichetta, dur, credito, hook="", font=None, cap=84
 
 def monta_segmento(clip, audio, parole, testo, etichetta, credito, out, n, hook="", font=None, cta="",
                    testata="", stacco=False, centro=0.5, fonte="", lingua="en", avatar=None, classifica=None,
-                   attuale=-1, timbro=""):
+                   attuale=-1, timbro="", chiusura=None):
     """stacco=True: lampo bianco + whoosh all'inizio del segmento (cambio scena dei format di riferimento)."""
-    dur = durata(audio) + 0.25
+    dur = durata(audio) + (1.4 if chiusura else 0.25)  # con la chiusura resta un attimo dopo la voce
+    if chiusura:
+        cta = ""  # l'invito e' nella schermata di chiusura
     ass = os.path.join(WORK, f"seg{n}.ass")
     scrivi_ass(ass, gruppi_parole(parole, testo, dur), etichetta, dur, credito, hook, font, cta=cta, testata=testata,
                fonte=fonte, lingua=lingua, classifica=classifica, attuale=attuale, timbro=timbro)
@@ -315,6 +317,14 @@ def monta_segmento(clip, audio, parole, testo, etichetta, credito, out, n, hook=
          "-t", f"{dur:.2f}", "-vf", vf, *af,
          "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
          "-c:a", "aac", "-ar", "44100", "-ac", "2", out])
+    if chiusura:  # schermata finale (logo, like e follow, canali) negli ultimi 3 s, entra in dissolvenza
+        da = max(0.3, dur - 3.2)
+        tmp = out + ".fine.mp4"
+        run(["ffmpeg", "-y", "-i", out, "-loop", "1", "-i", chiusura, "-filter_complex",
+             f"[1:v]format=rgba,fade=t=in:st={da:.2f}:d=0.35:alpha=1[c];[0:v][c]overlay=0:0:shortest=1[v]",
+             "-map", "[v]", "-map", "0:a", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+             "-pix_fmt", "yuv420p", "-c:a", "copy", tmp])
+        os.replace(tmp, out)
     if avatar:  # mascotte parlante in basso a destra (navicella; "robot" = il robottino di prima), la bocca segue la voce
         import importlib
         av = importlib.import_module("robot" if _brand().get("mascotte") == "robot" else "navicella")
