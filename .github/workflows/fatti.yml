@@ -12,7 +12,7 @@ on:
         description: "Solo un formato della scaletta: top5, storia, suoni (vuoto = in ordine)"
         default: ""
       numero:
-        description: "Un numero preciso della scaletta (vuoto = il prossimo)"
+        description: "Numeri della scaletta da (ri)fare: 12, 39,40 o 39-48 (vuoto = i prossimi)"
         default: ""
 
 permissions:

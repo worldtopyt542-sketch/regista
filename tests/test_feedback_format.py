@@ -14,6 +14,10 @@ class FeedbackFormat(unittest.TestCase):
         d = fatti.con_fonti("Wow.", ["https://www.nasa.gov/a", "https://esa.int/b", "https://www.nasa.gov/c", ""], "it")
         self.assertTrue(d.endswith("Fonti: nasa.gov, esa.int"))
 
+    def test_numeri_da_rifare(self):
+        self.assertEqual([v["n"] for v in fatti.prossime({}, 1, numero="39-41, 3")], [39, 40, 41, 3])
+        self.assertEqual([v["n"] for v in fatti.prossime({}, 1, numero="12")], [12])
+
     def test_doppione(self):
         import numpy as np
         a = np.zeros(576, np.float32)
