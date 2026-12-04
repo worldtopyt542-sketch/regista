@@ -193,8 +193,14 @@ def tema_scaletta(v):
 def prossime(arch, quanti, formato=None, numero=None):
     """Le prossime voci della scaletta non ancora fatte (facoltativo: solo un formato, o un numero preciso)."""
     voci = carica(SCALETTA, {}).get("video") or []
-    if numero:
-        return [v for v in voci if str(v["n"]) == str(numero)]
+    if numero:  # "12", "39,40,41" o "39-48": rifa' quei video (anche gia' fatti) col format di oggi
+        scelti = []
+        for pezzo in str(numero).replace(" ", "").split(","):
+            a, _, b = pezzo.partition("-")
+            if a.isdigit():
+                scelti += list(range(int(a), int(b) + 1)) if b.isdigit() else [int(a)]
+        per_n = {v["n"]: v for v in voci}
+        return [per_n[n] for n in dict.fromkeys(scelti) if n in per_n]
     fatte = set(arch.get("scaletta_fatte") or [])
     return [v for v in voci if v["n"] not in fatte and (not formato or v.get("formato") == formato)][:quanti]
 
