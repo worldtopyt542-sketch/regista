@@ -4,7 +4,7 @@ La strada del canale, a target. Le percentuali contano solo cio' che e' **verifi
 Actions o pubblicato davvero). Formato rigido: `## Target N — nome · **X%**` e righe con ✅ o ⬜, perche' la
 mappa di Fra (Egghead) lo legge con uno script. Lo aggiornate tutti e due, nella stessa PR del lavoro.
 
-Aggiornato: 3 dicembre 2026
+Aggiornato: 4 dicembre 2026
 
 ---
 
@@ -50,6 +50,8 @@ Aggiornato: 3 dicembre 2026
 | Niente clip sgranate: ritaglio 9:16 >= 1080 px, Gemini scarta lo sfocato, nebulosa generata come riserva | ✅ | fonti.nitida, animazione.py |
 | Look variato: palette, cornice semitrasparente, riquadro fonte, copertine, avatar, voci e musiche a rotazione | ✅ | da scegliere su Telegram |
 | Foto NASA ad alta risoluzione (Hubble, Webb) come clip con zoom | ✅ | fonti.nasa_foto |
+| Visualizzazioni NASA SVS in 1080p-4K (pubblico dominio) | ⬜ | codice pronto (fonti.svs), da provare su Actions |
+| Pianeti 3D generati da noi come riserva per i temi sui pianeti | ⬜ | codice pronto (pianeti.py), da provare su Actions |
 | Repository privato o media su un repo separato | ⬜ | oggi e' pubblico |
 
 ## Target 4 — Tante pagine, tante lingue · **40%**

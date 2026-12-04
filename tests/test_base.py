@@ -103,9 +103,9 @@ class Fonti(unittest.TestCase):
             if "medium" in src:
                 raise RuntimeError("file troppo grande (928 MB)")
 
-        vecchi = fonti.pixabay, fonti.scarica, fonti.pexels, fonti.nasa, fonti.nitida, fonti.esa, fonti.nasa_foto
+        vecchi = fonti.pixabay, fonti.scarica, fonti.pexels, fonti.nasa, fonti.nitida, fonti.esa, fonti.nasa_foto, fonti.svs
         fonti.pixabay, fonti.scarica, fonti.nitida = pixabay, scarica, lambda *a: True
-        fonti.esa = fonti.nasa_foto = lambda q, u: None
+        fonti.esa = fonti.nasa_foto = fonti.svs = lambda q, u: None
         fonti.pexels = lambda q, u, c: None
         fonti.nasa = lambda q, u: {"id": "nasa:x", "src": "a~medium.mp4", "alt": ["a~medium.mp4", "a~small.mp4"],
                                    "credito": "NASA", "fonte": "NASA"}
@@ -114,7 +114,7 @@ class Fonti(unittest.TestCase):
             _, info = fonti.trova_clip("jupiter", "stock", set(), {"pixabay": "k"}, "/tmp", 0)
             fonti.trova_clip("saturn", "stock", set(), {"pixabay": "k"}, "/tmp", 1)
         finally:
-            fonti.pixabay, fonti.scarica, fonti.pexels, fonti.nasa, fonti.nitida, fonti.esa, fonti.nasa_foto = vecchi
+            fonti.pixabay, fonti.scarica, fonti.pexels, fonti.nasa, fonti.nitida, fonti.esa, fonti.nasa_foto, fonti.svs = vecchi
             fonti.SPENTE.clear()
         self.assertEqual(info["src"], "a~small.mp4")
         self.assertEqual(chiamate, ["jupiter"])  # Pixabay non si riprova dopo la chiave rifiutata
@@ -213,6 +213,26 @@ class Qualita(unittest.TestCase):
         a = animazione.immagine(3, h=192, w=108)
         self.assertEqual(a.shape, (192, 108, 3))
         self.assertGreater(a.max(), 100)  # non e' un'immagine nera
+
+    def test_pianeti_generati(self):
+        import pianeti, numpy as np
+        self.assertEqual(pianeti.riconosci("Saturn rings close up"), "saturn")
+        self.assertEqual(pianeti.riconosci("tempesta su Giove"), "jupiter")
+        self.assertIsNone(pianeti.riconosci("black hole"))
+        tex = pianeti.texture("saturn")
+        self.assertTrue(np.allclose(tex[:, 0], tex[:, -1], atol=0.05))  # niente cucitura sulla sfera
+        f = pianeti.fotogramma(tex, pianeti.stelle(0, 192, 108), 0.3, anelli=True, atm=(1, 0.9, 0.6))
+        self.assertEqual(f.shape, (192, 108, 3))
+        self.assertGreater(f[96, 54].mean(), 60)  # al centro c'e' il pianeta illuminato
+
+    def test_svs_sceglie_filmati_nitidi(self):
+        import fonti
+        mov = lambda u, w, h: {"type": "media", "instance": {"url": u, "media_type": "Movie", "width": w, "height": h}}
+        pagina = {"media_groups": [{"items": [mov("http://svs/a_720p.mp4", 1280, 720), mov("http://svs/a_2160p.mp4", 3840, 2160),
+                                              mov("http://svs/a_1080p.mp4", 1920, 1080), mov("http://svs/a_8k.mp4", 7680, 4320),
+                                              {"type": "media", "instance": {"url": "http://svs/a.png", "media_type": "Image",
+                                                                             "width": 3840, "height": 2160}}]}]}
+        self.assertEqual(fonti.svs_mp4(pagina), ["https://svs/a_1080p.mp4", "https://svs/a_2160p.mp4"])
 
 
 class LookVariato(unittest.TestCase):

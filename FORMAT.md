@@ -57,7 +57,7 @@ Off Scale Facts la segue prima dei temi a caso e segna le fatte in `archivio.jso
 Per provare un formato: workflow "Off Scale Facts" con `formato` (es. `storia`) o `numero` (es. `42`).
 Filmati: il workflow "Controlla i filmati della scaletta" (`src/copertura.py`) cerca ogni voce su NASA e Pexels (4K verticale) e segnala i video con meno di 4 voci coperte. NASA si scarica in `~large` (1080p) o `~orig`, mai sotto 1080p.
 
-Qualita': un filmato entra solo se il ritaglio 9:16 e' alto almeno 1080 px (foto: 1600), quindi niente 720p ingrandito; NASA mai sotto 1080p; Gemini scarta anche i fotogrammi sgranati o sfocati. Se per un tema spaziale non c'e' un filmato nitido e pertinente, `src/animazione.py` genera una nebulosa 4K originale (nessuna licenza di terzi) invece di un filmato a caso.
+Qualita': un filmato entra solo se il ritaglio 9:16 e' alto almeno 1080 px (foto: 1600), quindi niente 720p ingrandito; NASA mai sotto 1080p; Gemini scarta anche i fotogrammi sgranati o sfocati. Se per un tema spaziale non c'e' un filmato nitido e pertinente, `src/animazione.py` genera una nebulosa 4K originale (nessuna licenza di terzi) invece di un filmato a caso; se il tema e' un pianeta (o la Luna), `src/pianeti.py` genera il pianeta in 3D che ruota. Fra le fonti c'e' anche NASA SVS (`fonti.svs`): visualizzazioni scientifiche 1080p-4K di pubblico dominio.
 Foto NASA: quando i video NASA non bastano o sono sporchi, si usano le foto ad alta risoluzione della NASA Image Library (Hubble, Webb, sonde), trasformate in clip verticali con zoom lento; le foto sotto 1000 px si scartano.
 
 ### Look variato e prove (dicembre 2026)
