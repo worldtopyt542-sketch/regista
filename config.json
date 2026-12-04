@@ -151,6 +151,13 @@
   },
   "avatar_ogni": 1
  },
+ "scadenze": {
+  "_come": "Chiavi e account che scadono: il bot avvisa tutti su Telegram 7 giorni prima, il giorno prima, il giorno stesso e poi ogni giorno finche' non e' rinnovata. Aggiungere una riga per ogni chiave nuova (data AAAA-MM-GG).",
+  "lista": [
+   {"cosa": "Chiave API Buffer ES (secret BUFFER_API_KEY_ES)", "scade": "2027-12-04",
+    "come": "Buffer ES -> Settings -> API: crea una chiave nuova, poi GitHub -> Settings -> Secrets -> Actions -> BUFFER_API_KEY_ES -> Update"}
+  ]
+ },
  "pubblica": {
   "_carosello": "true = i video arrivano su Telegram uno alla volta in un solo messaggio: 👍/👎 per passare al prossimo (/vota lo rimanda in fondo)",
   "carosello": true,
