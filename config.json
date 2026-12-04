@@ -152,6 +152,8 @@
   "avatar_ogni": 1
  },
  "pubblica": {
+  "_carosello": "true = i video arrivano su Telegram uno alla volta in un solo messaggio: 👍/👎 per passare al prossimo (/vota lo rimanda in fondo)",
+  "carosello": true,
   "servizio": "buffer",
   "piattaforme": [
    "tiktok",
