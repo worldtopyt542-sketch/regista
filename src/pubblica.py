@@ -302,6 +302,33 @@ def unisci_extra(st, g):
             g["versioni"][cod]["copie"] = list(dict.fromkeys((g["versioni"][cod].get("copie") or []) + copie))
 
 
+AVVISI_GIORNI = (30, 14, 7, 3, 1, 0)
+
+
+def scadenze_da_avvisare(lista, oggi, gia):
+    """[(chiave, testo)] per le scadenze arrivate a una soglia (30/14/7/3/1/0 giorni) non ancora avvisata.
+    Dopo la scadenza: un avviso al giorno finche' qualcuno non aggiorna la data in config.json."""
+    out = []
+    for s in lista or []:
+        try:
+            giorni = (dt.date.fromisoformat(s["scade"]) - oggi).days
+        except Exception:
+            continue
+        soglia = min((g for g in AVVISI_GIORNI if giorni <= g), default=None) if giorni >= 0 else oggi.isoformat()
+        if soglia is None:
+            continue
+        chiave = f"{s['cosa']}|{s['scade']}|{soglia}"
+        if chiave in gia:
+            continue
+        quando = ("oggi" if giorni == 0 else f"tra {giorni} giorni" if giorni > 1 else "domani") if giorni >= 0 \
+            else f"da {-giorni} giorni"
+        icona = "⛔" if giorni <= 0 else "⚠️" if giorni <= 7 else "⏰"
+        out.append((chiave, f"{icona} Scadenza: {s['cosa']} scade {quando} ({s['scade']}).\n"
+                            f"Come rinnovarla: {s.get('come', '-')}\n"
+                            "Poi aggiornate la data in config.json -> scadenze (o chiedetelo a Claude)."))
+    return out
+
+
 def nome_di(u):
     return u.get("first_name") or u.get("username") or str(u.get("id"))
 
@@ -633,6 +660,14 @@ def main(attesa=0):
         st.setdefault("slot_usati", []).append(p["slot"])
         st["log"].append(voce)
 
+    if membri and st.get("ultimo_controllo_scadenze") != adesso.date().isoformat():  # una volta al giorno
+        gia = st.setdefault("scadenze_avvisate", [])
+        for chiave, testo in scadenze_da_avvisare((carica(CONFIG, {}).get("scadenze") or {}).get("lista"), adesso.date(), gia):
+            for c in membri:
+                tg(token, "sendMessage", chat_id=c, text=testo)
+            gia.append(chiave)
+        st["scadenze_avvisate"] = gia[-300:]
+        st["ultimo_controllo_scadenze"] = adesso.date().isoformat()
     if chat and adesso.hour >= 20 and st.get("ultimo_report") != adesso.date().isoformat():
         for c in membri:
             report(token, st, c)

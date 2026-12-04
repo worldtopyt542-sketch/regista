@@ -77,6 +77,7 @@ Aggiornato: 4 dicembre 2026
 | Bot condiviso: stessi video e stesso ✅ per i due proprietari | ⬜ | PR bot condiviso, da provare |
 | 5 video di prova alle 06:00 con 👍/👎 e vocali di feedback | ⬜ | fatti.ora_invio |
 | Rimandare a tutti i video pronti e mai pubblicati (/rimanda) | ⬜ | pubblica.py |
+| Avvisi su Telegram prima che scada una chiave (config scadenze) | ⬜ | pubblica.py |
 | Voto a carosello: un video alla volta in un solo messaggio, 👍/👎 obbligatorio per passare al prossimo (/vota) | ⬜ | src/carosello.py |
 | Invio su Telegram che aspetta e riprova se Telegram dice "troppe richieste" (429) | ✅ | src/telegram.py |
 | I migliori per voti proposti su Telegram (/proponi) + analisi subito (workflow) | ⬜ | feedback.yml |

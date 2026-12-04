@@ -11,3 +11,4 @@
 - Roadmap condivisa: `PERCORSO.md` (formato rigido, la legge la mappa Egghead di Fra): aggiornala nella stessa PR del lavoro.
 - Prima della PR: `python -m unittest discover -s tests` e `python src/anteprima.py` (PNG in anteprima/). Agent pronti in `.claude/agents/`: format-designer, revisore-pr, nuovo-canale.
 - Collaborazione (2 sviluppatori, ognuno col suo Claude Code): leggi COLLABORARE.md. Mai commit diretti su main: branch `nome/cosa` + Pull Request; collega la PR all'Issue.
+- Scadenze (chiavi API, token, account): ogni chiave nuova con una data di scadenza va in `config.json` -> `scadenze.lista`; il Pubblicatore avvisa tutti su Telegram 30/14/7/3/1/0 giorni prima.
