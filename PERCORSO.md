@@ -33,7 +33,7 @@ Aggiornato: 4 dicembre 2026
 | Top 5 in IT ed ES (voce tradotta per segmento) | ⬜ | codice pronto (top5.monta per lingua), da provare su Actions |
 | Facts rifatto sugli Shorts di riferimento di Fra | ✅ | testata, numero + nome, whoosh, tappeto, loop |
 | Scaletta di 100 video spazio, seguita in ordine dal bot | ✅ | scaletta.json |
-| Ogni voce della scaletta con filmati in alta qualita' | ⬜ | workflow "Controlla i filmati della scaletta" |
+| Ogni voce della scaletta con filmati in alta qualita' | ✅ | 97 su 100 coperti con Pixabay (04/12) |
 | Formato Storia (un soggetto in 5 battute) | ✅ | scaletta: formato storia |
 | Space Sounds (sonificazioni NASA come payoff) | ⬜ | dai riferimenti |
 | Scale Check (confronti di grandezza) | ⬜ | FORMAT.md |
