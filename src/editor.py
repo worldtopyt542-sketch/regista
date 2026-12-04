@@ -97,12 +97,17 @@ def logo_path():
     return os.path.join(os.path.dirname(ASSETS), b["logo_video"])
 
 
+LINGUA = None  # lingua del video in corso (fatti.py): i canali non principali hanno la sigla accanto al logo
+
+
 def logo_copertina():
-    """Icona + nome del canale per copertine e profilo, con l'accento della palette in corso."""
+    """Icona + nome del canale per copertine, profilo e chiusura, con l'accento della palette in corso.
+    Nei canali non principali (brand.lingua_principale, di solito 'en') c'e' il riquadro con la sigla (IT, ES)."""
     b = _brand()
     if b.get("logo_generato", True):
         import logo
-        return logo.scritta(b["nome"], colori()[0], b.get("font") or FONT)
+        sigla = LINGUA if LINGUA and LINGUA != b.get("lingua_principale", "en") else None
+        return logo.scritta(b["nome"], colori()[0], b.get("font") or FONT, lingua=sigla)
     return os.path.join(os.path.dirname(ASSETS), b["logo_video"])
 
 
@@ -224,6 +229,49 @@ def righe_classifica(classifica, attuale, dur, acc):
     return out
 
 
+def a_capo(testo, font_path, size, larghezza):
+    """Divide il titolo in righe che stanno in 'larghezza' pixel; ritorna [(riga, larghezza_px)]."""
+    from PIL import ImageFont
+    f = ImageFont.truetype(font_path, size)
+    misura = lambda t: f.getlength(t)
+    righe, cur = [], ""
+    for parola in testo.split():
+        prova = (cur + " " + parola).strip()
+        if cur and misura(prova) > larghezza:
+            righe.append(cur)
+            cur = parola
+        else:
+            cur = prova
+    if cur:
+        righe.append(cur)
+    if len(righe) == 2:  # due righe bilanciate: il taglio che rende la riga piu' lunga la piu' corta possibile
+        p = testo.split()
+        righe = min(([" ".join(p[:k]), " ".join(p[k:])] for k in range(1, len(p))),
+                    key=lambda r: max(misura(r[0]), misura(r[1])))
+    return [(r, misura(r)) for r in righe]
+
+
+TESTA_Y, TESTA_FS, TESTA_PAD = 196, 54, 22
+
+
+def righe_testata(titolo, dur, box_ass, font):
+    """Titolo in alto in UN solo rettangolo colorato, largo quanto la riga piu' lunga e centrato (come in copertina)."""
+    fp = os.path.join(ASSETS, "fonts", "InterDisplay-Black.otf")
+    righe = a_capo(titolo, fp, TESTA_FS, 860)
+    passo = round(TESTA_FS * 1.18)
+    w = round(max(l for _, l in righe) + 2 * TESTA_PAD + 8)
+    h = passo * len(righe) + 2 * TESTA_PAD - 8
+    x0, y0 = round((W - w) / 2), TESTA_Y
+    colore = box_ass.replace("&H", "").rstrip("&")
+    alfa, bgr = colore[:2], colore[2:]
+    out = [f"Dialogue: 0,{t_ass(0)},{t_ass(dur)},Testa,,0,0,0,,{{\\an7\\pos({x0},{y0})\\bord0\\shad0"
+           f"\\1c&H{bgr}&\\1a&H{alfa}&\\p1}}m 0 0 l {w} 0 {w} {h} 0 {h}{{\\p0}}"]
+    for k, (r, _) in enumerate(righe):
+        out.append(f"Dialogue: 1,{t_ass(0)},{t_ass(dur)},Testa,,0,0,0,,{{\\an8\\pos({W // 2},{y0 + TESTA_PAD - 4 + k * passo})"
+                   f"\\bord0\\shad0}}{r}")
+    return out
+
+
 def scrivi_ass(path, gruppi, etichetta, dur, credito, hook="", font=None, cap=84, cta="", testata="", fonte="",
                lingua="en", classifica=None, attuale=-1, timbro=""):
     """fonte: organizzazione delle immagini (NASA, ESA/Hubble...) mostrata in un riquadro piccolo in basso a sinistra.
@@ -257,7 +305,7 @@ def scrivi_ass(path, gruppi, etichetta, dur, credito, hook="", font=None, cap=84
         "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
     ]
     if testata:
-        righe.append(f"Dialogue: 0,{t_ass(0)},{t_ass(dur)},Testa,,0,0,0,,{pulisci(testata).upper()}")
+        righe += righe_testata(pulisci(testata).upper(), dur, box_ass, font)
     if etichetta:  # "#3 BOOTES VOID": numero grande, nome sotto piu' piccolo e bianco
         num, _, nome = pulisci(etichetta).partition(" ")
         nome = ("\\N{\\fs72\\c&H00FFFFFF&}" + nome.upper()) if nome else ""

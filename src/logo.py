@@ -79,9 +79,10 @@ def _righe(nome):
     return (parole[0], " ".join(parole[1:])) if len(parole) > 1 else ("", parole[0] if parole else "")
 
 
-def scritta(nome, accento="#FFD400", font="Inter Display Black", fontsdir=None, out=None):
-    """Icona + nome su due righe (la seconda in corsivo, color accento). PNG trasparente 1260x360."""
-    out = out or _cache("scritta", nome, accento, font)
+def scritta(nome, accento="#FFD400", font="Inter Display Black", fontsdir=None, out=None, lingua=None):
+    """Icona + nome su due righe (la seconda in corsivo, color accento). PNG trasparente 1260x360.
+    lingua: per i canali non principali (es. 'it', 'es') un riquadro con la sigla accanto a 'OFF SCALE'."""
+    out = out or _cache("scritta", nome, accento, font, lingua or "")
     if os.path.exists(out):
         return out
     W, H = 1260, 360
@@ -109,7 +110,32 @@ def scritta(nome, accento="#FFD400", font="Inter Display Black", fontsdir=None, 
                     f"format=rgba,ass={ass}:fontsdir={fontsdir}:alpha=1", "-frames:v", "1", out], check=True)
     for f in (base, ass):
         os.remove(f)
+    if lingua:
+        sigla(out, lingua.upper(), accento)
     return out
+
+
+def sigla(png, testo, accento):
+    """Riquadro col codice della lingua (IT, ES...) a destra della seconda riga del logo, stessa altezza."""
+    from PIL import Image, ImageDraw, ImageFont
+    im = Image.open(png).convert("RGBA")
+    alfa = im.split()[3].crop((360, 175, im.width, 330))  # zona della seconda riga, dopo l'icona
+    box = alfa.point(lambda v: 255 if v > 60 else 0).getbbox()
+    destra = 360 + (box[2] if box else 600)
+    f = ImageFont.truetype(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "fonts",
+                                        "InterDisplay-Black.otf"), 64)
+    x0, y0, x1, y1 = f.getbbox(testo)
+    pw, ph = (x1 - x0) + 40, 92
+    larghezza = max(im.width, destra + 28 + pw + 8)
+    tela = Image.new("RGBA", (larghezza, im.height), (0, 0, 0, 0))
+    tela.alpha_composite(im)
+    d = ImageDraw.Draw(tela)
+    bx, by = destra + 28, 196
+    a = accento.lstrip("#")
+    d.rounded_rectangle([bx, by, bx + pw, by + ph], 18, fill=tuple(int(a[i:i + 2], 16) for i in (0, 2, 4)) + (255,))
+    d.text((bx + 20 - x0, by + (ph - (y1 - y0)) / 2 - y0), testo, font=f, fill=(11, 15, 42, 255))
+    tela.save(png)
+    return png
 
 
 if __name__ == "__main__":
