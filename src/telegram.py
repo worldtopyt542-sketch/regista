@@ -5,9 +5,20 @@ import requests
 API = "https://api.telegram.org/bot{token}/{metodo}"
 
 
-def _chiama(token, metodo, **dati):
-    r = requests.post(API.format(token=token, metodo=metodo), data=dati, timeout=60)
-    j = r.json()
+def _attesa(j):
+    """Secondi da aspettare se Telegram risponde 429 (troppe richieste), altrimenti None."""
+    if j.get("error_code") == 429:
+        return int((j.get("parameters") or {}).get("retry_after") or 5) + 1
+    return None
+
+
+def _chiama(token, metodo, _tentativi=4, **dati):
+    import time
+    for _ in range(_tentativi):
+        j = requests.post(API.format(token=token, metodo=metodo), data=dati, timeout=60).json()
+        if not _attesa(j):
+            break
+        time.sleep(_attesa(j))
     if not j.get("ok"):
         raise RuntimeError(f"Telegram {metodo}: {j.get('description')}")
     return j["result"]
@@ -44,7 +55,7 @@ def video(token, chat_id, percorso, didascalia, bottoni=None, silenzioso=True, t
             print("   Telegram: invio fallito, riprovo", e)
 
 
-def _video(token, chat_id, percorso, didascalia, bottoni=None, silenzioso=True, copertina=True):
+def _video(token, chat_id, percorso, didascalia, bottoni=None, silenzioso=True, copertina=True, attese=4):
     """Se accanto al video c'e' la sua copertina (.jpg) la manda come cover del video."""
     import os
     cop = os.path.splitext(percorso)[0] + ".jpg"
@@ -58,6 +69,10 @@ def _video(token, chat_id, percorso, didascalia, bottoni=None, silenzioso=True, 
                                 **({"reply_markup": json.dumps({"inline_keyboard": bottoni})} if bottoni else {})},
                           files={"video": f, **({"cover": c} if con_cop else {})}, timeout=300)
     j = r.json()
+    if _attesa(j) and attese:  # 429: Telegram chiede di aspettare qualche secondo, poi riprova
+        import time
+        time.sleep(_attesa(j))
+        return _video(token, chat_id, percorso, didascalia, bottoni, silenzioso, copertina, attese - 1)
     if not j.get("ok"):
         if con_cop:  # una versione vecchia dell'API senza 'cover': manda il video senza
             return _video(token, chat_id, percorso, didascalia, bottoni, silenzioso, copertina=False)

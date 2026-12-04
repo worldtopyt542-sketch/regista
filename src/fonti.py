@@ -133,6 +133,8 @@ def esa(query, usati):
         except Exception as e:
             print(f"   {nome}: ricerca non riuscita ({e})")
             continue
+        ids = [v for v in ids if not v.startswith(EPISODI)]
+        print(f"   {nome}: {len(ids)} video trovati per '{query}'")
         for vid in ids[:6]:
             eid = f"esa:{vid}"
             if eid in usati or vid.startswith(EPISODI):
@@ -140,8 +142,11 @@ def esa(query, usati):
             pagina = f"{base}/videos/{vid}/"
             try:
                 alt = esa_mp4(_testo(pagina))
-            except Exception:
+            except Exception as e:
+                print(f"   {nome}: pagina {vid} non letta ({e})")
                 continue
+            if not alt:
+                print(f"   {nome}: nessun mp4 in {vid}")
             if alt:
                 return {"id": eid, "src": alt[0], "alt": alt, "credito": nome,
                         "fonte": f"{nome} ({vid}), CC BY 4.0, modified: {pagina}"}
