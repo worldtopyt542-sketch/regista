@@ -81,6 +81,8 @@ def invia_gruppo(token, chat_id, gruppo, video_per_lingua, extra=""):
     video_per_lingua: {cod: (percorso, didascalia)}. Riempie gruppo['versioni'][cod]['file_id'/'msg'/'copie']."""
     import comune
     chats = chat_id if isinstance(chat_id, list) else comune.destinatari(chat_id)
+    if (comune.carica(comune.CONFIG, {}).get("pubblica") or {}).get("carosello", True):
+        return invia_al_carosello(token, chats[0], gruppo, video_per_lingua, extra)
     for n, c in enumerate(chats):
         for cod, (percorso, cap) in video_per_lingua.items():
             v = gruppo["versioni"][cod]
@@ -109,4 +111,16 @@ def invia_gruppo(token, chat_id, gruppo, video_per_lingua, extra=""):
         gruppo.setdefault("msg_tutti", []).append(f"{c}:{m['message_id']}")
         if n == 0:
             gruppo["msg_bottoni"] = f"{c}:{m['message_id']}"
+    return gruppo
+
+
+def invia_al_carosello(token, chat_id, gruppo, video_per_lingua, extra=""):
+    """Carosello (config pubblica.carosello): i video si caricano e si cancellano subito, la chat resta pulita.
+    Il Pubblicatore li fa vedere a ogni membro uno alla volta (src/carosello.py) e passa al prossimo solo dopo 👍/👎."""
+    import carosello
+    for cod, (percorso, cap) in video_per_lingua.items():
+        m = carosello.carica_e_cancella(token, chat_id, percorso, cap, video)
+        gruppo["versioni"][cod]["file_id"] = m["video"]["file_id"]
+    gruppo["carosello"] = True
+    gruppo["nota"] = (extra or "").strip()[:500]
     return gruppo

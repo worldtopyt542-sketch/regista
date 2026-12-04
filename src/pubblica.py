@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 import requests
 
 sys.path.insert(0, os.path.dirname(__file__))
-import comune
+import carosello, comune
 from comune import CONFIG, RADICE, carica, salva
 
 STATO = os.path.join(RADICE, "pubblica.json")
@@ -460,13 +460,16 @@ def main(attesa=0):
                    text=f"📥 {len(nuovi)} link in coda per il clipper (licenza verificata prima di clippare).")
             elif testo.startswith("/proponi"):
                 proponi(token, st, tutti, membri, min(int((re.findall(r"\d+", testo) or ["5"])[0]), 20))
+            elif testo.startswith("/vota"):
+                carosello.avvia(token, st, m["chat"]["id"], tutti, membri)
             elif testo.startswith("/rimanda"):
                 n = int((re.findall(r"\d+", testo) or ["5"])[0])
                 rimanda(token, st, tutti, membri, min(n, 30))
             elif (testo and not testo.startswith("/")) or m.get("voice") or m.get("audio") or m.get("video_note"):
                 indice = indice or indice_messaggi(tutti)
                 rif = m.get("reply_to_message") or {}
-                gid = indice.get(f"{m['chat']['id']}:{rif.get('message_id')}") if rif else None
+                gid = (indice.get(f"{m['chat']['id']}:{rif.get('message_id')}")
+                       or carosello.gid_mostrato(st, m["chat"]["id"], rif.get("message_id"))) if rif else None
                 salva_feedback(token, st, u, gid)
                 tg(token, "sendMessage", chat_id=m["chat"]["id"], reply_to_message_id=m["message_id"],
                    text="📝 Feedback salvato" + (f" per «{tutti[gid]['titolo'][:60]}»" if gid in tutti else " (generale)")
@@ -478,6 +481,11 @@ def main(attesa=0):
         dato = q.get("data", "")
         msg = q["message"]
         chi = nome_di(q.get("from") or {})
+        if dato.startswith("car:"):  # carosello: un video alla volta, 👍/👎 per passare al prossimo
+            gid_car = dato.split(":")[2] if dato.count(":") >= 2 else None
+            dato = carosello.bottone(token, st, q, tutti, lambda voto: salva_feedback(token, st, u, gid_car, voto))
+            if not dato:
+                continue
         if dato.split(":")[0] in ("auth", "nega"):  # solo il proprietario decide chi entra
             azione, nuovo = dato.split(":", 1)
             if mittente != chat:
@@ -559,6 +567,8 @@ def main(attesa=0):
                                   "lingua": lingua, "slot": slot, "quando": quando.astimezone(dt.timezone.utc).isoformat()})
         segna(token, msg["chat"]["id"], msg["message_id"], f"🕒 {lingua.upper()} {quando:%d/%m %H:%M} (ora locale)")
 
+    carosello.giro(token, st, tutti, membri)  # code di voto aggiornate e messaggi ridisegnati se serve
+
     # gruppi approvati prima che il file arrivasse + gruppi auto-approvati dal punteggio
     for gid in list(st["in_attesa"]):
         if gid in tutti and gid not in st["gruppi_fatti"]:
@@ -624,7 +634,11 @@ if __name__ == "__main__":
     import time, traceback
     minuti = int(os.environ.get("ASCOLTO_MINUTI", "50"))
     fine = time.time() + minuti * 60
+    ultimo_pronte = time.time()
     while True:
+        if time.time() - ultimo_pronte > 180:  # video nuovi prodotti mentre ascolto: entrano nel carosello
+            carosello.aggiorna_pronte()
+            ultimo_pronte = time.time()
         try:
             main(attesa=25 if minuti else 0)
         except Exception:
