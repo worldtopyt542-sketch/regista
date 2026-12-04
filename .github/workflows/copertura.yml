@@ -18,9 +18,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Cerca i filmati di ogni voce (NASA, Pexels)
+      - name: Cerca i filmati di ogni voce (NASA, Pixabay, Pexels)
         env:
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           PYTHONUNBUFFERED: "1"
         run: python src/copertura.py
       - uses: actions/upload-artifact@v4
