@@ -302,11 +302,11 @@ def unisci_extra(st, g):
             g["versioni"][cod]["copie"] = list(dict.fromkeys((g["versioni"][cod].get("copie") or []) + copie))
 
 
-AVVISI_GIORNI = (30, 14, 7, 3, 1, 0)
+AVVISI_GIORNI = (7, 1, 0)
 
 
 def scadenze_da_avvisare(lista, oggi, gia):
-    """[(chiave, testo)] per le scadenze arrivate a una soglia (30/14/7/3/1/0 giorni) non ancora avvisata.
+    """[(chiave, testo)] per le scadenze arrivate a una soglia (7/1/0 giorni) non ancora avvisata.
     Dopo la scadenza: un avviso al giorno finche' qualcuno non aggiorna la data in config.json."""
     out = []
     for s in lista or []:

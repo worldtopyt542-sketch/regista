@@ -373,13 +373,12 @@ class BotCondiviso(unittest.TestCase):
         import datetime as dt
         lista = [{"cosa": "Chiave X", "scade": "2027-12-04", "come": "rinnova"}]
         f = lambda giorno, gia=(): pubblica.scadenze_da_avvisare(lista, dt.date.fromisoformat(giorno), list(gia))
-        self.assertEqual(f("2027-10-01"), [])  # troppo presto
-        primo = f("2027-11-05")  # 29 giorni: soglia dei 30
-        self.assertEqual(len(primo), 1)
-        self.assertIn("tra 29 giorni", primo[0][1])
-        self.assertEqual(f("2027-11-06", [primo[0][0]]), [])  # stessa soglia: niente doppioni
-        self.assertIn("tra 7 giorni", f("2027-11-27", [primo[0][0]])[0][1])
-        self.assertIn("domani", f("2027-12-03")[0][1])
+        self.assertEqual(f("2027-11-05"), [])  # 29 giorni: ancora niente
+        primo = f("2027-11-27")  # 7 giorni prima
+        self.assertIn("tra 7 giorni", primo[0][1])
+        self.assertEqual(f("2027-11-30", [primo[0][0]]), [])  # stessa soglia: niente doppioni
+        self.assertIn("domani", f("2027-12-03", [primo[0][0]])[0][1])
+        self.assertIn("oggi", f("2027-12-04")[0][1])
         self.assertIn("da 2 giorni", f("2027-12-06")[0][1])  # scaduta: ogni giorno
 
     def test_classifica_prima_cio_che_piace_a_tutti(self):
