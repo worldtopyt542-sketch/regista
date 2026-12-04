@@ -18,6 +18,11 @@ class FeedbackFormat(unittest.TestCase):
         self.assertEqual([v["n"] for v in fatti.prossime({}, 1, numero="39-41, 3")], [39, 40, 41, 3])
         self.assertEqual([v["n"] for v in fatti.prossime({}, 1, numero="12")], [12])
 
+    def test_fonti_ruotano(self):
+        prime = {fonti.ordine_fonti("nasa", n)[0] for n in range(4)}
+        self.assertEqual(prime, {"nasa", "esa", "svs", "nasafoto"})
+        self.assertEqual(sorted(fonti.ordine_fonti("stock", 1)), sorted(fonti.ordine_fonti("nasa", 2)))
+
     def test_doppione(self):
         import numpy as np
         a = np.zeros(576, np.float32)

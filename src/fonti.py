@@ -414,11 +414,23 @@ def orizzontale(path):
         return False
 
 
+SPAZIO = ("nasa", "esa", "svs", "nasafoto")  # NASA video, ESA/Hubble/Webb/ESO, NASA SVS, foto NASA
+STOCK = ("pexels", "pixabay")
+
+
+def ordine_fonti(fonte_preferita, n):
+    """Le fonti ruotano scena per scena (n = numero del segmento): non tutto il video da NASA. Si parte da una fonte
+    diversa a ogni scena e, se non trova niente di buono, si passa alle altre."""
+    def ruota(lista):
+        k = n % len(lista)
+        return list(lista[k:] + lista[:k])
+    return ruota(SPAZIO) + ruota(STOCK) if fonte_preferita == "nasa" else ruota(STOCK) + ruota(SPAZIO)
+
+
 def _trova_clip(query, fonte_preferita, usati, chiavi, cartella, n, tema=""):
     """'nasa' = spazio (pubblico dominio); altrimenti stock (Pixabay/Pexels: licenze d'uso gratuito).
     Le clip NASA (spesso con titoli, loghi, conferenze stampa) passano dal controllo di Gemini: fino a 4 candidate."""
-    stock = ["pexels", "pixabay"]
-    ordine = ["nasa", "svs", "esa", "nasafoto"] + stock if fonte_preferita == "nasa" else stock + ["nasa", "svs", "esa", "nasafoto"]
+    ordine = ordine_fonti(fonte_preferita, n)
     for f in ordine:
         for _ in range(4 if f == "nasa" and chiavi.get("gemini") else 3 if f in ("nasafoto", "esa", "svs") else 1):
             if f in SPENTE:
