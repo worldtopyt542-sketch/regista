@@ -35,11 +35,11 @@ Aggiornato: 5 dicembre 2026
 | Scaletta di 100 video spazio, seguita in ordine dal bot | ✅ | scaletta.json |
 | Ogni voce della scaletta con filmati in alta qualita' | ✅ | 97 su 100 coperti con Pixabay (04/12) |
 | Formato Storia (un soggetto in 5 battute) | ✅ | scaletta: formato storia |
-| Space Sounds (sonificazioni NASA come payoff) | ⬜ | dai riferimenti |
+| Space Sounds (sonificazioni NASA come payoff) | ⬜ | codice pronto (fonti.nasa_suono, formato suoni), da provare su Actions |
 | Cosmic Drift: ambient spaziale lento, musica chill originale, nome piccolo per scena | ⬜ | src/ambient.py, Fra ha scelto la prova 1 (05/12) |
 | Scale Check (confronti di grandezza) | ⬜ | src/scala.py + scala.json, scaletta n. 101-104, da provare su Actions |
 | Facts piu' corti: 70-85 parole, video 30-40 s | ⬜ | scrittore.PAROLE, da verificare su Actions |
-| Versione lunga solo TikTok (65-75 s, una frase in piu' per fatto, stesse clip): TikTok paga solo da 1 minuto | ⬜ | fatti.tiktok_lungo, codice pronto, da provare su Actions |
+| Versione lunga solo TikTok (65-75 s, una frase in piu' per fatto, stesse clip): TikTok paga solo da 1 minuto | ✅ | giro 05/12: 10 su 12 oltre i 60 s; poi testo piu' lungo, traduzione intera e voce a ritmo normale se resta corta |
 
 ## Target 3 — Senza rischi · **88%**
 
@@ -57,7 +57,7 @@ Aggiornato: 5 dicembre 2026
 | Foto NASA ad alta risoluzione (Hubble, Webb) come clip con zoom | ✅ | fonti.nasa_foto |
 | Visualizzazioni NASA SVS in 1080p-4K (pubblico dominio) | ⬜ | codice pronto (fonti.svs), da provare su Actions |
 | Pianeti 3D generati da noi come riserva per i temi sui pianeti | ⬜ | codice pronto (pianeti.py), da provare su Actions |
-| Repository privato o media su un repo separato | ⬜ | oggi e' pubblico |
+| Repository pubblico (Actions gratis senza limiti), stato del bot cifrato sul ramo stato e storia in chiaro cancellata | ⬜ | secret STATO_CHIAVE + workflow "Cifra lo stato", .github/cifra-stato.sh |
 
 ## Target 4 — Tante pagine, tante lingue · **40%**
 

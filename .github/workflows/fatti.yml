@@ -23,6 +23,9 @@ concurrency:
   group: fatti
   cancel-in-progress: false
 
+env:
+  STATO_CHIAVE: ${{ secrets.STATO_CHIAVE }}  # stato cifrato sul ramo stato (repository pubblico)
+
 jobs:
   produci:
     runs-on: ubuntu-latest

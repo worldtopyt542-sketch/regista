@@ -1,5 +1,5 @@
 # ==== AGENT SCOUT: trova clip reali con licenza libera (NASA pubblico dominio, Pixabay, Pexels) ====
-import json, os, shutil, subprocess, urllib.parse, urllib.request
+import json, os, re, shutil, subprocess, urllib.parse, urllib.request
 
 UA = {"User-Agent": "planet-off-scale-regista"}
 SOSPETTI = ("©", "copyright", "courtesy of", "used with permission", "all rights reserved")
@@ -98,6 +98,66 @@ def nasa(query, usati):
                     "fonte": f"NASA, {d.get('title', '')}: https://images.nasa.gov/details/"
                              + urllib.parse.quote(d["nasa_id"])}
     return None
+
+
+AUDIO = (".mp3", ".m4a", ".wav")
+
+
+def nasa_suono(query, usati, dest, secondi=3.5):
+    """Space Sounds: un suono VERO della NASA Image and Video Library (media_type=audio, pubblico dominio:
+    sonificazioni, emissioni radio, onde di plasma). Ritaglia `secondi` dal punto piu' forte, con dissolvenze.
+    Ritorna (percorso wav, info credito) oppure (None, None)."""
+    url = "https://images-api.nasa.gov/search?" + urllib.parse.urlencode({"q": query, "media_type": "audio"})
+    try:
+        items = _get_json(url).get("collection", {}).get("items", [])
+    except Exception as e:
+        print("   suoni NASA:", str(e)[:120])
+        return None, None
+    for it in items[:15]:
+        d = it["data"][0]
+        nid = "nasa:" + d["nasa_id"]
+        testo = " ".join(str(d.get(k, "")) for k in ("title", "description", "secondary_creator")).lower()
+        if nid in usati or any(p in testo for p in SOSPETTI):
+            continue
+        try:
+            assets = [a.replace("http://", "https://") for a in _get_json(it["href"])
+                      if isinstance(a, str) and a.lower().endswith(AUDIO)]
+        except Exception:
+            continue
+        if not assets:
+            continue
+        grezzo = dest + ".src" + os.path.splitext(assets[0])[1]
+        try:
+            scarica(assets[0], grezzo, max_mb=60)
+            taglia_suono(grezzo, dest, secondi)
+        except Exception as e:
+            print("   suono non usabile:", str(e)[:120])
+            continue
+        usati.add(nid)
+        return dest, {"id": nid, "credito": "NASA",
+                      "fonte": f"NASA (sound), {d.get('title', '')}: https://images.nasa.gov/details/"
+                               + urllib.parse.quote(d["nasa_id"])}
+    return None, None
+
+
+def punto_forte(path, finestra=0.5):
+    """Secondo in cui il suono e' piu' forte (cosi' il pezzo scelto non e' il silenzio iniziale)."""
+    out = subprocess.run(["ffmpeg", "-i", path, "-af", f"aresample=44100,asetnsamples=n={int(44100 * finestra)},astats=metadata=1:reset=1,"
+                          "ametadata=print:key=lavfi.astats.Overall.RMS_level", "-f", "null", "-"],
+                         capture_output=True, text=True, errors="replace").stderr
+    livelli = [-200.0 if x == "-inf" else float(x) for x in re.findall(r"RMS_level=(-?[\d.]+|-inf)", out)]
+    if not livelli:
+        return 0.0
+    return max(range(len(livelli)), key=lambda i: livelli[i]) * finestra
+
+
+def taglia_suono(src, dest, secondi=3.5):
+    inizio = max(0.0, punto_forte(src) - secondi / 2)
+    subprocess.run(["ffmpeg", "-y", "-ss", f"{inizio:.2f}", "-i", src, "-t", f"{secondi:.2f}",
+                    "-af", f"afade=t=in:d=0.15,afade=t=out:st={secondi - 0.4:.2f}:d=0.4,loudnorm=I=-16:TP=-1.5",
+                    "-ac", "2", "-ar", "44100", dest], check=True, capture_output=True)
+    if os.path.getsize(dest) < 10000:
+        raise RuntimeError("suono troppo corto")
 
 
 # Archivi ESA/Hubble, ESA/Webb ed ESO: video e animazioni spaziali con licenza CC BY 4.0 (credito obbligatorio)
