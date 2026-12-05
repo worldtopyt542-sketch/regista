@@ -24,8 +24,8 @@ Rules:
   In a story it names the subject and the promise ("This is the craziest thing about Venus.").
 - Each item: "nome" = its on-screen title, 1-3 words, max 16 characters (e.g. "BOOTES VOID", "TON 618"), and "testo"
   of 10-14 words that names it, gives ONE striking REAL number or scale comparison, and ends on a surprising detail.
-- Each item also has "extra": 15-20 more words that go deeper on the same fact (a second real number, a "how",
-  or a "why it matters"). It is ONLY spoken in the long TikTok cut (65-75 s), so the item must work without it.
+- Each item also has "extra": 18-24 more words that go deeper on the same fact (a second real number, a "how",
+  or a "why it matters"). It is ONLY spoken in the long TikTok cut (70-80 s, it MUST pass one minute), so the item must work without it.
 - Every item must show something DIFFERENT on screen: never two items about the same object or picture, and
   five different footage queries.
 - Finale: max 12 words: one short wow line, then a short call to action, e.g. "Like and follow for more!"
@@ -93,7 +93,8 @@ def estrai_json(testo):
 
 
 PAROLE = (60, 95)  # testo parlato: 70-85 parole = video da 30-40 s anche in IT/ES
-PAROLE_LUNGO = (135, 195)  # versione lunga solo TikTok (paga solo da 60 s): 140-185 parole = 65-80 s
+PAROLE_LUNGO = (155, 215)  # versione lunga solo TikTok (paga solo da 60 s): 160-200 parole = 68-85 s,
+# con margine perche' IT/ES tradotte possono uscire piu' corte
 
 
 def frasi_lunghe(s):
@@ -110,7 +111,7 @@ def errori_lungo(s):
         return ["manca 'extra' (versione lunga TikTok)"]
     parole = sum(len(f.split()) for f in frasi)
     if not PAROLE_LUNGO[0] <= parole <= PAROLE_LUNGO[1]:
-        return [f"versione lunga di {parole} parole (obiettivo 140-185)"]
+        return [f"versione lunga di {parole} parole (obiettivo 160-200)"]
     return []
 
 
@@ -231,7 +232,8 @@ def traduci(chiave, dati, lingue):
               "IDENTICAL. Sound native and viral on Shorts/TikTok for that country, not literal. Keep proper names "
               "(NASA, SpaceX, place and species names as locals say them), numbers and units converted only if "
               "locals use other units. Localize hashtags. Keep each string about as short as the original "
-              "(subtitles must fit on screen).\n"
+              "(subtitles must fit on screen). EXCEPTION: \"frasi_lunghe\" is the long TikTok cut, it must last over "
+              "one minute: translate it in FULL, never shorter than the original, keep every number and detail.\n"
               "Target languages: " + ", ".join(f'"{k}" = {v}' for k, v in lingue.items()) +
               '\nReply JSON only: {"<code>": <translated JSON>, ...}\n\n' + json.dumps(dati, ensure_ascii=False))
     try:
