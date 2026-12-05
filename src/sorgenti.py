@@ -6,7 +6,7 @@ def _yt(args):
     cmd = ["yt-dlp", "--no-warnings", "--no-playlist"]
     if os.path.exists("cookies.txt"):
         cmd += ["--cookies", "cookies.txt"]
-    r = subprocess.run(cmd + args, capture_output=True, text=True)
+    r = subprocess.run(cmd + args, capture_output=True, text=True, errors="replace")
     if r.returncode != 0:
         raise RuntimeError("yt-dlp: " + r.stderr.strip()[-400:])
     return r.stdout

@@ -398,6 +398,11 @@ class BotCondiviso(unittest.TestCase):
         with mock.patch("time.sleep"):
             self.assertEqual(telegram.rete(fai), "ok")
         self.assertEqual(len(chiamate), 3)
+    def test_ffmpeg_con_byte_non_utf8_non_si_blocca(self):
+        # un filmato con metadati in un'altra codifica faceva saltare un video intero (UnicodeDecodeError)
+        import editor
+        out = editor.run(["python3", "-c", "import sys; sys.stdout.buffer.write(b'ok \\xce\\x28')"])
+        self.assertTrue(out.startswith("ok"))
 
     def test_avvisi_scadenze(self):
         import datetime as dt

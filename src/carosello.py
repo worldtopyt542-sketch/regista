@@ -222,6 +222,6 @@ def aggiorna_pronte():
     if os.environ.get("GITHUB_ACTIONS") != "true":
         return
     r = subprocess.run("git fetch -q --depth=1 origin stato && git checkout FETCH_HEAD -- pronte && git reset -q",
-                       shell=True, capture_output=True, text=True)
+                       shell=True, capture_output=True, text=True, errors="replace")
     if r.returncode:
         print("   carosello: pronte/ non aggiornata", r.stderr[-200:])

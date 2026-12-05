@@ -42,7 +42,7 @@ def _ingombro(png=None, ass=None, w=W, h=H):
 
 def _dim(path):
     out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
-                          "-of", "csv=p=0", path], capture_output=True, text=True, check=True).stdout
+                          "-of", "csv=p=0", path], capture_output=True, text=True, errors="replace", check=True).stdout
     w, h = out.strip().split(",")[:2]
     return int(w), int(h)
 
