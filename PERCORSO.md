@@ -36,7 +36,7 @@ Aggiornato: 5 dicembre 2026
 | Ogni voce della scaletta con filmati in alta qualita' | ✅ | 97 su 100 coperti con Pixabay (04/12) |
 | Formato Storia (un soggetto in 5 battute) | ✅ | scaletta: formato storia |
 | Space Sounds (sonificazioni NASA come payoff) | ⬜ | dai riferimenti |
-| Cosmic Drift: ambient spaziale lento, musica chill originale, zero o poco testo | ⬜ | src/ambient.py, 2 video di prova da votare |
+| Cosmic Drift: ambient spaziale lento, musica chill originale, nome piccolo per scena | ⬜ | src/ambient.py, Fra ha scelto la prova 1 (05/12) |
 | Scale Check (confronti di grandezza) | ⬜ | FORMAT.md |
 | Facts piu' corti: 70-85 parole, video 30-40 s | ⬜ | scrittore.PAROLE, da verificare su Actions |
 | Long cut 60-90 s | ⬜ | per i programmi che pagano solo > 1 min |

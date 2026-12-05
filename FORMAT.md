@@ -81,7 +81,7 @@ lente (~11 s) in dissolvenza incrociata, con dissolvenza dal nero e al nero (si 
 - **foto**: foto NASA grande (Webb/Hubble, pubblico dominio) attraversata con una panoramica lenta; se manca, nebulosa.
 Camera sub-pixel e fotogrammi disegnati a 2160x3840 poi ridotti a 1080x1920 (crf 16): nitido, niente sfarfallio.
 Musiche nuove in `musica.py`: `deriva` (organo e piano lenti) e `nebbia` (pad e campanelle), originali, -16 LUFS.
-Testo: `poco` = nome piccolo di ogni inquadratura tradotto per lingua; `zero` = nessuna scritta (stesso file per tutte le lingue).
+Testo (scelto da Fra il 05/12: `poco`): `poco` = nome piccolo di ogni inquadratura tradotto per lingua; `zero` = nessuna scritta (stesso file per tutte le lingue).
 Le inquadrature generate sono animazioni artistiche: la descrizione del post lo dice sempre.
 I viaggi stanno in `config.json -> ambient.viaggi`; prova locale `python src/ambient.py prova 1`; su Actions:
 workflow "Off Scale Facts" con `formato` = `ambient` (e `numero` = viaggio).

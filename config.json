@@ -152,7 +152,7 @@
   "avatar_ogni": 1
  },
  "ambient": {
-  "_come": "Format Cosmic Drift (src/ambient.py): 4 inquadrature lente in dissolvenza, musica chill originale, testo 'poco' (nome piccolo per inquadratura) o 'zero'. tipo: galassia | nebulosa (generate) | pianeta (3D generato) | foto (foto NASA grande, pubblico dominio; se manca -> nebulosa). Workflow 'Off Scale Facts' con formato=ambient.",
+  "_come": "Format Cosmic Drift (src/ambient.py): 4 inquadrature lente in dissolvenza, musica chill originale, testo 'poco' (nome piccolo per inquadratura, scelto da Fra il 05/12) o 'zero'. tipo: galassia | nebulosa (generate) | pianeta (3D generato) | foto (foto NASA grande, pubblico dominio; se manca -> nebulosa). Workflow 'Off Scale Facts' con formato=ambient.",
   "al_giorno": 1,
   "secondi_scena": 11,
   "musica": "deriva",
@@ -200,21 +200,41 @@
    },
    {
     "musica": "nebbia",
-    "testo": "zero",
+    "testo": "poco",
     "scene": [
      {
-      "tipo": "nebulosa"
+      "tipo": "nebulosa",
+      "nome": {
+       "en": "Nebula",
+       "it": "Nebulosa",
+       "es": "Nebulosa"
+      }
      },
      {
       "tipo": "pianeta",
-      "pianeta": "jupiter"
+      "pianeta": "jupiter",
+      "nome": {
+       "en": "Jupiter",
+       "it": "Giove",
+       "es": "Júpiter"
+      }
      },
      {
       "tipo": "foto",
-      "query": "Webb Pillars of Creation"
+      "query": "Webb Pillars of Creation",
+      "nome": {
+       "en": "Pillars of Creation",
+       "it": "Pilastri della Creazione",
+       "es": "Pilares de la Creación"
+      }
      },
      {
-      "tipo": "galassia"
+      "tipo": "galassia",
+      "nome": {
+       "en": "Spiral galaxy",
+       "it": "Galassia a spirale",
+       "es": "Galaxia espiral"
+      }
      }
     ]
    },
@@ -261,22 +281,42 @@
    },
    {
     "musica": "nebbia",
-    "testo": "zero",
+    "testo": "poco",
     "scene": [
      {
       "tipo": "foto",
-      "query": "Earth from space night city lights"
+      "query": "Earth from space night city lights",
+      "nome": {
+       "en": "Earth at night",
+       "it": "La Terra di notte",
+       "es": "La Tierra de noche"
+      }
      },
      {
       "tipo": "pianeta",
-      "pianeta": "moon"
+      "pianeta": "moon",
+      "nome": {
+       "en": "The Moon",
+       "it": "La Luna",
+       "es": "La Luna"
+      }
      },
      {
-      "tipo": "nebulosa"
+      "tipo": "nebulosa",
+      "nome": {
+       "en": "Nebula",
+       "it": "Nebulosa",
+       "es": "Nebulosa"
+      }
      },
      {
       "tipo": "pianeta",
-      "pianeta": "uranus"
+      "pianeta": "uranus",
+      "nome": {
+       "en": "Uranus",
+       "it": "Urano",
+       "es": "Urano"
+      }
      }
     ]
    }
