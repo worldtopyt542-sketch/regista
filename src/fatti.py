@@ -162,6 +162,14 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
                 if os.path.exists(video.replace(".mp4", ".jpg")):
                     shutil.copy(video.replace(".mp4", ".jpg"), lungo.replace(".mp4", ".jpg"))
                 minimo, massimo = fcfg.get("tiktok_secondi") or [61, 100]
+                if editor.durata(lungo) < minimo and editor.VELOCITA != "+0%":
+                    # la traduzione e' uscita corta: stessa voce a ritmo normale (circa +10% di durata)
+                    print(f"   versione lunga {cod} sotto i {minimo} s: la rifaccio con la voce a ritmo normale")
+                    veloce, editor.VELOCITA = editor.VELOCITA, "+0%"
+                    try:
+                        monta(frasi_l, lungo)
+                    finally:
+                        editor.VELOCITA = veloce
                 if editor.critic(lungo, max_sec=massimo, min_sec=minimo):
                     lunghi[cod] = lungo
                 else:  # sotto il minuto TikTok non paga: meglio la versione corta
