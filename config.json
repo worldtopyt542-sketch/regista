@@ -1,0 +1,150 @@
+{
+ "_come": "Il prodotto e' replicabile: per un nuovo canale si cambiano 'brand' (+ assets), clipper.ricerche e fatti.temi. Vedi FORMAT.md.",
+ "brand": {
+  "nome": "Planet Off Scale",
+  "handle": "@planetoffscale",
+  "colore": "#FFD400",
+  "logo_video": "assets/logo_video.png",
+  "font": "Inter Display Black",
+  "nicchia": "Planet Off Scale: jaw-dropping real videos of space and rocket launches, wild animals and nature, and incredible moments caught on camera",
+  "tono": "awe-struck documentary narrator: short, vivid, factual sentences, numbers and scale comparisons",
+  "hashtag_fissi": [
+   "#shorts",
+   "#planetoffscale"
+  ],
+  "cta": {
+   "en": "Follow for more off-scale moments",
+   "it": "Seguici per altri momenti fuori scala",
+   "es": "Síguenos para más momentos fuera de escala",
+   "hi": "ऐसे और वीडियो के लिए फॉलो करें",
+   "pcm": "Follow us for more crazy moments"
+  }
+ },
+ "modello_gemini": "auto",
+ "durata_max": 45,
+ "lingue": {
+  "en": {
+   "nome": "English",
+   "voce": "en-US-GuyNeural"
+  },
+  "it": {
+   "nome": "Italian",
+   "voce": "it-IT-DiegoNeural"
+  },
+  "es": {
+   "nome": "Spanish (Latin American)",
+   "voce": "es-MX-JorgeNeural"
+  }
+ },
+ "lingue_future": {
+  "hi": {
+   "nome": "Hindi",
+   "voce": "hi-IN-MadhurNeural",
+   "font": "Noto Sans Devanagari"
+  },
+  "pcm": {
+   "nome": "Nigerian Pidgin English",
+   "voce": "en-NG-AbeoNeural"
+  },
+  "pt": {
+   "nome": "Portuguese (Brazil)",
+   "voce": "pt-BR-AntonioNeural"
+  },
+  "de": {
+   "nome": "German",
+   "voce": "de-DE-ConradNeural"
+  }
+ },
+ "clipper": {
+  "video_per_giro": 4,
+  "clip_per_video": 4,
+  "momenti_candidati": 14,
+  "whisper": "small",
+  "clip_al_giorno": 8,
+  "ore_per_blocco": 3,
+  "top5_al_giorno": 2,
+  "min_views": 1000000,
+  "ricerche": [
+   "rocket launch footage",
+   "SpaceX launch",
+   "space station footage",
+   "astronaut spacewalk",
+   "solar eclipse timelapse",
+   "meteor caught on camera",
+   "wild animals documentary",
+   "animal encounter caught on camera",
+   "ocean creatures documentary",
+   "volcano eruption footage",
+   "tornado caught on camera",
+   "storm chasing footage",
+   "caught on camera incredible",
+   "nature documentary",
+   "drone footage nature",
+   "northern lights timelapse",
+   "lightning slow motion",
+   "whale encounter"
+  ]
+ },
+ "fatti": {
+  "al_giorno": 3,
+  "trend_scout": true,
+  "auto_se_critic_ok": false,
+  "temi": [
+   "the biggest stars and black holes",
+   "the sun's raw power",
+   "life on the International Space Station",
+   "the deepest parts of the ocean",
+   "the largest animals that ever lived",
+   "the fastest animals on Earth",
+   "volcanoes and supervolcanoes",
+   "tornadoes and hurricanes from space",
+   "the moons of Jupiter and Saturn",
+   "rocket launches by the numbers",
+   "Mars, the red planet",
+   "how small Earth is in the universe",
+   "animal superpowers",
+   "the tallest trees and biggest forests",
+   "lightning and electrical phenomena",
+   "comets, asteroids and meteors",
+   "Earth's most extreme places",
+   "migrations across the planet"
+  ]
+ },
+ "pubblica": {
+  "servizio": "buffer",
+  "piattaforme": [
+   "tiktok",
+   "instagram",
+   "youtube"
+  ],
+  "auto_pubblica_sopra": null,
+  "_canali": "id dei canali Buffer per lingua (workflow 'Buffer - diagnosi' li elenca). Vuoto = tutto su tutti i canali, solo EN.",
+  "canali": {
+   "en": [],
+   "it": [],
+   "es": []
+  },
+  "profili": {
+   "en": "",
+   "it": "",
+   "es": ""
+  },
+  "orari": {
+   "en": {
+    "tz": "America/New_York",
+    "ore": [
+     "08:00",
+     "10:00",
+     "12:00",
+     "13:30",
+     "15:00",
+     "16:30",
+     "18:00",
+     "19:30",
+     "21:00",
+     "22:30"
+    ]
+   }
+  }
+ }
+}

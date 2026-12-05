@@ -1,0 +1,339 @@
+# ==== AGENT PUBBLICATORE + PROGRAMMATORE + REPORT ====
+# Ogni 15 min: legge Telegram (solo dalla chat del proprietario: link -> coda, ✅ -> programma il gruppo in TUTTE
+# le sue lingue, ognuna nel prossimo orario migliore del suo pubblico), programma da solo i gruppi auto-approvati,
+# pubblica quelli scaduti via Buffer (canali per lingua) o Upload-Post, alle 20 UTC manda il report del giorno.
+import datetime as dt, json, os, re, sys, tempfile
+from zoneinfo import ZoneInfo
+import requests
+
+sys.path.insert(0, os.path.dirname(__file__))
+import comune
+from comune import CONFIG, RADICE, carica, salva
+
+STATO = os.path.join(RADICE, "pubblica.json")
+TG = "https://api.telegram.org/bot{t}/{m}"
+URL_RE = re.compile(r"https?://\S+")
+YT_RE = re.compile(r"(?:shorts/|watch\?v=|youtu\.be/|\"video_id\"\s*:\s*\")([\w-]{11})")
+ORARI = {  # fasce di massimo traffico serale/pausa pranzo per ogni pubblico
+    "en": {"tz": "America/New_York", "ore": ["12:15", "17:30", "20:30"]},
+    "it": {"tz": "Europe/Rome", "ore": ["13:15", "18:30", "21:15"]},
+    "es": {"tz": "America/Mexico_City", "ore": ["13:30", "19:00", "21:30"]},
+    "hi": {"tz": "Asia/Kolkata", "ore": ["13:00", "19:30", "21:45"]},
+    "pcm": {"tz": "Africa/Lagos", "ore": ["13:00", "19:00", "21:00"]},
+}
+
+
+def tg(token, metodo, **dati):
+    j = requests.post(TG.format(t=token, m=metodo), json=dati, timeout=60).json()
+    if not j.get("ok"):
+        raise RuntimeError(f"Telegram {metodo}: {j.get('description')}")
+    return j["result"]
+
+
+def leggi_didascalia(cap):
+    """titolo / descrizione / hashtag / riga '🔥 ... · LINGUA · Credit: canale'."""
+    righe = [r for r in cap.split("\n") if r.strip() and not URL_RE.fullmatch(r.strip())]
+    tags = " ".join(r for r in righe[1:] if r.startswith("#"))
+    fuoco = next((r for r in righe if r.startswith("🔥")), "")
+    pezzi = [x.strip() for x in fuoco.split("·")]
+    lingua = next((x.lower() for x in pezzi if x.lower() in ORARI), "en")
+    canale = fuoco.split("Credit:")[-1].strip() if "Credit:" in fuoco else ""
+    desc = " ".join(r for r in righe[1:] if not r.startswith(("#", "🔥")))
+    return righe[0], desc, tags, canale, lingua
+
+
+def prossimo_slot(lingua, occupati, cfg):
+    o = (cfg.get("orari") or {}).get(lingua) or ORARI.get(lingua) or ORARI["en"]
+    tz = ZoneInfo(o["tz"])
+    ora = dt.datetime.now(tz)
+    for d in range(60):
+        g = (ora + dt.timedelta(days=d)).date()
+        for hm in o["ore"]:
+            h, m = map(int, hm.split(":"))
+            t = dt.datetime(g.year, g.month, g.day, h, m, tzinfo=tz)
+            k = f"{lingua}|{t.astimezone(dt.timezone.utc).isoformat()}"
+            if t > ora + dt.timedelta(minutes=10) and k not in occupati:
+                return t, k
+    raise RuntimeError("nessun orario libero nei prossimi 60 giorni")
+
+
+def url_pubblico(percorso, nome):
+    """Mette il video online come asset di una Release GitHub (repo pubblico) e ritorna il link diretto."""
+    repo = os.environ.get("MEDIA_REPO") or os.environ["GITHUB_REPOSITORY"]
+    token = os.environ.get("MEDIA_TOKEN") or os.environ["GITHUB_TOKEN"]
+    h = {"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json"}
+    tag = "clip-" + dt.date.today().strftime("%Y%m")
+    r = requests.get(f"https://api.github.com/repos/{repo}/releases/tags/{tag}", headers=h, timeout=60)
+    if r.status_code == 404:
+        r = requests.post(f"https://api.github.com/repos/{repo}/releases", headers=h, timeout=60,
+                          json={"tag_name": tag, "name": tag, "body": "Clip pubblicate"})
+    r.raise_for_status()
+    up = requests.post(f"https://uploads.github.com/repos/{repo}/releases/{r.json()['id']}/assets",
+                       params={"name": nome}, data=open(percorso, "rb"), timeout=600,
+                       headers={**h, "Content-Type": "video/mp4"})
+    up.raise_for_status()
+    return up.json()["browser_download_url"]
+
+
+def canali_lingua(lingua, cfg):
+    """Buffer: id dei canali di quella lingua (config pubblica.canali). None = tutti (solo se la mappa e' vuota)."""
+    mappa = {k: v for k, v in (cfg.get("canali") or {}).items() if v}
+    if not mappa:
+        return None if lingua == "en" else []
+    return mappa.get(lingua, [])
+
+
+def ha_destinazione(lingua, cfg):
+    if cfg.get("servizio", "buffer") == "buffer":
+        return canali_lingua(lingua, cfg) != []
+    return bool((cfg.get("profili") or {}).get(lingua) or (lingua == "en" and os.environ.get("UPLOAD_POST_USER")))
+
+
+def testo_post(titolo, desc, tags, credito):
+    return f"{titolo}\n\n{desc}\n\n{tags}" + (f"\n\n{credito}" if credito else "")
+
+
+def pubblica_buffer(percorso, titolo, desc, tags, canale, lingua, cfg):
+    import buffer
+    url = url_pubblico(percorso, f"{dt.datetime.now():%Y%m%d%H%M%S}_{lingua}.mp4")
+    credito = canale if "\n" in canale or canale.startswith("🎥") else (f"Credit: {canale}" if canale else "")
+    esiti = buffer.pubblica(url, titolo, testo_post(titolo, desc, tags, credito),
+                            cfg.get("piattaforme", ["tiktok", "instagram", "youtube"]), canali_lingua(lingua, cfg))
+    falliti = [f"{e['servizio']}: {e['errore']}" for e in esiti if not e["ok"]]
+    if falliti and len(falliti) == len(esiti):
+        raise RuntimeError("Buffer: " + " | ".join(falliti))
+    return json.dumps(esiti)
+
+
+def pubblica(percorso, titolo, desc, tags, canale, lingua, cfg):
+    if cfg.get("servizio", "buffer") == "buffer":
+        return pubblica_buffer(percorso, titolo, desc, tags, canale, lingua, cfg)
+    return pubblica_uploadpost(percorso, titolo, desc, tags, canale, lingua, cfg)
+
+
+def pubblica_uploadpost(percorso, titolo, desc, tags, canale, lingua, cfg):
+    """Upload-Post: un profilo per lingua (config pubblica.profili), altrimenti UPLOAD_POST_USER."""
+    chiave = os.environ.get("UPLOAD_POST_API_KEY")
+    utente = (cfg.get("profili") or {}).get(lingua) or os.environ.get("UPLOAD_POST_USER")
+    if not (chiave and utente):
+        raise RuntimeError("mancano i secret UPLOAD_POST_API_KEY / UPLOAD_POST_USER")
+    dati = [("user", utente), ("title", f"{titolo} {tags}"[:100]),
+            ("description", testo_post(titolo, desc, tags, canale if canale.startswith("🎥") else (f"Credit: {canale}" if canale else "")))]
+    dati += [("platform[]", p) for p in cfg.get("piattaforme", ["tiktok", "instagram", "youtube"])]
+    with open(percorso, "rb") as f:
+        r = requests.post("https://api.upload-post.com/api/upload", headers={"Authorization": "Apikey " + chiave},
+                          data=dati, files={"video": f}, timeout=900)
+    if r.status_code >= 300:
+        raise RuntimeError(f"Upload-Post HTTP {r.status_code}: {r.text[:300]}")
+    return r.text
+
+
+def scarica_da_tg(token, file_id):
+    path = tg(token, "getFile", file_id=file_id)["file_path"]
+    dest = tempfile.mktemp(suffix=".mp4")
+    with requests.get(f"https://api.telegram.org/file/bot{token}/{path}", stream=True, timeout=300) as r:
+        r.raise_for_status()
+        with open(dest, "wb") as f:
+            for b in r.iter_content(1 << 20):
+                f.write(b)
+    return dest
+
+
+def segna(token, chat, msg_id, testo):
+    try:
+        tg(token, "editMessageReplyMarkup", chat_id=chat, message_id=msg_id,
+           reply_markup={"inline_keyboard": [[{"text": testo, "callback_data": "fatto"}]]})
+    except Exception as e:
+        print("   segna:", e)
+
+
+def visualizzazioni_yt(ids):
+    chiave = os.environ.get("YOUTUBE_API_KEY")
+    if not (chiave and ids):
+        return None
+    tot = 0
+    for i in range(0, len(ids), 50):
+        r = requests.get("https://www.googleapis.com/youtube/v3/videos", timeout=60,
+                         params={"part": "statistics", "id": ",".join(ids[i:i + 50]), "key": chiave}).json()
+        tot += sum(int(v["statistics"].get("viewCount", 0)) for v in r.get("items", []))
+    return tot
+
+
+def report(token, st, chat):
+    oggi = dt.date.today().isoformat()
+    log = st.get("log", [])
+    di_oggi = [x for x in log if x["data"].startswith(oggi)]
+    per_lingua = {}
+    for x in di_oggi:
+        per_lingua[x["lingua"]] = per_lingua.get(x["lingua"], 0) + (x["esito"] == "ok")
+    errori = sum(x["esito"] != "ok" for x in di_oggi)
+    per_formato = {}
+    for x in di_oggi:
+        if x["esito"] == "ok":
+            per_formato[x.get("formato") or "?"] = per_formato.get(x.get("formato") or "?", 0) + 1
+    yt_ids = [i for x in log for i in x.get("yt", [])]
+    viste = visualizzazioni_yt(yt_ids)
+    if viste is None and os.environ.get("BUFFER_API_KEY"):
+        import buffer
+        viste = buffer.visualizzazioni([i for x in log[-300:] for i in x.get("buffer", [])])
+    prossimi = sorted(st["programmati"], key=lambda p: p["quando"])[:5]
+    testo = [f"📊 REPORT {oggi}",
+             f"Pubblicati oggi: {sum(per_lingua.values())} " + " ".join(f"{k.upper()}:{v}" for k, v in per_lingua.items()),
+             "Per formato: " + (" ".join(f"{k}:{v}" for k, v in per_formato.items()) or "-"),
+             f"Errori oggi: {errori}", f"In programma: {len(st['programmati'])}",
+             f"Totale pubblicati: {sum(x['esito'] == 'ok' for x in log)}"]
+    if viste is not None:
+        testo.append(f"Visualizzazioni totali: {viste:,}".replace(",", "."))
+    if prossimi:
+        testo.append("Prossimi: " + ", ".join(f"{p['lingua'].upper()} {p['quando'][5:16]} UTC" for p in prossimi))
+    tg(token, "sendMessage", chat_id=chat, text="\n".join(testo))
+
+
+def testi_gruppo(g, lingua):
+    """(titolo, descrizione, hashtag, credito, lingua) dal file del gruppo: niente piu' parsing della didascalia."""
+    v = g["versioni"][lingua]
+    credito = g.get("crediti") or comune.attribuzione(g.get("fonte"))
+    return v["titolo"], v.get("descrizione", ""), " ".join(v.get("hashtags") or []), credito, lingua
+
+
+def programma_gruppo(token, st, g, cfg, avvisi):
+    """Mette in programma ogni lingua del gruppo che ha un canale; le altre le salta (e lo dice una volta)."""
+    occupati = {p["slot"] for p in st["programmati"]} | set(st.get("slot_usati", []))
+    righe = []
+    for lingua, v in g["versioni"].items():
+        if not v.get("file_id"):
+            continue
+        if not ha_destinazione(lingua, cfg):
+            avvisi.add(lingua)
+            continue
+        quando, slot = prossimo_slot(lingua, occupati, cfg)
+        occupati.add(slot)
+        st["programmati"].append({"gruppo": g["id"], "lingua": lingua, "file_id": v["file_id"], "msg": v.get("msg", ""),
+                                  "slot": slot, "quando": quando.astimezone(dt.timezone.utc).isoformat()})
+        righe.append(f"{lingua.upper()} {quando:%d/%m %H:%M}")
+    st.setdefault("gruppi_fatti", []).append(g["id"])
+    if g.get("msg_bottoni"):
+        c, m = g["msg_bottoni"].split(":")
+        segna(token, c, m, "🕒 " + (" · ".join(righe) or "nessun canale configurato"))
+
+
+def main():
+    token = os.environ["TELEGRAM_BOT_TOKEN"]
+    cfg = carica(CONFIG, {}).get("pubblica", {})
+    st = carica(STATO, {})
+    for k, v in {"ultimo_update": 0, "coda_link": [], "pubblicati": [], "programmati": [], "log": [],
+                 "gruppi_fatti": [], "in_attesa": []}.items():
+        st.setdefault(k, v)
+    chat = carica(os.path.join(RADICE, "archivio.json"), {}).get("chat_id")
+    tutti = comune.gruppi()
+    avvisi = set()
+    upd = requests.get(TG.format(t=token, m="getUpdates"),
+                       params={"offset": st["ultimo_update"] + 1, "timeout": 0}, timeout=60).json().get("result", [])
+    for u in upd:
+        st["ultimo_update"] = u["update_id"]
+        mittente = (u.get("message") or (u.get("callback_query") or {}).get("message") or {}).get("chat", {}).get("id")
+        if chat and mittente != chat:  # il bot obbedisce solo al proprietario
+            print("   ignorato update da chat", mittente)
+            continue
+        if u.get("message"):
+            nuovi = URL_RE.findall(u["message"].get("text") or "")
+            if nuovi:
+                st["coda_link"] = list(dict.fromkeys(st["coda_link"] + nuovi))[-50:]
+                tg(token, "sendMessage", chat_id=u["message"]["chat"]["id"],
+                   text=f"📥 {len(nuovi)} link in coda per il clipper (licenza verificata prima di clippare).")
+            continue
+        q = u.get("callback_query")
+        if not q:
+            continue
+        dato = q.get("data", "")
+        msg = q["message"]
+        if ":" in dato and dato.split(":")[0] in ("ok", "no"):  # gruppo: un ✅ per tutte le lingue
+            azione, gid = dato.split(":", 1)
+            tg(token, "answerCallbackQuery", callback_query_id=q["id"], text="Ricevuto")
+            if gid in st["gruppi_fatti"]:
+                continue
+            if azione == "no":
+                st["gruppi_fatti"].append(gid)
+                segna(token, msg["chat"]["id"], msg["message_id"], "❌ Scartata")
+            elif gid in tutti:
+                programma_gruppo(token, st, tutti[gid], cfg, avvisi)
+            else:  # il clipper non ha ancora salvato il gruppo: lo programmo al prossimo giro
+                st["in_attesa"] = list(dict.fromkeys(st["in_attesa"] + [gid]))
+                segna(token, msg["chat"]["id"], msg["message_id"], "⏳ Approvata, in coda")
+            continue
+        if dato not in ("ok", "no"):
+            continue
+        # vecchi messaggi (un bottone per video)
+        chiave = f"{msg['chat']['id']}:{msg['message_id']}"
+        tg(token, "answerCallbackQuery", callback_query_id=q["id"], text="Ricevuto")
+        if dato == "no":
+            segna(token, msg["chat"]["id"], msg["message_id"], "❌ Scartata")
+            continue
+        if chiave in st["pubblicati"] or any(p["msg"] == chiave for p in st["programmati"]):
+            continue
+        lingua = leggi_didascalia(msg.get("caption", ""))[4]
+        occupati = {p["slot"] for p in st["programmati"]} | set(st.get("slot_usati", []))
+        quando, slot = prossimo_slot(lingua, occupati, cfg)
+        st["programmati"].append({"msg": chiave, "file_id": msg["video"]["file_id"], "caption": msg.get("caption", ""),
+                                  "lingua": lingua, "slot": slot, "quando": quando.astimezone(dt.timezone.utc).isoformat()})
+        segna(token, msg["chat"]["id"], msg["message_id"], f"🕒 {lingua.upper()} {quando:%d/%m %H:%M} (ora locale)")
+
+    # gruppi approvati prima che il file arrivasse + gruppi auto-approvati dal punteggio
+    for gid in list(st["in_attesa"]):
+        if gid in tutti and gid not in st["gruppi_fatti"]:
+            programma_gruppo(token, st, tutti[gid], cfg, avvisi)
+        if gid in tutti or gid in st["gruppi_fatti"]:
+            st["in_attesa"].remove(gid)
+    for gid, g in tutti.items():
+        if g.get("auto") and gid not in st["gruppi_fatti"]:
+            programma_gruppo(token, st, g, cfg, avvisi)
+    if avvisi and chat:
+        tg(token, "sendMessage", chat_id=chat, text="ℹ️ Nessun canale per: " + ", ".join(sorted(avvisi)).upper()
+           + ". Aggiungi gli id in config.json → pubblica.canali (lista: workflow 'Buffer - diagnosi').")
+
+    adesso = dt.datetime.now(dt.timezone.utc)
+    for p in [p for p in st["programmati"] if dt.datetime.fromisoformat(p["quando"]) <= adesso]:
+        voce = {"data": adesso.isoformat(), "lingua": p["lingua"], "esito": "ok", "yt": [],
+                "gruppo": p.get("gruppo"), "formato": (tutti.get(p.get("gruppo")) or {}).get("formato")}
+        chat_id, msg_id = (p.get("msg") or ":").split(":")
+        try:
+            video = scarica_da_tg(token, p["file_id"])
+            if p.get("gruppo") in tutti:
+                testi = testi_gruppo(tutti[p["gruppo"]], p["lingua"])
+            else:
+                testi = leggi_didascalia(p["caption"])
+            risposta = pubblica(video, *testi, cfg)
+            voce["yt"] = list(dict.fromkeys(YT_RE.findall(risposta)))
+            try:
+                esiti = json.loads(risposta)
+                voce["buffer"] = [e["id"] for e in esiti if e.get("ok")]
+                ko = [e["servizio"] for e in esiti if not e.get("ok")]
+            except Exception:
+                esiti, ko = [], []
+            st["pubblicati"].append(p.get("msg") or f"{p.get('gruppo')}:{p['lingua']}")
+            if msg_id:
+                segna(token, chat_id, msg_id, "✅ Pubblicata" + (f" (⚠️ non su {', '.join(ko)})" if ko else ""))
+            if ko and chat:
+                tg(token, "sendMessage", chat_id=chat, text="⚠️ " + " | ".join(
+                    f"{e['servizio']}: {e.get('errore')}" for e in esiti if not e.get("ok"))[:1000])
+        except Exception as e:
+            voce["esito"] = str(e)[:200]
+            if msg_id:
+                segna(token, chat_id, msg_id, "⚠️ Errore: " + str(e)[:40])
+            if chat:
+                tg(token, "sendMessage", chat_id=chat, text=f"⚠️ Pubblicazione fallita ({p['lingua']}): {str(e)[:300]}")
+        st["programmati"].remove(p)
+        st.setdefault("slot_usati", []).append(p["slot"])
+        st["log"].append(voce)
+
+    if chat and adesso.hour >= 20 and st.get("ultimo_report") != adesso.date().isoformat():
+        report(token, st, chat)
+        st["ultimo_report"] = adesso.date().isoformat()
+    st["pubblicati"], st["log"] = st["pubblicati"][-1000:], st["log"][-2000:]
+    st["slot_usati"] = st.get("slot_usati", [])[-500:]
+    st["gruppi_fatti"] = st["gruppi_fatti"][-1000:]
+    salva(STATO, st)
+
+
+if __name__ == "__main__":
+    main()
