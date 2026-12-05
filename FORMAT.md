@@ -83,5 +83,11 @@ Camera sub-pixel e fotogrammi disegnati a 2160x3840 poi ridotti a 1080x1920 (crf
 Musiche nuove in `musica.py`: `deriva` (organo e piano lenti) e `nebbia` (pad e campanelle), originali, -16 LUFS.
 Testo (scelto da Fra il 05/12: `poco`): `poco` = nome piccolo di ogni inquadratura tradotto per lingua; `zero` = nessuna scritta (stesso file per tutte le lingue).
 Le inquadrature generate sono animazioni artistiche: la descrizione del post lo dice sempre.
+Marchio e CTA (Fra, 05/12): logo in alto a sinistra e negli ultimi 3,5 s la stessa schermata finale di Facts
+(`chiusura.py`: logo, invito a like e follow, icone dei canali con l'handle della lingua).
+Per chi segue #space #nasa #stars #universe: si parte subito sull'immagine (niente nero), una riga di gancio nei primi
+2,5 s ("Alza il volume", "40 secondi di puro universo"...), titolo col nome del pianeta o della foto ("Alla deriva
+verso Saturno 🌌 | spazio rilassante"), domanda per i commenti, hashtag #space #universe #stars #galaxy #cosmos
+(+ #nasa solo se ci sono foto NASA). `ambient.gancio` / `ambient.chiusura` false li spengono.
 I viaggi stanno in `config.json -> ambient.viaggi`; prova locale `python src/ambient.py prova 1`; su Actions:
 workflow "Off Scale Facts" con `formato` = `ambient` (e `numero` = viaggio).

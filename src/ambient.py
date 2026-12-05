@@ -19,6 +19,17 @@ TESTI = {  # titolo e descrizione del post (il video non ha voce: cambia solo la
     "it": ("Alla deriva nel cosmo 🌌", "Rilassati e lasciati trasportare nello spazio. Niente parole, solo l'universo."),
     "es": ("A la deriva por el cosmos 🌌", "Relájate y déjate llevar por el espacio. Sin palabras, solo el universo."),
 }
+# chi segue #space #nasa #stars #universe: parole chiave nel titolo, prima scena forte, domanda che fa commentare
+TITOLO_CON = {"en": "Drifting past {} 🌌 | relaxing space", "it": "Alla deriva verso {} 🌌 | spazio rilassante",
+              "es": "A la deriva hacia {} 🌌 | espacio relajante"}
+DOMANDA = {"en": "Which one would you visit first? 🪐", "it": "Quale visiteresti per primo? 🪐",
+           "es": "¿Cuál visitarías primero? 🪐"}
+GANCI = {  # una riga sola nei primi 2,5 s: invito a restare, niente parole dopo
+    "en": ("Turn the sound on", "40 seconds of pure universe", "Breathe. You're in space now"),
+    "it": ("Alza il volume", "40 secondi di puro universo", "Respira. Ora sei nello spazio"),
+    "es": ("Sube el volumen", "40 segundos de puro universo", "Respira. Ahora estás en el espacio"),
+}
+HASHTAG = ["space", "universe", "stars", "galaxy", "cosmos"]  # + #nasa solo con foto NASA
 NEBULOSA = {"en": "Nebula", "it": "Nebulosa", "es": "Nebulosa"}  # scritta quando la foto vera manca
 ARTISTICA = {"en": "Includes original artistic animations (not real photos).",
              "it": "Contiene animazioni artistiche originali (non foto reali).",
@@ -211,7 +222,7 @@ def foto_nasa(query, cartella, usati):
     return None, None
 
 
-def scritte_ass(path, etichette, font):
+def scritte_ass(path, etichette, font, gancio=""):
     """Una scritta piccola per inquadratura, in basso al centro, che compare e svanisce piano. etichette: [(da, a, testo)]."""
     righe = ["[Script Info]", "ScriptType: v4.00+", f"PlayResX: {W}", f"PlayResY: {H}", "",
              "[V4+ Styles]",
@@ -219,8 +230,11 @@ def scritte_ass(path, etichette, font):
              "Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, "
              "MarginR, MarginV, Encoding",
              f"Style: Nome,{font},44,&H00FFFFFF,&H00FFFFFF,&H64000000,&H00000000,0,0,0,0,100,100,6,0,1,0,2,2,80,80,470,1",
+             f"Style: Gancio,{font},62,&H00FFFFFF,&H00FFFFFF,&H50000000,&H00000000,0,0,0,0,100,100,2,0,1,0,3,8,80,80,330,1",
              "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"]
     import editor
+    if gancio:
+        righe.append(f"Dialogue: 1,{editor.t_ass(0.2)},{editor.t_ass(2.8)},Gancio,,0,0,0,,{{\\fad(250,500)}}{gancio}")
     for da, a, testo in etichette:
         if testo:
             righe.append(f"Dialogue: 0,{editor.t_ass(da)},{editor.t_ass(a)},Nome,,0,0,0,,{{\\fad(1200,1200)}}{testo.upper()}")
@@ -239,24 +253,48 @@ def unisci(clip, secondi, out):
         fc.append(f"{prec}[{k}:v]xfade=transition=fade:duration={DISSOLVENZA}:offset={t:.2f}[x{k}]")
         prec, t = f"[x{k}]", t + secondi - DISSOLVENZA
     dur = t + DISSOLVENZA
-    fc.append(f"{prec}fade=t=in:d=1.2,fade=t=out:st={dur - 2:.2f}:d=2,format=yuv420p[v]")
+    fc.append(f"{prec}fade=t=in:d=0.3,format=yuv420p[v]")  # si parte subito sull'immagine: niente nero che fa scorrere via
     editor.run(["ffmpeg", "-v", "error", "-y", *ingressi, "-filter_complex", ";".join(fc), "-map", "[v]",
                 "-c:v", "libx264", "-preset", "medium", "-crf", "16", out])
     return dur
 
 
-def finisci(base, dur, musica_wav, ass, out):
-    """Logo piccolo e discreto in alto a sinistra, scritte (se ci sono), musica a -16 LUFS."""
+CHIUSURA = 3.5  # secondi della schermata finale (logo, invito a like e follow, canali)
+
+
+def finisci(base, dur, musica_wav, ass, out, fine=None):
+    """Logo del canale in alto a sinistra, scritte (se ci sono), schermata finale col marchio e la call to action
+    negli ultimi secondi, musica a -16 LUFS."""
     import editor
+    ingressi = ["-loop", "1", "-i", fine] if fine else []
     filtro = f"[0:v]{editor.ass_filtro(ass) + ',' if ass else ''}null[b];" \
-             f"[2:v]scale={editor.LOGO_LATO - 30}:-1,format=rgba,colorchannelmixer=aa=0.55[l];" \
-             f"[b][l]overlay=x={editor.LOGO_X}:y={editor.LOGO_Y}:shortest=1,format=yuv420p[v];" \
-             f"[1:a]loudnorm=I=-16:TP=-1.5:LRA=11,afade=t=in:d=1.5,afade=t=out:st={dur - 2.5:.2f}:d=2.5[a]"
+             f"[2:v]scale={editor.LOGO_LATO}:-1,format=rgba,colorchannelmixer=aa=0.85[l];" \
+             f"[b][l]overlay=x={editor.LOGO_X}:y={editor.LOGO_Y}:shortest=1[m];"
+    if fine:
+        filtro += f"[3:v]format=rgba,fade=t=in:st={dur - CHIUSURA:.2f}:d=0.6:alpha=1[f];" \
+                  f"[m][f]overlay=0:0:shortest=1,format=yuv420p[v];"
+    else:
+        filtro += "[m]format=yuv420p[v];"
+    filtro += f"[1:a]loudnorm=I=-16:TP=-1.5:LRA=11,afade=t=in:d=0.5,afade=t=out:st={dur - 2.5:.2f}:d=2.5[a]"
     editor.run(["ffmpeg", "-v", "error", "-y", "-i", base, "-i", musica_wav, "-loop", "1", "-i", editor.logo_path(),
-                "-filter_complex", filtro, "-map", "[v]", "-map", "[a]", "-t", f"{dur:.2f}",
+                *ingressi, "-filter_complex", filtro, "-map", "[v]", "-map", "[a]", "-t", f"{dur:.2f}",
                 "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-maxrate", "12M", "-bufsize", "24M",
                 "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out])
     return out
+
+
+def schermata_finale(cartella, cod, cfg):
+    """La stessa chiusura di Off Scale Facts: logo, invito a like e follow, icone dei canali con l'handle."""
+    import chiusura, editor
+    b = comune.brand(cfg)
+    editor.LINGUA = cod
+    handle = (comune.lingue(cfg).get(cod) or {}).get("handle") or b.get("handle", "")
+    try:
+        return chiusura.crea(os.path.join(cartella, f"chiusura_{cod}.png"), editor.logo_copertina(),
+                             editor.colori()[0], cod, handle, b.get("chiusura"))
+    except Exception as e:
+        print("   chiusura non riuscita:", str(e)[:200])
+        return None
 
 
 def prossimo_viaggio(acfg, k):
@@ -303,31 +341,43 @@ def produci(viaggio, acfg, cfg, cartella, nome, seme, usati=None):
     out = {}
     for cod, lg in comune.lingue(cfg).items():
         ass = None
-        if con_testo:
-            et = [(i * (secondi - DISSOLVENZA) + 1.8, (i + 1) * (secondi - DISSOLVENZA) - 0.6, (nm.get(cod) or nm.get("en", "")))
+        gancio = GANCI.get(cod, GANCI["en"])[seme % 3] if acfg.get("gancio", True) else ""
+        if con_testo or gancio:
+            et = [(max(i * (secondi - DISSOLVENZA) + 1.8, 3.0), (i + 1) * (secondi - DISSOLVENZA) - 0.6, (nm.get(cod) or nm.get("en", "")))
                   for i, nm in enumerate(nomi)]
-            ass = scritte_ass(os.path.join(cartella, f"scritte_{cod}.ass"), et, lg.get("font") or editor.FONT)
+            ass = scritte_ass(os.path.join(cartella, f"scritte_{cod}.ass"), et if con_testo else [],
+                              lg.get("font") or editor.FONT, gancio)
         video = os.path.join(RADICE, "output", nome.replace(".mp4", f"_{cod}.mp4"))
         os.makedirs(os.path.dirname(video), exist_ok=True)
-        if not con_testo and out:  # senza scritte il video e' lo stesso per tutte le lingue
-            shutil.copy(next(iter(out.values())), video)
-        else:
-            finisci(base, dur, wav, ass, video)
+        fine = schermata_finale(cartella, cod, cfg) if acfg.get("chiusura", True) else None
+        finisci(base, dur, wav, ass, video, fine)
         out[cod] = video
     return out, crediti, artistica
 
 
+def protagonista(viaggio, cod):
+    """Il nome piu' cercato del viaggio (pianeta prima, poi foto vera) per il titolo; None se non c'e'."""
+    for tipo in ("pianeta", "foto"):
+        for sc in viaggio.get("scene") or []:
+            if sc.get("tipo") == tipo and (sc.get("nome") or {}).get(cod):
+                return sc["nome"][cod]
+    return None
+
+
 def testi_post(cod, viaggio, crediti, artistica):
     titolo, desc = TESTI.get(cod, TESTI["en"])
+    nome = protagonista(viaggio, cod)
+    if nome:
+        titolo = TITOLO_CON.get(cod, TITOLO_CON["en"]).format(nome)
     titolo = (viaggio.get("titolo") or {}).get(cod) or titolo
-    righe = [desc]
+    righe = [desc, DOMANDA.get(cod, DOMANDA["en"])]
     if artistica:
         righe.append(ARTISTICA.get(cod, ARTISTICA["en"]))
     if crediti:
         righe.append("🎥 " + " · ".join(crediti) + "\nNASA images are public domain. NASA does not endorse this channel.")
     righe.append("🎵 Original music.")
     return {"titolo": titolo, "descrizione": "\n\n".join(righe),
-            "hashtags": ["space", "relax", "ambient", "universe", "chill"]}
+            "hashtags": (["space", "nasa"] if crediti else ["space"]) + HASHTAG[1:]}
 
 
 def main():

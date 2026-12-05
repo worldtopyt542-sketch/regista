@@ -27,15 +27,22 @@ class Ambient(unittest.TestCase):
     def test_post_dice_che_e_animazione(self):
         t = ambient.testi_post("it", {}, [], True)
         self.assertIn("animazioni artistiche", t["descrizione"])
-        t = ambient.testi_post("en", {}, ["NASA, Carina"], False)
+        v = {"scene": [{"tipo": "galassia"}, {"tipo": "pianeta", "nome": {"en": "Saturn"}}]}
+        t = ambient.testi_post("en", v, ["NASA, Carina"], False)
         self.assertIn("public domain", t["descrizione"])
+        self.assertIn("Saturn", t["titolo"])
+        tags = ambient.comune.hashtag(t)
+        for h in ("#space", "#nasa", "#stars", "#universe", "#planetoffscale"):
+            self.assertIn(h, tags)
+        self.assertNotIn("nasa", ambient.testi_post("en", v, [], True)["hashtags"])
 
     def test_scritte(self):
         with tempfile.TemporaryDirectory() as d:
-            p = ambient.scritte_ass(os.path.join(d, "s.ass"), [(1, 5, "Saturno"), (6, 9, "")], "DejaVu Sans")
+            p = ambient.scritte_ass(os.path.join(d, "s.ass"), [(1, 5, "Saturno"), (6, 9, "")], "DejaVu Sans", "Alza il volume")
             testo = open(p, encoding="utf-8").read()
             self.assertIn("SATURNO", testo)
-            self.assertEqual(testo.count("Dialogue:"), 1)
+            self.assertIn("Alza il volume", testo)
+            self.assertEqual(testo.count("Dialogue:"), 2)
 
 
 if __name__ == "__main__":
