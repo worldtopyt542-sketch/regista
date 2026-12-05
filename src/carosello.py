@@ -11,7 +11,10 @@ BANDIERE = {"en": "🇬🇧", "it": "🇮🇹", "es": "🇪🇸", "hi": "🇮�
 
 
 def _tg(token, metodo, **dati):
-    j = requests.post(TG.format(t=token, m=metodo), json=dati, timeout=60).json()
+    from telegram import rete
+    j = rete(lambda: requests.post(TG.format(t=token, m=metodo), json=dati, timeout=60)).json()
+    if not j.get("ok") and "message is not modified" in str(j.get("description")):
+        return {}  # niente da cambiare: non e' un errore
     if not j.get("ok"):
         raise RuntimeError(f"Telegram {metodo}: {j.get('description')}")
     return j["result"]
@@ -219,6 +222,6 @@ def aggiorna_pronte():
     if os.environ.get("GITHUB_ACTIONS") != "true":
         return
     r = subprocess.run("git fetch -q --depth=1 origin stato && git checkout FETCH_HEAD -- pronte && git reset -q",
-                       shell=True, capture_output=True, text=True)
+                       shell=True, capture_output=True, text=True, errors="replace")
     if r.returncode:
         print("   carosello: pronte/ non aggiornata", r.stderr[-200:])

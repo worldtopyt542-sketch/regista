@@ -78,6 +78,7 @@ Aggiornato: 4 dicembre 2026
 | 5 video di prova alle 06:00 con 👍/👎 e vocali di feedback | ⬜ | fatti.ora_invio |
 | Rimandare a tutti i video pronti e mai pubblicati (/rimanda) | ⬜ | pubblica.py |
 | Avvisi su Telegram prima che scada una chiave (config scadenze) | ⬜ | pubblica.py |
+| Bot e fonti robusti: riprova su 'connection reset', salta i siti giu', URL strani | ✅ | test |
 | Voto a carosello: un video alla volta in un solo messaggio, 👍/👎 obbligatorio per passare al prossimo (/vota) | ⬜ | src/carosello.py |
 | Invio su Telegram che aspetta e riprova se Telegram dice "troppe richieste" (429) | ✅ | src/telegram.py |
 | I migliori per voti proposti su Telegram (/proponi) + analisi subito (workflow) | ⬜ | feedback.yml |

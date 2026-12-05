@@ -7,7 +7,7 @@ SKIP_WORDS = ("©", "copyright", "courtesy of", "used with permission", "all rig
 
 
 def run(cmd):
-    r = subprocess.run(cmd, capture_output=True, text=True)
+    r = subprocess.run(cmd, capture_output=True, text=True, errors="replace")
     if r.returncode != 0:
         raise RuntimeError("Errore ffmpeg:\n" + r.stderr[-1500:])
     return r.stdout
@@ -426,7 +426,7 @@ def unisci(segmenti, out, musica=False):
 
 def lufs(video):
     r = subprocess.run(["ffmpeg", "-i", video, "-af", "loudnorm=I=-14:print_format=json",
-                        "-f", "null", "-"], capture_output=True, text=True)
+                        "-f", "null", "-"], capture_output=True, text=True, errors="replace")
     m = re.search(r'"input_i"\s*:\s*"(-?[\d.]+)"', r.stderr)
     return float(m.group(1)) if m else None
 
