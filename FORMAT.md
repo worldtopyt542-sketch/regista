@@ -20,6 +20,7 @@ template grafico. Per un canale nuovo si cambiano solo brand, ricerche, temi e `
 |---|---|---|---|---|
 | **Clip** | video YouTube CC BY ≥ 1M views | 12-35 s del momento migliore, scelto da Gemini guardando audio **e fotogrammi** | 8/giorno × lingue | `src/clipper.py` |
 | **Top 5** | stesso video CC BY | countdown di 5 momenti con voce narrante | 2/giorno (EN) | `src/top5.py` |
+| **Cosmic Drift** (prova) | galassie e nebulose generate da noi, pianeti 3D, foto NASA grandi | ~40 s di viaggio lento e contemplativo: 4 inquadrature in dissolvenza, musica chill originale, zero testo o un nome piccolo per inquadratura | da decidere | `src/ambient.py` |
 | **Off Scale Facts** | NASA (pubblico dominio) + ESA/Hubble, ESA/Webb, ESO (CC BY 4.0) + Pixabay/Pexels | 5 fatti veri "fuori scala" con voce narrante e fonti da controllare | 1/giorno × lingue | `src/fatti.py` |
 
 Un ✅ su Telegram approva **tutte le lingue** del video. Con `pubblica.auto_pubblica_sopra` (es. 75) le clip con
@@ -69,3 +70,18 @@ Foto NASA: quando i video NASA non bastano o sono sporchi, si usano le foto ad a
 - **Avatar parlante** (`src/robot.py`): robottino a blocchi disegnato da noi, bocca a tempo con la voce, in basso a destra; uno ogni `fatti.avatar_ogni` video.
 - **Voci** (`fatti.voci_prova`) e **musiche** (`src/musica.py`, `fatti.musiche`) ruotano. Le musiche sono sintetizzate da noi e si ispirano solo a composizioni in pubblico dominio (Strauss, Holst, Satie, "Twinkle Twinkle"); mai brani protetti.
 - Su Telegram ogni video riporta la "Variante di prova" (palette, musica, voci, avatar), cosi' chi approva sceglie le combinazioni migliori.
+
+## Cosmic Drift (ambient, dicembre 2026)
+
+Video "da guardare e basta": niente voce, niente karaoke, niente cornice. `src/ambient.py` monta 4 inquadrature
+lente (~11 s) in dissolvenza incrociata, con dissolvenza dal nero e al nero (si guarda in loop):
+- **galassia**: spirale generata (bracci logaritmici, polveri, regioni rosa), inclinata, che ruota piano mentre la camera si avvicina;
+- **nebulosa**: la nebulosa 4K di `animazione.py` con volo in avanti e stelle davanti piu' veloci (parallasse);
+- **pianeta**: il pianeta 3D di `pianeti.py`;
+- **foto**: foto NASA grande (Webb/Hubble, pubblico dominio) attraversata con una panoramica lenta; se manca, nebulosa.
+Camera sub-pixel e fotogrammi disegnati a 2160x3840 poi ridotti a 1080x1920 (crf 16): nitido, niente sfarfallio.
+Musiche nuove in `musica.py`: `deriva` (organo e piano lenti) e `nebbia` (pad e campanelle), originali, -16 LUFS.
+Testo: `poco` = nome piccolo di ogni inquadratura tradotto per lingua; `zero` = nessuna scritta (stesso file per tutte le lingue).
+Le inquadrature generate sono animazioni artistiche: la descrizione del post lo dice sempre.
+I viaggi stanno in `config.json -> ambient.viaggi`; prova locale `python src/ambient.py prova 1`; su Actions:
+workflow "Off Scale Facts" con `formato` = `ambient` (e `numero` = viaggio).

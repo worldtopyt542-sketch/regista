@@ -151,6 +151,137 @@
   },
   "avatar_ogni": 1
  },
+ "ambient": {
+  "_come": "Format Cosmic Drift (src/ambient.py): 4 inquadrature lente in dissolvenza, musica chill originale, testo 'poco' (nome piccolo per inquadratura) o 'zero'. tipo: galassia | nebulosa (generate) | pianeta (3D generato) | foto (foto NASA grande, pubblico dominio; se manca -> nebulosa). Workflow 'Off Scale Facts' con formato=ambient.",
+  "al_giorno": 1,
+  "secondi_scena": 11,
+  "musica": "deriva",
+  "testo": "poco",
+  "viaggi": [
+   {
+    "musica": "deriva",
+    "testo": "poco",
+    "scene": [
+     {
+      "tipo": "galassia",
+      "nome": {
+       "en": "Spiral galaxy",
+       "it": "Galassia a spirale",
+       "es": "Galaxia espiral"
+      }
+     },
+     {
+      "tipo": "foto",
+      "query": "Webb Carina Nebula",
+      "nome": {
+       "en": "Carina Nebula",
+       "it": "Nebulosa della Carena",
+       "es": "Nebulosa de Carina"
+      }
+     },
+     {
+      "tipo": "pianeta",
+      "pianeta": "saturn",
+      "nome": {
+       "en": "Saturn",
+       "it": "Saturno",
+       "es": "Saturno"
+      }
+     },
+     {
+      "tipo": "nebulosa",
+      "nome": {
+       "en": "Deep space",
+       "it": "Spazio profondo",
+       "es": "Espacio profundo"
+      }
+     }
+    ]
+   },
+   {
+    "musica": "nebbia",
+    "testo": "zero",
+    "scene": [
+     {
+      "tipo": "nebulosa"
+     },
+     {
+      "tipo": "pianeta",
+      "pianeta": "jupiter"
+     },
+     {
+      "tipo": "foto",
+      "query": "Webb Pillars of Creation"
+     },
+     {
+      "tipo": "galassia"
+     }
+    ]
+   },
+   {
+    "musica": "deriva",
+    "testo": "poco",
+    "scene": [
+     {
+      "tipo": "foto",
+      "query": "Webb Southern Ring Nebula",
+      "nome": {
+       "en": "Southern Ring Nebula",
+       "it": "Nebulosa Anello del Sud",
+       "es": "Nebulosa del Anillo Sur"
+      }
+     },
+     {
+      "tipo": "pianeta",
+      "pianeta": "neptune",
+      "nome": {
+       "en": "Neptune",
+       "it": "Nettuno",
+       "es": "Neptuno"
+      }
+     },
+     {
+      "tipo": "galassia",
+      "nome": {
+       "en": "Spiral galaxy",
+       "it": "Galassia a spirale",
+       "es": "Galaxia espiral"
+      }
+     },
+     {
+      "tipo": "foto",
+      "query": "Hubble Ultra Deep Field",
+      "nome": {
+       "en": "Thousands of galaxies",
+       "it": "Migliaia di galassie",
+       "es": "Miles de galaxias"
+      }
+     }
+    ]
+   },
+   {
+    "musica": "nebbia",
+    "testo": "zero",
+    "scene": [
+     {
+      "tipo": "foto",
+      "query": "Earth from space night city lights"
+     },
+     {
+      "tipo": "pianeta",
+      "pianeta": "moon"
+     },
+     {
+      "tipo": "nebulosa"
+     },
+     {
+      "tipo": "pianeta",
+      "pianeta": "uranus"
+     }
+    ]
+   }
+  ]
+ },
  "scadenze": {
   "_come": "Chiavi e account che scadono: il bot avvisa tutti su Telegram 7 giorni prima, il giorno prima, il giorno stesso e poi ogni giorno finche' non e' rinnovata. Aggiungere una riga per ogni chiave nuova (data AAAA-MM-GG).",
   "lista": [
