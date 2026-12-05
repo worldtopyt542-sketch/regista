@@ -104,6 +104,7 @@ def nasa(query, usati):
 ARCHIVI_ESA = (("ESA/Hubble", "https://esahubble.org"), ("ESA/Webb", "https://esawebb.org"),
                ("ESO", "https://www.eso.org/public"))
 MP4_PREFERITI = ("hd_1080p25_screen", "hd_and_apple", "large_qt", "medium_podcast", "medium_flash")
+NAV_ESA = {"search", "feed", "viewall", "archive", "page", "list", "category", "rss"}  # link di menu, non video
 EPISODI = ("hubblecast", "webbcast", "esocast", "cs0", "chilecast")  # puntate con presentatori e titoli
 MP4_ESCLUSI = ("dome", "4k", "ultra_hd", "8k", "uhd")
 
@@ -117,7 +118,8 @@ def _testo(url):
 def esa_video_ids(html):
     """Id dei video in una pagina di ricerca degli archivi ESA/ESO (in ordine, senza doppioni)."""
     import re
-    return list(dict.fromkeys(re.findall(r'href="(?:[^"]*?)/videos/([a-z0-9-]+)/"', html)))
+    ids = re.findall(r'href="(?:[^"]*?)/videos/([a-z0-9-]+)/"', html)
+    return list(dict.fromkeys(i for i in ids if i not in NAV_ESA and not i.isdigit()))
 
 
 def esa_mp4(html):
@@ -134,7 +136,7 @@ def esa(query, usati):
     """Video ESA/Hubble, ESA/Webb ed ESO (CC BY 4.0): nebulose, galassie, buchi neri, animazioni."""
     for nome, base in ARCHIVI_ESA:
         try:
-            ids = esa_video_ids(_testo(f"{base}/videos/search/?" + urllib.parse.urlencode({"search": query})))
+            ids = esa_video_ids(_testo(f"{base}/videos/?" + urllib.parse.urlencode({"search": query})))
         except Exception as e:
             print(f"   {nome}: ricerca non riuscita ({e})")
             continue
