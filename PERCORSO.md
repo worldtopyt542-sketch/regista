@@ -37,6 +37,7 @@ Aggiornato: 4 dicembre 2026
 | Formato Storia (un soggetto in 5 battute) | ✅ | scaletta: formato storia |
 | Space Sounds (sonificazioni NASA come payoff) | ⬜ | dai riferimenti |
 | Scale Check (confronti di grandezza) | ⬜ | FORMAT.md |
+| Facts piu' corti: 70-85 parole, video 30-40 s | ⬜ | scrittore.PAROLE, da verificare su Actions |
 | Long cut 60-90 s | ⬜ | per i programmi che pagano solo > 1 min |
 
 ## Target 3 — Senza rischi · **88%**

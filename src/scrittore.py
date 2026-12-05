@@ -17,16 +17,17 @@ Rules:
   Prefer facts with a striking NUMBER or COMPARISON of scale ("big enough to fit 1,300 Earths").
 - Tone: awe and wonder, energetic and fun, NOT dark or scary. Every fact must feel unbelievable
   ("bigger than...", "faster than...", "nobody expected..."), but stay TRUE.
-- Total spoken text 90-110 words, NEVER more than 120 (35-45 seconds: translations get longer). Short, punchy sentences.
-- Hook: max 18 words and it must say right away WHAT the video is about. In a countdown it must say it is a top 5
+- Total spoken text 70-85 words, NEVER more than 92 (30-35 seconds: translations get longer, the video must end
+  under 40 s). Short, punchy sentences, no filler words.
+- Hook: max 12 words and it must say right away WHAT the video is about. In a countdown it must say it is a top 5
   ("Top 5 ... in the universe!" or "These are the 5 ..."), plus a dare ("Wait for number one.").
   In a story it names the subject and the promise ("This is the craziest thing about Venus.").
 - Each item: "nome" = its on-screen title, 1-3 words, max 16 characters (e.g. "BOOTES VOID", "TON 618"), and "testo"
-  of 14-20 words that names it, gives ONE striking REAL number or scale comparison, and ends on a surprising detail.
+  of 10-14 words that names it, gives ONE striking REAL number or scale comparison, and ends on a surprising detail.
 - Every item must show something DIFFERENT on screen: never two items about the same object or picture, and
   five different footage queries.
-- Finale: max 18 words: one last wow line, then the classic call to action of viral Shorts, e.g. "If you like
-  this kind of content, leave a like and follow for more!" (vary it a little).
+- Finale: max 12 words: one short wow line, then a short call to action, e.g. "Like and follow for more!"
+  (vary it a little).
 - For each item one footage search query (2-4 plain English words) that a stock/NASA library can match,
   e.g. "solar flare", "humpback whale", "rocket launch night". No brand names.
 - "fonte": "nasa" for space/Earth-from-orbit footage, "stock" for animals, nature, weather, oceans.
@@ -89,6 +90,9 @@ def estrai_json(testo):
     return json.JSONDecoder().raw_decode(testo[i:])[0]  # ignora testo extra dopo il JSON
 
 
+PAROLE = (60, 95)  # testo parlato: 70-85 parole = video da 30-40 s anche in IT/ES
+
+
 def valida(s):
     errori = []
     for k in ("titolo", "hook", "hook_query", "items", "finale"):
@@ -102,8 +106,8 @@ def valida(s):
             errori.append("voce senza testo o query")
     parole = len(s.get("hook", "").split()) + len(s.get("finale", "").split()) + \
         sum(len(it.get("testo", "").split()) for it in items)
-    if not 90 <= parole <= 135:
-        errori.append(f"{parole} parole (obiettivo 100-120)")
+    if not PAROLE[0] <= parole <= PAROLE[1]:
+        errori.append(f"{parole} parole (obiettivo 70-85)")
     return errori
 
 

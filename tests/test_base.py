@@ -539,5 +539,20 @@ class YoutubeDiretto(unittest.TestCase):
         self.assertEqual(bf.call_args[0][3], ["tiktok", "youtube"])
 
 
+class VideoCorti(unittest.TestCase):
+    def _script(self, n):
+        it = [{"label": f"#{5 - i}", "nome": "X", "testo": " ".join(["w"] * n), "query": "q"} for i in range(5)]
+        return {"titolo": "t", "descrizione": "d", "hook": "a b c d e f g h", "finale": "like and follow for more",
+                "items": it, "hashtags": ["#a"]}
+
+    def test_testo_da_30_40_secondi_accettato(self):
+        import scrittore
+        self.assertFalse([e for e in scrittore.valida(self._script(12)) if "parole" in e])  # 73 parole
+
+    def test_testo_lungo_rifiutato(self):
+        import scrittore
+        self.assertTrue([e for e in scrittore.valida(self._script(20)) if "parole" in e])  # 113 parole
+
+
 if __name__ == "__main__":
     unittest.main()
