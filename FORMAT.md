@@ -59,6 +59,10 @@ centro. Ogni voce parte dall'oggetto precedente e la telecamera si allontana fin
 arriva come un muro); il finale va dal primo a tutti insieme. Sotto ogni oggetto la misura, il nome lo mette il
 montaggio nella lingua del video. Prova: `python src/scala.py earth jupiter sun betelgeuse` (PNG in anteprima/) o
 workflow "Off Scale Facts" con `formato` = `scala`. Nuovi confronti: aggiungere oggetti a `scala.json` e voci in scaletta.
+Immagini (Fra, 05/12: "piu' definite, prendi immagini vere"): per ogni oggetto con `foto` in `scala.json` si cerca la foto
+NASA (pubblico dominio: SDO per il Sole, Blue Marble, Voyager, New Horizons...) e se c'e' un disco intero, rotondo e
+grande lo si ritaglia e lo si usa (credito NASA nel post); altrimenti sfera 3D con la texture dei pianeti di `pianeti.py`
+(crateri, fasce, nuvole) e luce da sinistra; le stelle hanno granulazione e bordo piu' scuro. Sprite a 1400 px.
 
 ## Space Sounds (formato `suoni`)
 
