@@ -18,6 +18,7 @@ on:
 permissions:
   contents: write
   issues: write
+  actions: write  # per rilanciarsi da solo a fine giro
 
 concurrency:
   group: pubblica
@@ -58,3 +59,15 @@ jobs:
         run: python src/pubblica.py
       - if: always()
         run: .github/salva-stato.sh "Stato pubblicazioni" pubblica.json
+      - name: Rilancia subito il prossimo giro (il bot non resta mai spento tra un giro e l'altro)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # GitHub fa partire i cron "ogni 15 min" anche con 10-20 minuti di ritardo: in quei buchi nessuno ascolta
+          # Telegram e il carosello sembra bloccato. Se non c'e' gia' un giro in coda, ne lancia uno adesso.
+          in_coda=$(gh api "repos/${{ github.repository }}/actions/workflows/pubblica.yml/runs?status=queued" --jq '.total_count')
+          attesa=$(gh api "repos/${{ github.repository }}/actions/workflows/pubblica.yml/runs?status=pending" --jq '.total_count')
+          if [ "$((in_coda + attesa))" = "0" ]; then
+            gh api -X POST "repos/${{ github.repository }}/actions/workflows/pubblica.yml/dispatches" -f ref=main || true
+          fi

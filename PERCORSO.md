@@ -83,6 +83,7 @@ Aggiornato: 4 dicembre 2026
 | Voto a carosello: un video alla volta in un solo messaggio, 👍/👎 obbligatorio per passare al prossimo (/vota) | ⬜ | src/carosello.py |
 | Carosello: ogni video si vota una volta sola; dei video rifatti si propone solo la versione nuova | ✅ | src/carosello.py |
 | Video con 👍 + commento rifatti come "Modifica 1, 2, 3..." con tutte le correzioni (max 3 per giro) | ✅ | src/fatti.py rifiniture |
+| Pubblicatore che si rilancia da solo a fine giro: il carosello non resta mai senza risposta | ✅ | pubblica.yml |
 | Classifica laterale: solo il numero finché non si svela (niente "???"); via i fotogrammi neri dalle clip | ✅ | src/editor.py, src/fonti.py |
 | Invio su Telegram che aspetta e riprova se Telegram dice "troppe richieste" (429) | ✅ | src/telegram.py |
 | I migliori per voti proposti su Telegram (/proponi) + analisi subito (workflow) | ⬜ | feedback.yml |
