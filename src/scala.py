@@ -135,9 +135,11 @@ def facile(t):
     return t * t * (3 - 2 * t)
 
 
-def clip_confronto(dest, chiavi, i, secondi=8, seme=3, da_i=None):
+def clip_confronto(dest, chiavi, i, secondi=16, seme=3, da_i=None, zoom=4.5):
     """Clip 9:16: parte dall'oggetto i-1 e si allontana finche' l'oggetto i (piu' grande) entra tutto.
-    i = 0: solo il primo oggetto che si avvicina piano. Ritorna info come le altre fonti."""
+    i = 0: solo il primo oggetto che si avvicina piano. Ritorna info come le altre fonti.
+    zoom: secondi del movimento, poi l'immagine resta ferma. La clip e' lunga (16 s) cosi' anche la versione lunga
+    per TikTok (~12 s per voce) non la fa ripartire da capo, e lo zoom si vede intero anche nella corta (~5 s)."""
     cat = catalogo()
     oggetti = [cat[k] for k in chiavi]
     xs = posizioni(oggetti)
@@ -154,7 +156,7 @@ def clip_confronto(dest, chiavi, i, secondi=8, seme=3, da_i=None):
                           "-pix_fmt", "yuv420p", dest], stdin=subprocess.PIPE)
     try:
         for k in range(n):
-            t = facile(min(1.0, k / (n * 0.7)))  # zoom nei primi 70%, poi fermo per leggere
+            t = facile(min(1.0, k / (FPS * min(zoom, secondi))))  # zoom nei primi secondi, poi fermo per leggere
             kmpx = math.exp(math.log(da[1]) + (math.log(a[1]) - math.log(da[1])) * t)
             # il centro si sposta col fattore di zoom (non col tempo): si resta sul vecchio oggetto finche' si e' vicini
             cx = da[0] + (a[0] - da[0]) * ((kmpx - da[1]) / (a[1] - da[1]) if a[1] != da[1] else t)
