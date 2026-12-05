@@ -34,7 +34,7 @@ Rules:
 - "verifica": one public URL (nasa.gov, esa.int, noaa.gov, nationalgeographic.com, britannica.com...) that supports the fact.
 - "titolo": max 60 characters, catchy and searchable (the main keyword first, e.g. "5 Biggest Stars in the Universe").
 - "descrizione": the post caption, 2-3 short sentences, SEO-friendly: main keywords in the first sentence, 2 REAL
-  numbers from the script, end with a question to the viewer. Never invent data.
+  numbers from the script, end with a question to the viewer (always with its "?"; every direct question on screen or spoken ends with "?"). Never invent data.
 
 Reply with JSON only, no markdown:
 {{"titolo": "...", "descrizione": "...", "hook": "...", "hook_query": "...", "hook_fonte": "nasa",

@@ -205,6 +205,44 @@ def prossime(arch, quanti, formato=None, numero=None):
     return [v for v in voci if v["n"] not in fatte and (not formato or v.get("formato") == formato)][:quanti]
 
 
+def rifiniture(arch, tutti, feedback, voci, massimo=3, storico=None):
+    """Video da rifinire: almeno un 👍 e dei commenti con correzioni non ancora applicate. Il video piace, va solo
+    rifatto meglio: nuova versione 'Modifica N' (N cresce a ogni giro di feedback), con tutte le correzioni ricevute
+    finora su quel video. Solo l'ultima versione di ogni video (le vecchie sono gia' state sostituite)."""
+    import carosello
+    gestiti = set(arch.get("feedback_rifiniti") or [])
+    vecchi = carosello.sostituiti(tutti, storico)
+    per_n = {v["n"]: v for v in voci}
+    out = []
+    for gid in sorted(tutti):
+        g = tutti[gid] or {}
+        if gid in vecchi or g.get("formato") != "facts":
+            continue
+        del_video = [f for f in feedback if f.get("gruppo") == gid]
+        if not any(f.get("voto") == "su" for f in del_video):
+            continue
+        nuovi = [f for f in del_video if (f.get("testo") or "").strip() and chiave_fb(f) not in gestiti]
+        if not nuovi:
+            continue
+        out.append({"gid": gid, "gruppo": g, "voce": per_n.get(g.get("scaletta")),
+                    "modifica": (g.get("modifica") or 0) + 1, "base": g.get("base") or gid,
+                    "correzioni": (g.get("correzioni") or []) + [f["testo"].strip() for f in nuovi],
+                    "chiavi_fb": [chiave_fb(f) for f in nuovi]})
+    return out[:massimo]
+
+
+def chiave_fb(f):
+    return f"{f.get('gruppo')}|{f.get('data')}|{f.get('chat') or f.get('chi')}"
+
+
+def tema_rifinitura(r):
+    """Consegna per lo sceneggiatore: stesso video di prima, con le correzioni del team."""
+    base = tema_scaletta(r["voce"]) if r["voce"] else r["gruppo"].get("titolo", "")
+    return (f"{base}\nThis is an improved version (edit {r['modifica']}) of a video the team LIKED: keep subject and "
+            f"structure, apply ALL these team corrections (written in Italian): "
+            + " | ".join(r["correzioni"]))
+
+
 def salva_subito(gruppo):
     """Su Actions salva subito il gruppo sul ramo stato: il carosello lo mostra appena e' pronto, senza aspettare
     la fine del giro (che con tanti video dura ore)."""
@@ -260,6 +298,18 @@ def main():
     random.shuffle(temi)
     spunti = {}
     scaletta = prossime(arch, quanti, os.environ.get("FORMATO") or None, os.environ.get("NUMERO") or None)
+    da_rifinire = []
+    if fcfg.get("rifiniture_max", 3):
+        try:
+            pub = carica(os.path.join(RADICE, "pubblica.json"), {})
+            da_rifinire = rifiniture(arch, comune.gruppi(), pub.get("feedback") or [],
+                                     carica(SCALETTA, {}).get("video") or [], fcfg.get("rifiniture_max", 3),
+                                     arch.get("storico"))
+        except Exception as e:
+            print("Rifiniture non calcolate:", e)
+    if da_rifinire:
+        print("Da rifinire (👍 + correzioni):", ", ".join(f"{r['gruppo'].get('titolo')} -> Modifica {r['modifica']}"
+                                                         for r in da_rifinire))
     if scaletta:  # la scaletta ha la precedenza sui temi a caso
         print("Scaletta:", ", ".join(f"#{v['n']} {v['titolo']} ({v.get('formato', 'top5')})" for v in scaletta))
         quanti = len(scaletta)
@@ -275,9 +325,12 @@ def main():
 
     differito = bool(fcfg.get("ora_invio")) and os.environ.get("GITHUB_EVENT_NAME") == "schedule"
     da_inviare, cartelle = [], []
-    for i in range(quanti):
-        voce = scaletta[i] if scaletta else None
-        tema = tema_scaletta(voce) if voce else temi[i % len(temi)]
+    lavori = [("rif", r) for r in da_rifinire] + [("new", i) for i in range(quanti)]
+    quanti = len(lavori)
+    for i, (tipo, lav) in enumerate(lavori):
+        rif = lav if tipo == "rif" else None
+        voce = rif["voce"] if rif else (scaletta[lav] if scaletta else None)
+        tema = tema_rifinitura(rif) if rif else tema_scaletta(voce) if voce else temi[lav % len(temi)]
         print(f"\n=== Facts {i + 1}/{quanti} - tema: {tema}")
         cartella = os.path.join(RADICE, "lavoro", str(i))
         cartelle.append(cartella)
@@ -290,7 +343,7 @@ def main():
             prova = (f"🎨 {var['palette']} · 🎵 {musica.ISPIRAZIONE.get(var['musica'], var['musica'])} · 🗣 "
                      + ", ".join(var["voci"].values()) + (" · 🤖 avatar" if var["avatar"] else ""))
             print("  Variante:", prova)
-            versioni, crediti = produci(s, cfg, usati, chiavi, cartella, f"{oggi}_" + (f"n{voce['n']:03d}" if voce else f"facts{i + 1}") + ".mp4", var)
+            versioni, crediti = produci(s, cfg, usati, chiavi, cartella, f"{oggi}_" + (f"n{voce['n']:03d}" if voce else f"facts{i + 1}") + (f"_m{rif['modifica']}" if rif else "") + ".mp4", var)
             credito = ", ".join(dict.fromkeys(c["credito"] for c in crediti))[:200]
             tutti_ok = all(v[2] for v in versioni.values())
             gruppo = {"id": comune.nuovo_gruppo(), "creato": datetime.datetime.utcnow().isoformat(), "formato": "facts", "scaletta": voce and voce["n"],
@@ -301,15 +354,22 @@ def main():
                                          "descrizione": con_fonti(t.get("descrizione", ""),
                                                                   [it.get("verifica") for it in s["items"]], cod),
                                          "hashtags": comune.hashtag(t, cfg)} for cod, (t, _, _) in versioni.items()}}
+            if rif:
+                gruppo.update({"modifica": rif["modifica"], "base": rif["base"], "correzioni": rif["correzioni"],
+                               "scaletta": (rif["gruppo"].get("scaletta") or (voce and voce["n"]))})
             controlli = "\n".join(f"{it.get('label')}: {it.get('verifica', '-')}" for it in s["items"])
-            da_inviare.append((gruppo, {cod: (v, didascalia(t, cod, credito, "FACTS" + ("" if ok else " · critic ⚠️")))
+            da_inviare.append((gruppo, {cod: (v, didascalia(t, cod, credito, (f"MODIFICA {rif['modifica']}" if rif else "FACTS") + ("" if ok else " · critic ⚠️")))
                                         for cod, (t, v, ok) in versioni.items()},
-                               "🔎 Fonti da controllare prima di approvare:\n" + controlli + "\n\nVariante di prova: " + prova))
+                               (f"✏️ Modifica {rif['modifica']} di \"{rif['gruppo'].get('titolo')}\". Correzioni applicate:\n"
+                                + "\n".join(f"• {c}" for c in rif["correzioni"]) + "\n\n" if rif else "")
+                               + "🔎 Fonti da controllare prima di approvare:\n" + controlli + "\n\nVariante di prova: " + prova))
             cartella = None  # i file servono fino all'invio
             if not differito:
                 invia(chiavi, chat_id, da_inviare)
-            arch["titoli"] = (arch["titoli"] + [s["titolo"]])[-300:]
-            if voce:
+            arch["titoli"] = (arch["titoli"] + [s["titolo"]])[-300:]  # (anche le Modifiche)
+            if rif:
+                arch["feedback_rifiniti"] = (arch.get("feedback_rifiniti") or []) + rif["chiavi_fb"]
+            elif voce:
                 arch["scaletta_fatte"] = sorted(set(arch.get("scaletta_fatte") or []) | {voce["n"]})
             else:
                 arch["temi_recenti"] = (arch["temi_recenti"] + [tema])[-50:]

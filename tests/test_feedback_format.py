@@ -33,10 +33,12 @@ class FeedbackFormat(unittest.TestCase):
     def test_classifica_laterale(self):
         cl = [("#5", "A"), ("#4", "B"), ("#3", "C"), ("#2", "D"), ("#1", "E")]
         gancio = "\n".join(editor.righe_classifica(cl, -2, 3, "&H00FFFFFF"))
-        self.assertEqual(gancio.count("???"), 5)
+        self.assertNotIn("???", gancio)
+        self.assertNotIn(" A", gancio)
         meta = "\n".join(editor.righe_classifica(cl, 2, 3, "&H00FFFFFF"))
         self.assertIn("#4 B", meta)
-        self.assertIn("#1 ???", meta)
+        self.assertIn("}#1", meta)
+        self.assertNotIn("E", meta.split("}#1")[1])
         self.assertNotIn("???", "\n".join(editor.righe_classifica(cl, -1, 3, "&H00FFFFFF")))
 
 

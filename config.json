@@ -115,6 +115,7 @@
   "musica": true,
   "cta_finale": true,
   "velocita_voce": "+12%",
+  "rifiniture_max": 3,
   "credito_a_schermo": false,
   "palette": [
    "oro",
