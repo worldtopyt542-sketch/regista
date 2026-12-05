@@ -37,7 +37,7 @@ Aggiornato: 5 dicembre 2026
 | Formato Storia (un soggetto in 5 battute) | ✅ | scaletta: formato storia |
 | Space Sounds (sonificazioni NASA come payoff) | ⬜ | dai riferimenti |
 | Cosmic Drift: ambient spaziale lento, musica chill originale, nome piccolo per scena | ⬜ | src/ambient.py, Fra ha scelto la prova 1 (05/12) |
-| Scale Check (confronti di grandezza) | ⬜ | FORMAT.md |
+| Scale Check (confronti di grandezza) | ⬜ | src/scala.py + scala.json, scaletta n. 101-104, da provare su Actions |
 | Facts piu' corti: 70-85 parole, video 30-40 s | ⬜ | scrittore.PAROLE, da verificare su Actions |
 | Long cut 60-90 s | ⬜ | per i programmi che pagano solo > 1 min |
 

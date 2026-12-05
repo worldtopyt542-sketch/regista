@@ -138,8 +138,9 @@ class Scaletta(unittest.TestCase):
     def test_cento_voci_e_ordine(self):
         import fatti
         voci = comune.carica(fatti.SCALETTA, {})["video"]
-        self.assertEqual(len(voci), 100)
-        self.assertTrue(all(len(v["voci"]) == 5 and v["formato"] in ("top5", "storia", "suoni") for v in voci))
+        self.assertGreaterEqual(len(voci), 100)
+        self.assertEqual([v["n"] for v in voci], list(range(1, len(voci) + 1)))
+        self.assertTrue(all(len(v["voci"]) == 5 and v["formato"] in ("top5", "storia", "suoni", "scala") for v in voci))
         self.assertEqual([v["n"] for v in fatti.prossime({"scaletta_fatte": [1, 2]}, 2)], [3, 4])
         self.assertTrue(all(v["formato"] == "storia" for v in fatti.prossime({}, 3, "storia")))
         self.assertEqual(fatti.prossime({}, 1, numero=42)[0]["n"], 42)
@@ -552,6 +553,40 @@ class VideoCorti(unittest.TestCase):
     def test_testo_lungo_rifiutato(self):
         import scrittore
         self.assertTrue([e for e in scrittore.valida(self._script(20)) if "parole" in e])  # 113 parole
+
+
+class ScaleCheck(unittest.TestCase):
+    def test_catalogo_e_scaletta(self):
+        import scala, json
+        cat = scala.catalogo()
+        self.assertEqual(cat["earth"]["km"], 12756)
+        for k, o in cat.items():
+            self.assertTrue(o["fonte"].startswith("https://"), k)
+            self.assertEqual(set(o["nome"]), {"en", "it", "es"}, k)
+        voci = [v for v in json.load(open(os.path.join(comune.RADICE, "scaletta.json")))["video"] if v["formato"] == "scala"]
+        self.assertTrue(voci)
+        for v in voci:  # 5 oggetti del catalogo, dal piu' piccolo al piu' grande
+            km = [cat[k]["km"] for k in v["voci"]]
+            self.assertEqual(len(km), 5)
+            self.assertEqual(km, sorted(km), v["titolo"])
+
+    def test_misura_e_ricerca(self):
+        import scala
+        self.assertEqual(scala.misura(12756), "12\u2009756 km")
+        self.assertTrue(scala.misura(1e9).startswith("~"))
+        self.assertEqual(scala.cerca("Quanto e' grande Giove?"), "jupiter")
+
+    def test_fotogramma_non_esplode_coi_giganti(self):
+        import scala
+        cat = scala.catalogo()
+        ogg = [cat[k] for k in ("earth", "sun", "vycma")]
+        xs = scala.posizioni(ogg)
+        sp = [scala._sfera(o["colore"], 200, o.get("stella")) for o in ogg]
+        f = scala.ImageFont.truetype(scala.FONT, 40)
+        for i in range(3):
+            cx, kmpx = scala.camera(ogg, xs, i)
+            img = scala.fotogramma(ogg, xs, cx, kmpx, scala._stelle(), sp, f)
+            self.assertEqual(img.size, (1080, 1920))
 
 
 if __name__ == "__main__":

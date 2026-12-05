@@ -51,6 +51,15 @@ cambio scena; tappeto dark ambient generato da ffmpeg; finale aperto che rimanda
 (`fatti.cta_finale`, `fatti.musica` in config.json). Prova locale: `python src/anteprima.py facts`.
 Prossimo format suggerito dai riferimenti: **Space Sounds** (sonificazioni NASA vere come payoff finale).
 
+## Scale Check (formato `scala`)
+
+Confronti di grandezza animati, disegnati da noi (`src/scala.py`, nessuna licenza di terzi): 5 oggetti veri di
+`scala.json` (diametri in km con la fonte, "~" per le stelle giganti) dal piu' piccolo al piu' grande, allineati al
+centro. Ogni voce parte dall'oggetto precedente e la telecamera si allontana finche' il nuovo entra tutto (il gigante
+arriva come un muro); il finale va dal primo a tutti insieme. Sotto ogni oggetto la misura, il nome lo mette il
+montaggio nella lingua del video. Prova: `python src/scala.py earth jupiter sun betelgeuse` (PNG in anteprima/) o
+workflow "Off Scale Facts" con `formato` = `scala`. Nuovi confronti: aggiungere oggetti a `scala.json` e voci in scaletta.
+
 ## Scaletta (100 video spazio)
 
 `scaletta.json`: 100 idee in ordine (categoria, titolo, gancio, 5 voci, formato `top5` / `storia` / `suoni`).

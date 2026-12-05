@@ -84,7 +84,19 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
     editor.WORK = cartella
     fonti.PIANETI_NEL_VIDEO.clear()
     segs, clip, crediti, impronte = segmenti(s), [], [], []
-    for n, seg in enumerate(segs):
+    if s.get("scala"):  # Scale Check: le clip sono i confronti animati, disegnati da noi (uguali in ogni lingua)
+        import scala
+        ultimo = len(s["scala"]) - 1
+        for n, seg in enumerate(segs):
+            gancio, finale = n == 0, n == len(segs) - 1
+            i = ultimo if gancio or finale else n - 1
+            c = os.path.join(cartella, f"scala{n}.mp4")
+            # gancio: dal primo al gigante (assaggio); voci: dal precedente al nuovo; finale: tutti insieme
+            info = scala.clip_confronto(c, s["scala"], i, da_i=0 if gancio else ultimo if finale else None)
+            print(f"  [{n + 1}/{len(segs)}] confronto: {info['id']}")
+            clip.append(c)
+            crediti.append(info)
+    for n, seg in enumerate([] if s.get("scala") else segs):
         print(f"  [{n + 1}/{len(segs)}] {seg['label'] or 'gancio/finale'}: {seg['query']}")
         for prova in range(3):  # mai la stessa immagine due volte nello stesso video
             c, info = fonti.trova_clip(seg["query"], seg["fonte"], usati, chiavi, cartella, n + 10 * prova,
@@ -184,6 +196,16 @@ def tema_scaletta(v):
     """La voce della scaletta diventa la consegna per lo sceneggiatore, secondo il suo formato."""
     if v.get("formato", "top5") == "top5":
         return (f"{v['titolo']}. Use exactly these 5 subjects, from #5 to #1: {'; '.join(v['voci'])}. "
+                f"Hook idea: {v['gancio']}")
+    if v.get("formato") == "scala":
+        import scala
+        cat = scala.catalogo()
+        ogg = [cat[k] for k in v["voci"]]
+        elenco = "; ".join(f"{o['nome']['en']} (diameter about {o['km']:,} km)" for o in ogg)
+        return (f"{v['titolo']}. FORMAT SCALE CHECK (size comparison, not a countdown): exactly these 5 objects, from "
+                f"the smallest to the biggest, in this order: {elenco}. Use ONLY these diameters (rounded is fine, say "
+                f"'about' for stars). Each \"testo\" compares the object with the one before (\"you could line up 11 "
+                f"Earths across Jupiter\"). For every item set \"label\" to \"\" and \"nome\" to the object's name. "
                 f"Hook idea: {v['gancio']}")
     return (f"{v['titolo']}. FORMAT STORY (not a countdown): ONE single subject told as a story in exactly 5 beats, "
             f"in this order: {'; '.join(v['voci'])}. For every item set \"label\" to \"\" and \"nome\" to a 1-3 word "
@@ -341,6 +363,8 @@ def main():
             s = scrittore.scrivi(chiavi["gemini"], tema, arch["titoli"], cfg.get("modello_gemini", "auto"),
                                  spunti=spunti.get(tema), brand=brand, regole=comune.regole_prompt())
             print("  Titolo:", s["titolo"])
+            if voce and voce.get("formato") == "scala":
+                s["scala"] = list(voce["voci"])
             var = variante(cfg, voce["n"] if voce else len(arch["storico"]) + i)
             import musica
             prova = (f"🎨 {var['palette']} · 🎵 {musica.ISPIRAZIONE.get(var['musica'], var['musica'])} · 🗣 "
