@@ -253,7 +253,8 @@ def aggiorna_pronte():
     import os, subprocess
     if os.environ.get("GITHUB_ACTIONS") != "true":
         return
-    r = subprocess.run("git fetch -q --depth=1 origin stato && git checkout FETCH_HEAD -- pronte archivio.json && git reset -q",
-                       shell=True, capture_output=True, text=True, errors="replace")
+    radice = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    r = subprocess.run([os.path.join(radice, ".github", "carica-stato.sh"), "pronte", "archivio.json"],  # decifra se serve
+                       cwd=radice, capture_output=True, text=True, errors="replace")
     if r.returncode:
         print("   carosello: pronte/ non aggiornata", r.stderr[-200:])

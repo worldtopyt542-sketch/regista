@@ -17,6 +17,9 @@ concurrency:
   group: clipper
   cancel-in-progress: false
 
+env:
+  STATO_CHIAVE: ${{ secrets.STATO_CHIAVE }}  # stato cifrato sul ramo stato (repository pubblico)
+
 jobs:
   clippa:
     # YouTube blocca spesso i server di GitHub ("Sign in to confirm you're not a bot").

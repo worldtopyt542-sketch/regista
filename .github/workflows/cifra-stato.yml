@@ -1,0 +1,25 @@
+name: Cifra lo stato (una volta sola)
+
+# Da lanciare a mano UNA volta, dopo aver creato il secret STATO_CHIAVE e quando non gira nient'altro:
+# cifra i file di stato sul ramo `stato` e cancella i vecchi commit in chiaro.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cifra-stato
+  cancel-in-progress: false
+
+jobs:
+  cifra:
+    runs-on: ubuntu-latest
+    env:
+      STATO_CHIAVE: ${{ secrets.STATO_CHIAVE }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Cifra il ramo stato e cancella la storia in chiaro
+        run: .github/cifra-tutto.sh
