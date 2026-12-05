@@ -248,18 +248,39 @@ def classifica(st, tutti, membri):
     return [g for *_, g in sorted(out, key=lambda x: x[:3], reverse=True)]
 
 
-def proponi(token, st, tutti, membri, quanti):
-    """I migliori N secondo i voti di entrambi, rimandati coi bottoni: basta un ✅ per pubblicarli."""
+def mai_votati(st, tutti):
+    """Video in sospeso che nessuno ha ancora votato, dal piu' recente."""
+    votati = {f.get("gruppo") for f in st["feedback"] if f.get("voto")}
+    return [g for g in in_sospeso(st, tutti) if g["id"] not in votati]
+
+
+def proponi(token, st, tutti, membri, quanti, riempi=False):
+    """I migliori N: prima quelli con soli 👍 (ne basta uno: l'altro puo' non aver votato), poi, con riempi=True,
+    i piu' recenti mai votati, cosi' il sistema non si ferma anche se nessuno vota. Basta un ✅ per pubblicarli."""
     scelti = classifica(st, tutti, membri)[:quanti]
+    votati = len(scelti)
+    if riempi and len(scelti) < quanti:
+        scelti += [g for g in mai_votati(st, tutti) if g not in scelti][:quanti - len(scelti)]
     if not scelti:
         for c in membri:
-            tg(token, "sendMessage", chat_id=c, text="🏆 Nessun video con soli 👍: votatene qualcuno e riprovate (/proponi 5).")
+            tg(token, "sendMessage", chat_id=c, text="🏆 Nessun video da proporre: tutti decisi o con un 👎. Aspettate i prossimi.")
         return 0
+    righe = [f"{i + 1}. {'' if i < votati else '🆕 '}{g['titolo']}" for i, g in enumerate(scelti)]
     for c in membri:
-        tg(token, "sendMessage", chat_id=c, text=f"🏆 I {len(scelti)} video migliori secondo i vostri voti "
-           "(💚 = piace a tutti e due). Basta il ✅ di uno per pubblicarli:\n"
-           + "\n".join(f"{i + 1}. {g['titolo']}" for i, g in enumerate(scelti)))
+        tg(token, "sendMessage", chat_id=c, text=f"🏆 {len(scelti)} video da pubblicare: prima quelli con 👍 "
+           "(💚 = piace a tutti e due)" + (", poi 🆕 i piu' recenti non ancora votati" if votati < len(scelti) else "")
+           + ". Basta il ✅ di uno per pubblicarli:\n" + "\n".join(righe))
     return rimanda(token, st, tutti, membri, quanti, scelti)
+
+
+def ora_della_proposta(cfg, adesso):
+    """True se e' l'ora della proposta di ogni giorno (pubblica.proposta_giornaliera) e oggi non e' ancora partita."""
+    pg = cfg.get("proposta_giornaliera") or {}
+    if not pg.get("ora"):
+        return False
+    locale = adesso.astimezone(ZoneInfo(pg.get("fuso", "Europe/Rome")))
+    h, m = map(int, pg["ora"].split(":"))
+    return (locale.hour, locale.minute) >= (h, m)
 
 
 def rimanda(token, st, tutti, chats, quanti, lista=None):
@@ -663,6 +684,13 @@ def main(attesa=0):
         st.setdefault("slot_usati", []).append(p["slot"])
         st["log"].append(voce)
 
+    oggi_locale = adesso.astimezone(ZoneInfo((cfg.get("proposta_giornaliera") or {}).get("fuso", "Europe/Rome"))).date().isoformat()
+    if membri and st.get("ultima_proposta") != oggi_locale and ora_della_proposta(cfg, adesso):
+        st["ultima_proposta"] = oggi_locale  # una volta al giorno, anche se nessuno ha votato
+        try:
+            proponi(token, st, tutti, membri, int((cfg.get("proposta_giornaliera") or {}).get("quanti", 5)), riempi=True)
+        except Exception as e:
+            print("   proposta del giorno:", e)
     if membri and st.get("ultimo_controllo_scadenze") != adesso.date().isoformat():  # una volta al giorno
         gia = st.setdefault("scadenze_avvisate", [])
         for chiave, testo in scadenze_da_avvisare((carica(CONFIG, {}).get("scadenze") or {}).get("lista"), adesso.date(), gia):

@@ -82,6 +82,7 @@ Aggiornato: 4 dicembre 2026
 | Voto a carosello: un video alla volta in un solo messaggio, 👍/👎 obbligatorio per passare al prossimo (/vota) | ⬜ | src/carosello.py |
 | Invio su Telegram che aspetta e riprova se Telegram dice "troppe richieste" (429) | ✅ | src/telegram.py |
 | I migliori per voti proposti su Telegram (/proponi) + analisi subito (workflow) | ⬜ | feedback.yml |
+| Proposta automatica ogni giorno alle 13:00, anche senza voti | ⬜ | pubblica.proposta_giornaliera |
 | Feedback di entrambi analizzati ogni notte (consenso) -> regole per i video dopo | ⬜ | src/feedback.py, linee_guida.json |
 | Modifiche di codice proposte su Telegram: un ✅ di uno dei due -> Issue a entrambi | ⬜ | team.github |
 | Prima settimana con almeno 10 video al giorno pubblicati | ⬜ | |

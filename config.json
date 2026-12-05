@@ -163,6 +163,8 @@
  "pubblica": {
   "_carosello": "true = i video arrivano su Telegram uno alla volta in un solo messaggio: 👍/👎 per passare al prossimo (/vota lo rimanda in fondo)",
   "carosello": true,
+  "_proposta_giornaliera": "ogni giorno a quest'ora (fuso) il bot propone N video da pubblicare: prima quelli con 👍 (ne basta uno), poi i piu' recenti mai votati. Nessuno esce senza ✅. Togli 'ora' per spegnerla.",
+  "proposta_giornaliera": {"ora": "13:00", "fuso": "Europe/Rome", "quanti": 5},
   "servizio": "buffer",
   "diretto": ["youtube"],
   "_diretto": "piattaforme pubblicate senza Buffer quando ci sono i secret (YouTube: YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN_<LINGUA>). Senza secret si usa Buffer.",
