@@ -273,7 +273,7 @@ def righe_testata(titolo, dur, box_ass, font):
 
 
 def scrivi_ass(path, gruppi, etichetta, dur, credito, hook="", font=None, cap=84, cta="", testata="", fonte="",
-               lingua="en", classifica=None, attuale=-1, timbro=""):
+               lingua="en", classifica=None, attuale=-1, timbro="", timbro_da=None):
     """fonte: organizzazione delle immagini (NASA, ESA/Hubble...) mostrata in un riquadro piccolo in basso a sinistra.
     classifica: [(numero, nome)] dei Top 5 per la lista laterale; attuale: indice in corso (-1 tutte svelate, -2 nessuna).
     timbro: scritta grande del gancio (es. 'TOP 5') che entra con uno scatto nei primi secondi."""
@@ -315,8 +315,9 @@ def scrivi_ass(path, gruppi, etichetta, dur, credito, hook="", font=None, cap=84
     if classifica:
         righe += righe_classifica(classifica, attuale, dur, acc)
     if timbro:  # "TOP 5" grande al centro nel gancio: si capisce subito che e' una classifica
-        fine = min(dur, 2.6)
-        righe.append(f"Dialogue: 3,{t_ass(0.05)},{t_ass(fine)},Timbro,,0,0,0,,{{\\pos(540,820)\\fad(0,200)"
+        da = 0.05 if timbro_da is None else timbro_da  # Space Sounds: compare quando parte il suono vero
+        fine = min(dur, 2.6) if timbro_da is None else dur
+        righe.append(f"Dialogue: 3,{t_ass(da)},{t_ass(fine)},Timbro,,0,0,0,,{{\\pos(540,820)\\fad(0,200)"
                      f"\\fscx240\\fscy240\\frz-12\\t(0,200,\\fscx95\\fscy95\\frz-6)\\t(200,330,\\fscx105\\fscy105)"
                      f"\\t(330,450,\\fscx100\\fscy100)}}{pulisci(timbro).upper()}")
     if hook:  # titolo-gancio in un box nero per i primi 3 secondi
@@ -342,14 +343,14 @@ def scrivi_ass(path, gruppi, etichetta, dur, credito, hook="", font=None, cap=84
 
 def monta_segmento(clip, audio, parole, testo, etichetta, credito, out, n, hook="", font=None, cta="",
                    testata="", stacco=False, centro=0.5, fonte="", lingua="en", avatar=None, classifica=None,
-                   attuale=-1, timbro="", chiusura=None):
+                   attuale=-1, timbro="", chiusura=None, timbro_da=None):
     """stacco=True: lampo bianco + whoosh all'inizio del segmento (cambio scena dei format di riferimento)."""
     dur = durata(audio) + (1.4 if chiusura else 0.25)  # con la chiusura resta un attimo dopo la voce
     if chiusura:
         cta = ""  # l'invito e' nella schermata di chiusura
     ass = os.path.join(WORK, f"seg{n}.ass")
     scrivi_ass(ass, gruppi_parole(parole, testo, dur), etichetta, dur, credito, hook, font, cta=cta, testata=testata,
-               fonte=fonte, lingua=lingua, classifica=classifica, attuale=attuale, timbro=timbro)
+               fonte=fonte, lingua=lingua, classifica=classifica, attuale=attuale, timbro=timbro, timbro_da=timbro_da)
     z = f"(1+0.08*t/{dur:.2f})"  # zoom lento da 1.00 a 1.08
     c = min(max(float(centro or 0.5), 0.0), 1.0)  # dove sta il soggetto (0 = sinistra, 1 = destra)
     vf = (f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}:x='(iw-ow)*{c:.3f}':y='(ih-oh)/2',"
@@ -384,6 +385,15 @@ def monta_segmento(clip, audio, parole, testo, etichetta, credito, out, n, hook=
              "-map", "[v]", "-map", "0:a", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
              "-pix_fmt", "yuv420p", "-c:a", "copy", tmp])
         os.replace(tmp, out)
+
+
+def voce_e_suono(voce, suono, out, pausa=0.25):
+    """Space Sounds: la voce, una piccola pausa, poi il suono vero (un'unica traccia audio per il segmento)."""
+    run(["ffmpeg", "-y", "-i", voce, "-i", suono, "-filter_complex",
+         f"[0:a]aresample=44100,aformat=channel_layouts=stereo,apad=pad_dur={pausa}[v];"
+         "[1:a]aresample=44100,aformat=channel_layouts=stereo[s];[v][s]concat=n=2:v=0:a=1[a]",
+         "-map", "[a]", "-c:a", "aac", "-b:a", "192k", out])
+    return out
 
 
 def tappeto(dur, out):

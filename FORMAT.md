@@ -51,6 +51,15 @@ cambio scena; tappeto dark ambient generato da ffmpeg; finale aperto che rimanda
 (`fatti.cta_finale`, `fatti.musica` in config.json). Prova locale: `python src/anteprima.py facts`.
 Prossimo format suggerito dai riferimenti: **Space Sounds** (sonificazioni NASA vere come payoff finale).
 
+## Space Sounds (formato `suoni`)
+
+Countdown di 5 suoni veri: la voce annuncia la voce (8-12 parole, finisce con "Listen."), poi si sentono 3,5 s del
+suono vero dalla NASA Image and Video Library (`media_type=audio`, pubblico dominio), preso dal punto piu' forte
+(`fonti.nasa_suono`), con il timbro "REAL SOUND / SUONO VERO / SONIDO REAL" mentre suona. Niente musica di sottofondo
+e niente avatar sulle voci col suono, cosi' si sente pulito. Se per una voce non c'e' un suono NASA, la voce resta
+normale. Credito "NASA (sound)" nella descrizione. Durata del suono: `fatti.secondi_suono`. Prova: workflow
+"Off Scale Facts" con `formato` = `suoni`.
+
 ## Scaletta (100 video spazio)
 
 `scaletta.json`: 100 idee in ordine (categoria, titolo, gancio, 5 voci, formato `top5` / `storia` / `suoni`).
