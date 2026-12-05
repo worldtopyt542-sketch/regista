@@ -99,12 +99,15 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
         crediti.append(info)
     base = {"titolo": s["titolo"], "descrizione": s.get("descrizione", ""), "hashtags": s.get("hashtags") or [],
             "frasi": [seg["testo"] for seg in segs], "etichette": [seg["label"] for seg in segs]}
+    lunghe = scrittore.frasi_lunghe(s) if fcfg.get("tiktok_lungo", True) else None
+    if lunghe:  # versione lunga solo per TikTok (paga solo i video da 60 s in su): stesse clip, testo piu' ricco
+        base["frasi_lunghe"] = lunghe
     L = lingue(cfg)
     trad = scrittore.traduci(chiavi["gemini"], base, {k: v["nome"] for k, v in L.items() if k != "en"})
     trad["en"] = base
-    out = {}
+    out, lunghi = {}, {}
     for cod, lg in L.items():
-        t, pezzi = trad[cod], []
+        t = trad[cod]
         editor.LINGUA = cod
         print(f"  Lingua {cod}")
         etichette = [(t.get("etichette") or [])[n:n + 1] or [seg["label"]] for n, seg in enumerate(segs)]
@@ -120,24 +123,29 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
                                      editor.colori()[0], cod, b.get("handle", ""), b.get("chiusura"))
             except Exception as e:
                 print("   chiusura non riuscita:", str(e)[:200])
-        for n, (seg, c, info) in enumerate(zip(segs, clip, crediti)):
-            mp3 = os.path.join(cartella, f"voce{n}.mp3")
-            parole = voce_sicura(t["frasi"][n], (var.get("voci") or {}).get(cod, lg["voce"]), lg["voce"], mp3)
-            pz = os.path.join(cartella, f"seg{n}.mp4")
-            ultimo = n == len(segs) - 1
-            editor.monta_segmento(c, mp3, parole, t["frasi"][n], etichette[n], ("Footage: " + info["credito"]) if fcfg.get("credito_a_schermo") else "",
-                                  pz, n, font=lg.get("font"), testata=t["titolo"], stacco=n > 0, centro=info.get("centro_x", 0.5),
-                                  fonte=info["credito"] if info.get("credito") in ORGANIZZAZIONI else "", lingua=cod,
-                                  avatar=var.get("avatar"),
-                                  cta=comune.cta(cod, cfg) if ultimo and fcfg.get("cta_finale") else "",
-                                  chiusura=fine if ultimo else None,
-                                  classifica=classifica, attuale=-2 if n == 0 else -1 if ultimo else n - 1,
-                                  timbro="TOP 5" if classifica and n == 0 else "")
-            pezzi.append(pz)
+
+        def monta(frasi, video):
+            pezzi = []
+            for n, (seg, c, info) in enumerate(zip(segs, clip, crediti)):
+                mp3 = os.path.join(cartella, f"voce{n}.mp3")
+                parole = voce_sicura(frasi[n], (var.get("voci") or {}).get(cod, lg["voce"]), lg["voce"], mp3)
+                pz = os.path.join(cartella, f"seg{n}.mp4")
+                ultimo = n == len(segs) - 1
+                editor.monta_segmento(c, mp3, parole, frasi[n], etichette[n], ("Footage: " + info["credito"]) if fcfg.get("credito_a_schermo") else "",
+                                      pz, n, font=lg.get("font"), testata=t["titolo"], stacco=n > 0, centro=info.get("centro_x", 0.5),
+                                      fonte=info["credito"] if info.get("credito") in ORGANIZZAZIONI else "", lingua=cod,
+                                      avatar=var.get("avatar"),
+                                      cta=comune.cta(cod, cfg) if ultimo and fcfg.get("cta_finale") else "",
+                                      chiusura=fine if ultimo else None,
+                                      classifica=classifica, attuale=-2 if n == 0 else -1 if ultimo else n - 1,
+                                      timbro="TOP 5" if classifica and n == 0 else "")
+                pezzi.append(pz)
+            os.makedirs(os.path.dirname(video), exist_ok=True)
+            editor.unisci(pezzi, video, musica=(var.get("musica") or True) if fcfg.get("musica", True) else False)
+            editor.marchia(video, video + ".m.mp4"); os.replace(video + ".m.mp4", video)
+
         video = os.path.join(RADICE, "output", nome.replace(".mp4", f"_{cod}.mp4"))
-        os.makedirs(os.path.dirname(video), exist_ok=True)
-        editor.unisci(pezzi, video, musica=(var.get("musica") or True) if fcfg.get("musica", True) else False)
-        editor.marchia(video, video + ".m.mp4"); os.replace(video + ".m.mp4", video)
+        monta(t["frasi"], video)
         try:  # copertina dalla clip del #1 (senza scritte), nei colori del video
             import copertina
             copertina.crea(clip[-2] if len(clip) > 2 else clip[0], t["titolo"], video.replace(".mp4", ".jpg"),
@@ -145,8 +153,23 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
         except Exception as e:
             print("   copertina non riuscita:", str(e)[:200])
         out[cod] = (t, video, editor.critic(video, max_sec=cfg.get("durata_max", 45)))
+        frasi_l = t.get("frasi_lunghe") or lunghe
+        if lunghe and len(frasi_l or []) == len(segs):
+            try:
+                lungo = video.replace(".mp4", "_tiktok.mp4")
+                print(f"  Lingua {cod}: versione lunga per TikTok")
+                monta(frasi_l, lungo)
+                if os.path.exists(video.replace(".mp4", ".jpg")):
+                    shutil.copy(video.replace(".mp4", ".jpg"), lungo.replace(".mp4", ".jpg"))
+                minimo, massimo = fcfg.get("tiktok_secondi") or [61, 100]
+                if editor.critic(lungo, max_sec=massimo, min_sec=minimo):
+                    lunghi[cod] = lungo
+                else:  # sotto il minuto TikTok non paga: meglio la versione corta
+                    print(f"   versione lunga {cod} scartata: su TikTok va la corta")
+            except Exception as e:
+                print(f"   versione lunga {cod} non riuscita:", str(e)[:200])
     editor.LOOK = None
-    return out, crediti
+    return out, crediti, lunghi
 
 
 def classifica_top5(etichette):
@@ -259,9 +282,11 @@ def salva_subito(gruppo):
 def invia(chiavi, chat_id, da_inviare):
     """Manda su Telegram (a tutti i membri) i gruppi pronti e li salva per il Pubblicatore. Svuota la lista."""
     while da_inviare:
-        gruppo, video, extra = da_inviare.pop(0)
+        gruppo, video, extra, *resto = da_inviare.pop(0)
         try:
             telegram.invia_gruppo(chiavi["telegram"], chat_id, gruppo, video, extra)
+            if resto and resto[0]:  # versioni lunghe solo per TikTok: caricate, non votate
+                telegram.carica_lunghe(chiavi["telegram"], chat_id, gruppo, resto[0])
             comune.salva_gruppo(gruppo)
             salva_subito(gruppo)
         except Exception as e:
@@ -339,14 +364,15 @@ def main():
         cartelle.append(cartella)
         try:
             s = scrittore.scrivi(chiavi["gemini"], tema, arch["titoli"], cfg.get("modello_gemini", "auto"),
-                                 spunti=spunti.get(tema), brand=brand, regole=comune.regole_prompt())
+                                 spunti=spunti.get(tema), brand=brand, regole=comune.regole_prompt(),
+                                 lungo=fcfg.get("tiktok_lungo", True))
             print("  Titolo:", s["titolo"])
             var = variante(cfg, voce["n"] if voce else len(arch["storico"]) + i)
             import musica
             prova = (f"🎨 {var['palette']} · 🎵 {musica.ISPIRAZIONE.get(var['musica'], var['musica'])} · 🗣 "
                      + ", ".join(var["voci"].values()) + (" · 🤖 avatar" if var["avatar"] else ""))
             print("  Variante:", prova)
-            versioni, crediti = produci(s, cfg, usati, chiavi, cartella, f"{oggi}_" + (f"n{voce['n']:03d}" if voce else f"facts{i + 1}") + (f"_m{rif['modifica']}" if rif else "") + ".mp4", var)
+            versioni, crediti, lunghi = produci(s, cfg, usati, chiavi, cartella, f"{oggi}_" + (f"n{voce['n']:03d}" if voce else f"facts{i + 1}") + (f"_m{rif['modifica']}" if rif else "") + ".mp4", var)
             credito = ", ".join(dict.fromkeys(c["credito"] for c in crediti))[:200]
             tutti_ok = all(v[2] for v in versioni.values())
             gruppo = {"id": comune.nuovo_gruppo(), "creato": datetime.datetime.utcnow().isoformat(), "formato": "facts", "scaletta": voce and voce["n"],
@@ -365,7 +391,9 @@ def main():
                                         for cod, (t, v, ok) in versioni.items()},
                                (f"✏️ Modifica {rif['modifica']} di \"{rif['gruppo'].get('titolo')}\". Correzioni applicate:\n"
                                 + "\n".join(f"• {c}" for c in rif["correzioni"]) + "\n\n" if rif else "")
-                               + "🔎 Fonti da controllare prima di approvare:\n" + controlli + "\n\nVariante di prova: " + prova))
+                               + "🔎 Fonti da controllare prima di approvare:\n" + controlli + "\n\nVariante di prova: " + prova
+                               + (f"\n📱 TikTok: versione lunga ({', '.join(c.upper() for c in lunghi)}), oltre 60 s" if lunghi else ""),
+                               lunghi))
             cartella = None  # i file servono fino all'invio
             if not differito:
                 invia(chiavi, chat_id, da_inviare)

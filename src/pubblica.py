@@ -116,7 +116,8 @@ def testo_post(titolo, desc, tags, credito):
     return f"{titolo}\n\n{desc}\n\n{tags}" + (f"\n\n{credito}" if credito else "")
 
 
-def pubblica_buffer(percorso, titolo, desc, tags, canale, lingua, cfg):
+def pubblica_buffer(percorso, titolo, desc, tags, canale, lingua, cfg, lungo=None):
+    """lungo: versione da oltre 60 s, solo per TikTok (paga solo da 1 minuto); gli altri canali hanno la corta."""
     import buffer
     credito = canale if "\n" in canale or canale.startswith("🎥") else (f"Credit: {canale}" if canale else "")
     prova = cfg.get("prova")  # modalita' prova: solo YouTube, video privato, nessun effetto sull'algoritmo
@@ -132,20 +133,31 @@ def pubblica_buffer(percorso, titolo, desc, tags, canale, lingua, cfg):
                 esiti.append({"servizio": "youtube", "ok": True, "id": vid, "diretto": True})
             except Exception as e:
                 esiti.append({"servizio": "youtube", "ok": False, "errore": str(e)[:200], "diretto": True})
+    tiktok_lungo = bool(lungo) and "tiktok" in servizi
+    if tiktok_lungo:
+        servizi = [s for s in servizi if s != "tiktok"]
     if servizi:
         url = url_pubblico(percorso, f"{dt.datetime.now():%Y%m%d%H%M%S}_{lingua}.mp4")
         buffer.CHIAVE = buffer.chiave_lingua(lingua)  # account Buffer della lingua (se c'e'), altrimenti quello principale
         esiti += buffer.pubblica(url, titolo, testo_post(titolo, desc, tags, credito), servizi,
                                  canali_lingua(lingua, cfg), "private" if prova else "public")
+    if tiktok_lungo:
+        url = url_pubblico(lungo, f"{dt.datetime.now():%Y%m%d%H%M%S}_{lingua}_tiktok.mp4")
+        buffer.CHIAVE = buffer.chiave_lingua(lingua)
+        try:
+            esiti += buffer.pubblica(url, titolo, testo_post(titolo, desc, tags, credito), ["tiktok"],
+                                     canali_lingua(lingua, cfg), "private" if prova else "public")
+        except Exception as e:  # es. nessun TikTok per questa lingua: gli altri canali restano pubblicati
+            esiti.append({"servizio": "tiktok", "ok": False, "errore": str(e)[:200]})
     falliti = [f"{e['servizio']}: {e['errore']}" for e in esiti if not e["ok"]]
     if falliti and len(falliti) == len(esiti):
         raise RuntimeError("Buffer: " + " | ".join(falliti))
     return json.dumps(esiti)
 
 
-def pubblica(percorso, titolo, desc, tags, canale, lingua, cfg):
+def pubblica(percorso, titolo, desc, tags, canale, lingua, cfg, lungo=None):
     if cfg.get("servizio", "buffer") == "buffer":
-        return pubblica_buffer(percorso, titolo, desc, tags, canale, lingua, cfg)
+        return pubblica_buffer(percorso, titolo, desc, tags, canale, lingua, cfg, lungo)
     return pubblica_uploadpost(percorso, titolo, desc, tags, canale, lingua, cfg)
 
 
@@ -469,7 +481,7 @@ def programma_gruppo(token, st, g, cfg, avvisi, chi=""):
         quando, slot = prossimo_slot(lingua, occupati, cfg)
         occupati.add(slot)
         st["programmati"].append({"gruppo": g["id"], "lingua": lingua, "file_id": v["file_id"], "msg": v.get("msg", ""),
-                                  "copie": v.get("copie", []),
+                                  "copie": v.get("copie", []), "file_id_tiktok": v.get("file_id_tiktok"),
                                   "slot": slot, "quando": quando.astimezone(dt.timezone.utc).isoformat()})
         righe.append(f"{lingua.upper()} {quando:%d/%m %H:%M}")
     st.setdefault("gruppi_fatti", []).append(g["id"])
@@ -675,7 +687,13 @@ def main(attesa=0):
                 testi = testi_gruppo(tutti[p["gruppo"]], p["lingua"])
             else:
                 testi = leggi_didascalia(p["caption"])
-            risposta = pubblica(video, *testi, cfg)
+            lungo = None
+            if p.get("file_id_tiktok") and not cfg.get("prova"):
+                try:  # versione lunga per TikTok; se non si scarica, su TikTok va la corta
+                    lungo = scarica_da_tg(token, p["file_id_tiktok"])
+                except Exception as e:
+                    print("   versione lunga TikTok non scaricata:", e)
+            risposta = pubblica(video, *testi, cfg, lungo=lungo)
             voce["yt"] = list(dict.fromkeys(YT_RE.findall(risposta)))
             try:
                 esiti = json.loads(risposta)

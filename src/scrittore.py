@@ -24,6 +24,8 @@ Rules:
   In a story it names the subject and the promise ("This is the craziest thing about Venus.").
 - Each item: "nome" = its on-screen title, 1-3 words, max 16 characters (e.g. "BOOTES VOID", "TON 618"), and "testo"
   of 10-14 words that names it, gives ONE striking REAL number or scale comparison, and ends on a surprising detail.
+- Each item also has "extra": 15-20 more words that go deeper on the same fact (a second real number, a "how",
+  or a "why it matters"). It is ONLY spoken in the long TikTok cut (65-75 s), so the item must work without it.
 - Every item must show something DIFFERENT on screen: never two items about the same object or picture, and
   five different footage queries.
 - Finale: max 12 words: one short wow line, then a short call to action, e.g. "Like and follow for more!"
@@ -38,7 +40,7 @@ Rules:
 
 Reply with JSON only, no markdown:
 {{"titolo": "...", "descrizione": "...", "hook": "...", "hook_query": "...", "hook_fonte": "nasa",
- "items": [{{"label": "#5", "nome": "...", "testo": "...", "query": "...", "fonte": "stock", "verifica": "..."}},
+ "items": [{{"label": "#5", "nome": "...", "testo": "...", "query": "...", "extra": "...", "fonte": "stock", "verifica": "..."}},
            ... down to "#1"],
  "finale": "...", "finale_query": "...", "finale_fonte": "nasa",
  "hashtags": ["#space", "..."]}}
@@ -91,6 +93,25 @@ def estrai_json(testo):
 
 
 PAROLE = (60, 95)  # testo parlato: 70-85 parole = video da 30-40 s anche in IT/ES
+PAROLE_LUNGO = (135, 195)  # versione lunga solo TikTok (paga solo da 60 s): 140-185 parole = 65-80 s
+
+
+def frasi_lunghe(s):
+    """Testo della versione lunga (TikTok): gancio, ogni voce con la sua frase 'extra', finale. None se manca qualcosa."""
+    items = s.get("items") or []
+    if not items or not all((it.get("extra") or "").strip() for it in items):
+        return None
+    return [s.get("hook", "")] + [f"{it['testo'].strip()} {it['extra'].strip()}" for it in items] + [s.get("finale", "")]
+
+
+def errori_lungo(s):
+    frasi = frasi_lunghe(s)
+    if not frasi:
+        return ["manca 'extra' (versione lunga TikTok)"]
+    parole = sum(len(f.split()) for f in frasi)
+    if not PAROLE_LUNGO[0] <= parole <= PAROLE_LUNGO[1]:
+        return [f"versione lunga di {parole} parole (obiettivo 140-185)"]
+    return []
 
 
 def valida(s):
@@ -111,7 +132,9 @@ def valida(s):
     return errori
 
 
-def scrivi(chiave, tema, gia_fatti, modello="auto", tentativi=3, spunti=None, brand=None, regole=""):
+def scrivi(chiave, tema, gia_fatti, modello="auto", tentativi=3, spunti=None, brand=None, regole="", lungo=False):
+    """lungo=True: serve anche la versione lunga per TikTok. Se nessun tentativo la scrive bene, ritorna il primo
+    script corto valido senza 'extra' (il video esce lo stesso, su TikTok va la versione corta)."""
     brand = brand or {}
     testo_spunti = ""
     if spunti:
@@ -124,7 +147,7 @@ def scrivi(chiave, tema, gia_fatti, modello="auto", tentativi=3, spunti=None, br
     candidati = modelli_candidati(chiave, ULTIMO_BUONO or (None if modello == "auto" else modello))
     if not candidati:
         raise RuntimeError("Nessun modello Gemini 'flash' disponibile per questa chiave")
-    problemi = []
+    problemi, riserva = [], None
     for m in candidati:
         for t in range(tentativi):
             print(f"   Sceneggiatore: provo {m}")
@@ -146,14 +169,27 @@ def scrivi(chiave, tema, gia_fatti, modello="auto", tentativi=3, spunti=None, br
             errori = valida(s)
             if s.get("titolo", "").strip().lower() in {g.strip().lower() for g in gia_fatti}:
                 errori.append("titolo gia' pubblicato")
-            if not errori:
+            extra = errori_lungo(s) if lungo and not errori else []
+            if not errori and not extra:
                 print(f"   Sceneggiatore: script scritto con {m}")
                 ULTIMO_BUONO = m
-                s["items"] = sorted(s["items"], key=lambda it: -int(re.sub(r"\D", "", it.get("label", "0")) or 0))
-                return s
+                return ordina(s)
+            if not errori and riserva is None:
+                riserva = s
+            errori += extra
             problemi.append(f"{m}: " + "; ".join(errori))
             print(f"   Sceneggiatore: tentativo {t + 1} con {m} scartato ({'; '.join(errori)})")
+    if riserva is not None:
+        print("   Sceneggiatore: versione lunga non riuscita, uso lo script corto")
+        for it in riserva["items"]:
+            it.pop("extra", None)
+        return ordina(riserva)
     raise RuntimeError("Sceneggiatore: nessun modello ha funzionato. " + " | ".join(problemi[-6:]))
+
+
+def ordina(s):
+    s["items"] = sorted(s["items"], key=lambda it: -int(re.sub(r"\D", "", it.get("label", "0")) or 0))
+    return s
 
 
 def gemini(chiave, prompt, temp=0.5, immagini=None, audio=None):
