@@ -33,20 +33,50 @@ def votabile(g):
     return any(v.get("file_id") for v in (g or {}).get("versioni", {}).values())
 
 
-def sincronizza(st, tutti, membri, anche_vecchi=None):
-    """Mette in coda a ogni membro i video nuovi del carosello (e, con anche_vecchi=chat, quelli mai votati da lui)."""
+def _storico():
+    """Lo storico dei Facts (archivio.json, ramo stato): titolo del video -> numero della scaletta."""
+    import os
+    p = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "archivio.json")
+    try:
+        with open(p) as f:
+            return json.load(f).get("storico") or []
+    except Exception:
+        return []
+
+
+def sostituiti(tutti, storico=None):
+    """Video rifatti: se lo stesso numero della scaletta ha una versione piu' nuova, la vecchia non si propone piu'
+    (ogni video si vota una volta sola, sempre nella versione aggiornata)."""
+    storico = _storico() if storico is None else storico
+    num = {(v.get("titolo") or "").strip().lower(): v["scaletta"] for v in storico if v.get("scaletta")}
+    ultimo, vecchi = {}, set()
+    for gid in sorted(tutti):
+        g = tutti[gid] or {}
+        n = g.get("scaletta") or num.get((g.get("titolo") or "").strip().lower())
+        if not n:
+            continue
+        if n in ultimo:
+            vecchi.add(ultimo[n])
+        ultimo[n] = gid
+    return vecchi
+
+
+def sincronizza(st, tutti, membri, anche_vecchi=None, storico=None):
+    """Mette in coda a ogni membro i video nuovi del carosello (e, con anche_vecchi=chat, quelli mai votati da lui).
+    Le versioni vecchie dei video rifatti non entrano (e se erano in coda escono)."""
+    vecchi = sostituiti(tutti, storico)
     for c in membri:
         s = stato_di(st, c)
         visti = set(s["visti"])
         for gid, g in sorted(tutti.items()):
-            if gid in visti or not votabile(g):
+            if gid in visti or gid in vecchi or not votabile(g):
                 continue
             if g.get("carosello") or str(c) == str(anche_vecchi):
                 visti.add(gid)
                 if str(c) not in voti_di(st, gid) and gid not in s["coda"]:
                     s["coda"].append(gid)
         s["visti"] = [x for x in s["visti"] + sorted(visti - set(s["visti"])) if x in tutti]
-        s["coda"] = [x for x in s["coda"] if x in tutti and votabile(tutti[x])]
+        s["coda"] = [x for x in s["coda"] if x in tutti and x not in vecchi and votabile(tutti[x])]
         s["storia"] = [x for x in s["storia"] if x in tutti][-30:]
 
 
@@ -221,7 +251,7 @@ def aggiorna_pronte():
     import os, subprocess
     if os.environ.get("GITHUB_ACTIONS") != "true":
         return
-    r = subprocess.run("git fetch -q --depth=1 origin stato && git checkout FETCH_HEAD -- pronte && git reset -q",
+    r = subprocess.run("git fetch -q --depth=1 origin stato && git checkout FETCH_HEAD -- pronte archivio.json && git reset -q",
                        shell=True, capture_output=True, text=True, errors="replace")
     if r.returncode:
         print("   carosello: pronte/ non aggiornata", r.stderr[-200:])

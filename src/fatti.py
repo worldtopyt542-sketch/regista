@@ -293,7 +293,7 @@ def main():
             versioni, crediti = produci(s, cfg, usati, chiavi, cartella, f"{oggi}_" + (f"n{voce['n']:03d}" if voce else f"facts{i + 1}") + ".mp4", var)
             credito = ", ".join(dict.fromkeys(c["credito"] for c in crediti))[:200]
             tutti_ok = all(v[2] for v in versioni.values())
-            gruppo = {"id": comune.nuovo_gruppo(), "creato": datetime.datetime.utcnow().isoformat(), "formato": "facts",
+            gruppo = {"id": comune.nuovo_gruppo(), "creato": datetime.datetime.utcnow().isoformat(), "formato": "facts", "scaletta": voce and voce["n"],
                       "titolo": s["titolo"], "punteggio": 0, "critic_ok": tutti_ok, "auto": bool(soglia_auto and tutti_ok),
                       "fonte": None, "crediti": crediti_testo(crediti), "variante": var,
                       "verifica": [it.get("verifica", "") for it in s["items"]],
