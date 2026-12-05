@@ -19,6 +19,24 @@
    "es": "Síguenos para más momentos fuera de escala",
    "hi": "ऐसे और वीडियो के लिए फॉलो करें",
    "pcm": "Follow us for more crazy moments"
+  },
+  "_bio": "Descrizioni dei profili da incollare a mano (TikTok e Instagram non hanno API per cambiarle, Buffer neanche). Limiti: TikTok 80 caratteri, Instagram 150, YouTube 1000 (controllati da tests/test_bio.py).",
+  "bio": {
+   "en": {
+    "tiktok": "The universe is way bigger than you think 🪐 Real space facts daily",
+    "instagram": "🪐 The universe is way bigger than you think\n🚀 Real space facts, size checks & sounds, daily\n📚 Sources: NASA · ESA · ESO\n👇 Follow before you blink",
+    "youtube": "The universe is way bigger than you think. 🪐\n\nEvery day: real space facts you won't believe, Top 5 countdowns, size comparisons that break your brain, real sounds from space and slow cosmic journeys to chill.\n\nEvery number is checked against NASA, ESA and ESO. Footage: NASA (public domain), ESA/Hubble, ESA/Webb and ESO (CC BY 4.0), full credits in every description.\n\n🔔 Subscribe and drop a comment: which fact blew your mind?"
+   },
+   "it": {
+    "tiktok": "L'universo è molto più grande di quanto pensi 🪐 Fatti veri ogni giorno",
+    "instagram": "🪐 L'universo è molto più grande di quanto pensi\n🚀 Fatti veri, confronti e suoni dallo spazio, ogni giorno\n📚 Fonti: NASA · ESA · ESO\n👇 Seguici",
+    "youtube": "L'universo è molto più grande di quanto pensi. 🪐\n\nOgni giorno: fatti veri sullo spazio che sembrano impossibili, classifiche Top 5, confronti di grandezza che ti fanno girare la testa, suoni veri dallo spazio e viaggi cosmici lenti per rilassarti.\n\nOgni numero è controllato su NASA, ESA ed ESO. Filmati: NASA (pubblico dominio), ESA/Hubble, ESA/Webb ed ESO (CC BY 4.0), crediti completi in ogni descrizione.\n\n🔔 Iscriviti e scrivi nei commenti: quale fatto ti ha lasciato a bocca aperta?"
+   },
+   "es": {
+    "tiktok": "El universo es mucho más grande de lo que crees 🪐 Datos reales a diario",
+    "instagram": "🪐 El universo es mucho más grande de lo que crees\n🚀 Datos reales, comparaciones y sonidos del espacio, cada día\n📚 Fuentes: NASA · ESA · ESO\n👇 Síguenos",
+    "youtube": "El universo es mucho más grande de lo que crees. 🪐\n\nCada día: datos reales del espacio que parecen imposibles, Top 5, comparaciones de tamaño que te vuelan la cabeza, sonidos reales del espacio y viajes cósmicos lentos para relajarte.\n\nCada número está comprobado con NASA, ESA y ESO. Imágenes: NASA (dominio público), ESA/Hubble, ESA/Webb y ESO (CC BY 4.0), créditos completos en cada descripción.\n\n🔔 Suscríbete y comenta: ¿qué dato te dejó con la boca abierta?"
+   }
   }
  },
  "modello_gemini": "auto",
