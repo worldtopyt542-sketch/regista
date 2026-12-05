@@ -11,7 +11,10 @@ BANDIERE = {"en": "🇬🇧", "it": "🇮🇹", "es": "🇪🇸", "hi": "🇮�
 
 
 def _tg(token, metodo, **dati):
-    j = requests.post(TG.format(t=token, m=metodo), json=dati, timeout=60).json()
+    from telegram import rete
+    j = rete(lambda: requests.post(TG.format(t=token, m=metodo), json=dati, timeout=60)).json()
+    if not j.get("ok") and "message is not modified" in str(j.get("description")):
+        return {}  # niente da cambiare: non e' un errore
     if not j.get("ok"):
         raise RuntimeError(f"Telegram {metodo}: {j.get('description')}")
     return j["result"]

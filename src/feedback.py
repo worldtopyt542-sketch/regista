@@ -3,7 +3,7 @@
 # ascolta i vocali con Gemini e aggiorna linee_guida.json: regole per lo sceneggiatore + stile (palette, musiche, voci).
 # Conta il CONSENSO: il format ottimale e' quello che piace a ENTRAMBI i proprietari (poi si replica in massa).
 # Le modifiche che servono codice vengono proposte su Telegram a tutti e due: basta il ✅ di uno -> Issue per entrambi.
-import datetime as dt, json, os, sys, tempfile
+import datetime as dt, json, os, sys, tempfile, time
 import requests
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -120,7 +120,7 @@ def main():
     # modifiche che servono codice: proposta a tutti e due, basta il ✅ di uno (lo gestisce il Pubblicatore)
     dev = out.get("da_sviluppare") or []
     if dev:
-        pid = dt.datetime.utcnow().strftime("%y%m%d%H%M")
+        pid = dt.datetime.now(dt.timezone.utc).strftime("%y%m%d%H%M")
         proposta = {"titolo": f"Feedback del team {dt.date.today():%d/%m}: modifiche ai video",
                     "testo": "\n".join(f"- [ ] {d}" for d in dev), "msg": []}
         for c in chats:
@@ -138,12 +138,15 @@ def main():
 def manda(token, chats, testo, bottoni=None):
     m = None
     for c in chats:
-        try:
-            j = requests.post(TG.format(t=token, m="sendMessage"), timeout=60, json={
-                "chat_id": c, "text": testo[:4000], **({"reply_markup": {"inline_keyboard": bottoni}} if bottoni else {})}).json()
-            m = j.get("result") or m
-        except Exception as e:
-            print("Telegram:", e)
+        for tentativo in range(3):  # la rete di GitHub a volte chiude la connessione: riprova
+            try:
+                j = requests.post(TG.format(t=token, m="sendMessage"), timeout=60, json={
+                    "chat_id": c, "text": testo[:4000], **({"reply_markup": {"inline_keyboard": bottoni}} if bottoni else {})}).json()
+                m = j.get("result") or m
+                break
+            except Exception as e:
+                print("Telegram:", e)
+                time.sleep(5 * (tentativo + 1))
     return m
 
 

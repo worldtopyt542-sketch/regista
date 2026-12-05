@@ -12,10 +12,23 @@ def _attesa(j):
     return None
 
 
+def rete(fai, tentativi=4):
+    """La rete fra GitHub e Telegram a volte chiude la connessione ('Connection reset'): riprova invece di fermarsi."""
+    import time
+    for t in range(tentativi):
+        try:
+            return fai()
+        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout) as e:
+            if t == tentativi - 1:
+                raise
+            print("   rete: riprovo", str(e)[:80])
+            time.sleep(3 * (t + 1))
+
+
 def _chiama(token, metodo, _tentativi=4, **dati):
     import time
     for _ in range(_tentativi):
-        j = requests.post(API.format(token=token, metodo=metodo), data=dati, timeout=60).json()
+        j = rete(lambda: requests.post(API.format(token=token, metodo=metodo), data=dati, timeout=60)).json()
         if not _attesa(j):
             break
         time.sleep(_attesa(j))

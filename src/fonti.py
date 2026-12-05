@@ -15,8 +15,13 @@ def _get_json(url, headers=None):
         raise RuntimeError(f"HTTP {e.code}: {dettaglio}")
 
 
+def url_pulito(url):
+    """Spazi, a capo e lettere accentate/apostrofi tipografici negli URL (capita su SVS) -> URL valido."""
+    return urllib.parse.quote(str(url).strip(), safe=":/?&=%~#+,;@!$'()*[]")
+
+
 def scarica(url, dest, max_mb=200):
-    req = urllib.request.Request(url, headers=UA)
+    req = urllib.request.Request(url_pulito(url), headers=UA)
     with urllib.request.urlopen(req, timeout=300) as r:
         size = int(r.headers.get("Content-Length") or 0)
         if size and size > max_mb * 1024 * 1024:
@@ -319,7 +324,8 @@ def trova_clip(query, fonte_preferita, usati, chiavi, cartella, n, riserva=None,
     raise RuntimeError(f"Nessuna clip trovata per '{query}' (anche con ricerche semplificate)")
 
 
-SPENTE = set()  # fonti con chiave rifiutata: non si riprovano per tutta l'esecuzione
+SPENTE = set()  # fonti con chiave rifiutata o sito giu': non si riprovano per tutta l'esecuzione
+GUASTI = {}  # fonte -> errori 503 di fila (sito sovraccarico)
 
 
 CONTROLLO = """These are {n} frames, in time order, from a video clip we may use as background footage in a
@@ -458,7 +464,13 @@ def _trova_clip(query, fonte_preferita, usati, chiavi, cartella, n, tema=""):
                 if "api key" in str(e).lower() or "HTTP 401" in str(e) or "HTTP 403" in str(e):
                     SPENTE.add(f)
                     print(f"   {f}: chiave rifiutata, la salto fino alla fine (controlla il secret)")
+                elif "503" in str(e) or "timed out" in str(e):
+                    GUASTI[f] = GUASTI.get(f, 0) + 1
+                    if GUASTI[f] >= 3:  # sito giu': inutile perdere tempo a ogni scena
+                        SPENTE.add(f)
+                        print(f"   {f}: non risponde da 3 ricerche, la salto fino alla fine")
                 break
+            GUASTI[f] = 0
             if not info:
                 break
             dest = os.path.join(cartella, f"clip{n}.mp4")

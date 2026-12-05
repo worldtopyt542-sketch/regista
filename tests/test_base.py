@@ -369,6 +369,36 @@ class BotCondiviso(unittest.TestCase):
             self.assertFalse(pubblica.ha_destinazione("it", cfg))
             self.assertIsNone(pubblica.canali_lingua("en", cfg))
 
+    def test_url_con_caratteri_strani(self):
+        import fonti
+        u = fonti.url_pulito("https://svs.gsfc.nasa.gov/vis/a010000/Earth\u2019s view.mp4\n")
+        self.assertEqual(u, "https://svs.gsfc.nasa.gov/vis/a010000/Earth%E2%80%99s%20view.mp4")
+        self.assertEqual(fonti.url_pulito("https://a.b/x.mp4?a=1&b=%20"), "https://a.b/x.mp4?a=1&b=%20")
+
+    def test_fonte_giu_si_spegne_dopo_3_errori(self):
+        import fonti
+        fonti.SPENTE.discard("svs"); fonti.GUASTI.clear()
+        with mock.patch.object(fonti, "svs", side_effect=RuntimeError("HTTP 503: down")) as finto, \
+                mock.patch.object(fonti, "ordine_fonti", return_value=["svs"]):
+            for _ in range(5):
+                with self.assertRaises(RuntimeError):
+                    fonti._trova_clip("sun", "nasa", set(), {}, "/tmp", 0)
+        self.assertEqual(finto.call_count, 3)
+        fonti.SPENTE.discard("svs"); fonti.GUASTI.clear()
+
+    def test_rete_riprova_dopo_connection_reset(self):
+        import telegram, requests as rq
+        chiamate = []
+
+        def fai():
+            chiamate.append(1)
+            if len(chiamate) < 3:
+                raise rq.exceptions.ConnectionError("Connection reset by peer")
+            return "ok"
+        with mock.patch("time.sleep"):
+            self.assertEqual(telegram.rete(fai), "ok")
+        self.assertEqual(len(chiamate), 3)
+
     def test_avvisi_scadenze(self):
         import datetime as dt
         lista = [{"cosa": "Chiave X", "scade": "2027-12-04", "come": "rinnova"}]

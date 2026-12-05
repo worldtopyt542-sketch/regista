@@ -8,6 +8,7 @@ import requests
 
 sys.path.insert(0, os.path.dirname(__file__))
 import carosello, comune
+from telegram import rete  # riprova se la rete chiude la connessione
 from comune import CONFIG, RADICE, carica, salva
 
 STATO = os.path.join(RADICE, "pubblica.json")
@@ -34,7 +35,9 @@ def tg(token, metodo, **dati):
 
 
 def _tg(token, metodo, **dati):
-    j = requests.post(TG.format(t=token, m=metodo), json=dati, timeout=60).json()
+    j = rete(lambda: requests.post(TG.format(t=token, m=metodo), json=dati, timeout=60)).json()
+    if not j.get("ok") and "message is not modified" in str(j.get("description")):
+        return {}  # gli stessi bottoni di prima: niente da cambiare, non e' un errore
     if not j.get("ok"):
         raise RuntimeError(f"Telegram {metodo}: {j.get('description')}")
     return j["result"]
@@ -478,9 +481,9 @@ def main(attesa=0):
         proponi(token, st, tutti, membri, PROPONI)
         PROPONI = 0
     avvisi = set()
-    upd = requests.get(TG.format(t=token, m="getUpdates"),
-                       params={"offset": st["ultimo_update"] + 1, "timeout": attesa},
-                       timeout=attesa + 60).json().get("result", [])
+    upd = rete(lambda: requests.get(TG.format(t=token, m="getUpdates"),
+                                    params={"offset": st["ultimo_update"] + 1, "timeout": attesa},
+                                    timeout=attesa + 60)).json().get("result", [])
     for u in upd:
         st["ultimo_update"] = u["update_id"]
         mittente = (u.get("message") or (u.get("callback_query") or {}).get("message") or {}).get("chat", {}).get("id")
