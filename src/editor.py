@@ -214,7 +214,7 @@ FONTE_DETTA = {"en": "SOURCE", "it": "FONTE", "es": "FUENTE"}
 
 def righe_classifica(classifica, attuale, dur, acc):
     """Classifica laterale dei Top 5 (a sinistra, a meta' altezza, piccola): resta per tutto il video.
-    Le posizioni gia' svelate mostrano il nome, quella in corso e' evidenziata, le altre restano '???' (suspense)."""
+    Le posizioni gia' svelate mostrano il nome, quella in corso e' evidenziata, le altre mostrano solo il numero."""
     out, y0, passo = [], 760, 74
     for k, (num, nome) in enumerate(classifica):
         nome = (nome or "").upper()
@@ -223,8 +223,8 @@ def righe_classifica(classifica, attuale, dur, acc):
             stile, testo = "{\\alpha&H20&}", f"{num} {nome}"
         elif k == attuale:  # la riga in corso entra con un piccolo scatto, col colore del video
             stile, testo = "{\\c" + acc + "&\\fscx118\\fscy118\\t(0,220,\\fscx100\\fscy100)}", f"{num} {nome}"
-        else:
-            stile, testo = "{\\alpha&H60&}", f"{num} ???"
+        else:  # ancora da svelare: solo il numero (feedback: niente "???")
+            stile, testo = "{\\alpha&H60&}", f"{num}"
         out.append(f"Dialogue: 2,{t_ass(0)},{t_ass(dur)},Lista,,0,0,0,,{{\\pos(34,{y0 + k * passo})}}{stile}{testo}")
     return out
 

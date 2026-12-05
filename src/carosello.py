@@ -52,7 +52,7 @@ def sostituiti(tutti, storico=None):
     ultimo, vecchi = {}, set()
     for gid in sorted(tutti):
         g = tutti[gid] or {}
-        n = g.get("scaletta") or num.get((g.get("titolo") or "").strip().lower())
+        n = g.get("scaletta") or g.get("base") or num.get((g.get("titolo") or "").strip().lower())
         if not n:
             continue
         if n in ultimo:
@@ -95,6 +95,8 @@ def vista(st, chat, tutti, membri):
     fatti = st.get("gruppi_fatti", [])
     righe = [f"🎬 {len(s['storia']) + 1}/{len(s['storia']) + len(s['coda'])} · {lingua.upper()}",
              v.get("titolo") or g["titolo"]]
+    if g.get("modifica"):  # versione migliorata di un video gia' piaciuto
+        righe.insert(1, f"✏️ Modifica {g['modifica']}: " + " · ".join(g.get("correzioni") or [])[-300:])
     mio = (voti.get(str(chat)) or {}).get("voto")
     if mio:
         righe.append(f"Il tuo voto: {'👍' if mio == 'su' else '👎'} (votalo di nuovo per cambiarlo)")

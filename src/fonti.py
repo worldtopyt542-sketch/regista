@@ -417,6 +417,47 @@ def pulisci_clip(path, chiave, quadri=10, tema=""):
     return centro
 
 
+def tratti_neri(log):
+    """[(inizio, fine)] dei tratti neri dall'output di ffmpeg blackdetect."""
+    import re
+    return [(float(a), float(b)) for a, b in re.findall(r"black_start:([\d.]+) black_end:([\d.]+)", log)]
+
+
+def tratto_pulito(neri, dur):
+    """Il tratto piu' lungo senza fotogrammi neri: (inizio, fine)."""
+    tagli, t, migliore = sorted(neri), 0.0, (0.0, 0.0)
+    for a, b in tagli + [(dur, dur)]:
+        if a - t > migliore[1] - migliore[0]:
+            migliore = (t, a)
+        t = max(t, b)
+    return migliore
+
+
+def togli_neri(path):
+    """Feedback: niente fotogrammi neri nei video. Toglie i tratti neri (dissolvenze al nero, schermate vuote) e tiene
+    il tratto pulito piu' lungo. False se ne resta troppo poco."""
+    import subprocess, editor
+    try:
+        dur = editor.durata(path)
+    except Exception:
+        return True  # non analizzabile qui: la clip resta com'e'
+    r = subprocess.run(["ffmpeg", "-v", "info", "-i", path, "-an", "-vf", "blackdetect=d=0.08:pic_th=0.94:pix_th=0.08",
+                        "-f", "null", "-"], capture_output=True, text=True, errors="replace")
+    neri = tratti_neri(r.stderr)
+    if not neri:
+        return True
+    a, b = tratto_pulito(neri, dur)
+    if b - a < 2.0:
+        return False
+    a, b = a + 0.1, b - 0.1  # un margine: niente mezzo fotogramma scuro sul bordo del taglio
+    tmp = path + ".senzaneri.mp4"
+    editor.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{a:.2f}", "-to", f"{b:.2f}", "-i", path, "-an",
+                "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", tmp])
+    os.replace(tmp, path)
+    print(f"   tolti i fotogrammi neri: tengo {a:.1f}-{b:.1f} s")
+    return True
+
+
 def orizzontale(path):
     import editor
     try:
@@ -502,5 +543,8 @@ def _trova_clip(query, fonte_preferita, usati, chiavi, cartella, n, tema=""):
                 if centro is None:
                     print(f"   {f}: clip scartata (testo, loghi o persone che parlano): {info['id']}")
                     continue
+            if not info.get("foto") and not togli_neri(dest):
+                print(f"   {f}: clip scartata (quasi tutta nera): {info['id']}")
+                continue
             return dest, {**info, "src": scaricata, "centro_x": centro}
     raise RuntimeError(f"Nessuna clip trovata per '{query}'")
