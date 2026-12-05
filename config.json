@@ -341,8 +341,8 @@
   "_proposta_giornaliera": "ogni giorno a quest'ora (fuso) il bot propone N video da pubblicare: prima quelli con 👍 (ne basta uno), poi i piu' recenti mai votati. Nessuno esce senza ✅. Togli 'ora' per spegnerla.",
   "proposta_giornaliera": {"ora": "13:00", "fuso": "Europe/Rome", "quanti": 5},
   "servizio": "buffer",
-  "diretto": ["youtube"],
-  "_diretto": "piattaforme pubblicate senza Buffer quando ci sono i secret (YouTube: YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN_<LINGUA>). Senza secret si usa Buffer.",
+  "diretto": [],
+  "_diretto": "piattaforme pubblicate senza Buffer quando ci sono i secret (YouTube: YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN_<LINGUA>). Spento: senza la verifica di Google i video caricati via API restano privati. Rimettere [\"youtube\"] solo dopo la verifica.",
   "piattaforme": [
    "tiktok",
    "instagram",
@@ -360,24 +360,13 @@
    "it": "",
    "es": ""
   },
+  "_orari": "3 uscite al giorno per lingua nelle fasce di punta: account nuovi, conta la costanza non la quantita'. Si sale a 4-5 quando i numeri crescono.",
   "orari": {
-   "en": {
-    "tz": "America/New_York",
-    "ore": [
-     "08:00",
-     "10:00",
-     "12:00",
-     "13:30",
-     "15:00",
-     "16:30",
-     "18:00",
-     "19:30",
-     "21:00",
-     "22:30"
-    ]
-   }
+   "en": {"tz": "America/New_York", "ore": ["12:15", "17:30", "20:30"]},
+   "it": {"tz": "Europe/Rome", "ore": ["13:15", "18:30", "21:15"]},
+   "es": {"tz": "America/Mexico_City", "ore": ["13:30", "19:00", "21:30"]}
   },
-  "prova": true,
+  "prova": false,
   "_prova": "true = ogni ✅ pubblica entro 15 min SOLO su YouTube come video PRIVATO (test tecnico). false = pubblico su tutti i social negli orari migliori."
  }
 }
