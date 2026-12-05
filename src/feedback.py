@@ -16,6 +16,7 @@ PROMPT = """You are the creative director of "{brand}", a viral Shorts/TikTok/Re
 The owners ({persone}) reviewed the test videos on Telegram: thumbs up/down and voice or text notes (often in Italian).
 Goal: find the OPTIMAL format that ALL of them like, to replicate it at scale with other content.
 - Analyse each person's feedback separately, then look for consensus.
+- TEAM RULE: a missing vote counts as a LIKE (silence = approval). A video is liked by everyone unless someone voted down.
 - Videos liked by everyone are the reference: extract what they have in common (hook, pacing, visuals, music, voice) as rules.
 - Rules supported by everyone are firm. If they disagree, do NOT make a firm rule: report the disagreement in "riassunto"
   and propose a compromise to test tomorrow (put it in "da_provare").
@@ -77,6 +78,11 @@ def main():
     for f in nuovi:
         per_video.setdefault(f.get("gruppo"), []).append(f)
     righe, audio = [], []
+    # video arrivati nel periodo senza nessun feedback: per la regola del team piacciono a tutti
+    muti = [g for gid, g in sorted(tutti.items()) if gid not in per_video and (g.get("creato") or "") > dal[:19]][-15:]
+    if muti:
+        righe.append("\n* Videos with NO feedback from anyone (= liked by everyone, use them as positive examples):")
+        righe += [f"  - {descrivi_gruppo(g)}" for g in muti]
     with tempfile.TemporaryDirectory() as cartella:
         for gid, lista in per_video.items():
             voti = ", ".join(f"{f['chi']} {'👍' if f['voto'] == 'su' else '👎'}" for f in lista if f.get("voto"))

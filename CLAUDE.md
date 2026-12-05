@@ -12,3 +12,4 @@
 - Prima della PR: `python -m unittest discover -s tests` e `python src/anteprima.py` (PNG in anteprima/). Agent pronti in `.claude/agents/`: format-designer, revisore-pr, nuovo-canale.
 - Collaborazione (2 sviluppatori, ognuno col suo Claude Code): leggi COLLABORARE.md. Mai commit diretti su main: branch `nome/cosa` + Pull Request; collega la PR all'Issue.
 - Scadenze (chiavi API, token, account): ogni chiave nuova con una data di scadenza va in `config.json` -> `scadenze.lista`; il Pubblicatore avvisa tutti su Telegram 7 giorni prima, il giorno prima, il giorno stesso e poi ogni giorno finche' non e' rinnovata.
+- Voti: chi non vota e' d'accordo (silenzio = 👍). Un video piace a tutti finche' nessuno mette 👎 (`pubblica.piace_a_tutti`, `classifica`, analisi dei feedback).

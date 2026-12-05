@@ -199,13 +199,18 @@ def segna_gruppo(token, g, testo):
             print("   segna:", e)
 
 
+def piace_a_tutti(voti, membri):
+    """Regola del team: chi non vota e' d'accordo (silenzio = 👍). Basta un 👎 perche' non piaccia a tutti."""
+    return all((voti.get(c) or {}).get("voto", "su") == "su" for c in membri)
+
+
 def riga_voti(st, gid, membri):
     """'👍 Jaja · 👎 Fra' e, se il video piace a tutti i membri, il segnale che e' pronto (basta un ✅)."""
     voti = {f.get("chat") or f["chi"]: f for f in st["feedback"] if f.get("gruppo") == gid and f.get("voto")}
     if not voti:
         return None
     testo = " · ".join(f"{'👍' if f['voto'] == 'su' else '👎'} {f['chi']}" for f in voti.values())
-    if len(membri) > 1 and all((voti.get(c) or {}).get("voto") == "su" for c in membri):
+    if len(membri) > 1 and piace_a_tutti(voti, membri):
         testo = "💚 Piace a tutti e due: basta un ✅ per pubblicarla"
     return testo
 
@@ -237,15 +242,15 @@ def in_sospeso(st, tutti):
 
 
 def classifica(st, tutti, membri):
-    """Video in sospeso ordinati dai vostri voti: prima quelli che piacciono a tutti, poi per 👍 meno 👎.
-    Esclusi quelli con almeno un 👎 o mai votati."""
+    """Video in sospeso ordinati dai vostri voti. Chi non vota e' d'accordo (silenzio = 👍): esclusi solo quelli
+    con almeno un 👎. Prima quelli con piu' 👍 espliciti, poi i piu' recenti."""
     out = []
     for g in in_sospeso(st, tutti):
         voti = {f.get("chat") or f["chi"]: f["voto"] for f in st["feedback"] if f.get("gruppo") == g["id"] and f.get("voto")}
         su, giu = list(voti.values()).count("su"), list(voti.values()).count("giu")
-        if su and not giu:
-            out.append((all(voti.get(c) == "su" for c in membri), su, g["id"], g))
-    return [g for *_, g in sorted(out, key=lambda x: x[:3], reverse=True)]
+        if not giu:
+            out.append((su, g["id"], g))
+    return [g for *_, g in sorted(out, key=lambda x: x[:2], reverse=True)]
 
 
 def proponi(token, st, tutti, membri, quanti):
@@ -253,7 +258,7 @@ def proponi(token, st, tutti, membri, quanti):
     scelti = classifica(st, tutti, membri)[:quanti]
     if not scelti:
         for c in membri:
-            tg(token, "sendMessage", chat_id=c, text="🏆 Nessun video con soli 👍: votatene qualcuno e riprovate (/proponi 5).")
+            tg(token, "sendMessage", chat_id=c, text="🏆 Nessun video senza 👎 in attesa: aspettate i prossimi (/proponi 5).")
         return 0
     for c in membri:
         tg(token, "sendMessage", chat_id=c, text=f"🏆 I {len(scelti)} video migliori secondo i vostri voti "

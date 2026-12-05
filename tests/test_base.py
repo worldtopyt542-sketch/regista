@@ -422,7 +422,10 @@ class BotCondiviso(unittest.TestCase):
             {"gruppo": "b", "chat": 1, "chi": "A", "voto": "su"}, {"gruppo": "b", "chat": 2, "chi": "F", "voto": "su"},
             {"gruppo": "c", "chat": 1, "chi": "A", "voto": "su"}, {"gruppo": "c", "chat": 2, "chi": "F", "voto": "giu"}]}
         tutti = {k: {"id": k, "titolo": k, "versioni": {"en": {"file_id": "F"}}} for k in "abcd"}
-        self.assertEqual([g["id"] for g in pubblica.classifica(st, tutti, [1, 2])], ["b", "a"])
+        # silenzio = 👍: anche "d" (mai votato) e' proposto; "c" ha un 👎 ed e' escluso
+        self.assertEqual([g["id"] for g in pubblica.classifica(st, tutti, [1, 2])], ["b", "a", "d"])
+        self.assertTrue(pubblica.piace_a_tutti({1: {"voto": "su"}}, [1, 2]))  # l'altro non ha votato
+        self.assertFalse(pubblica.piace_a_tutti({1: {"voto": "su"}, 2: {"voto": "giu"}}, [1, 2]))
 
     def test_variante_evita_cio_che_non_piace(self):
         import fatti
