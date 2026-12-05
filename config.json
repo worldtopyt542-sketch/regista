@@ -115,6 +115,9 @@
   "musica": true,
   "cta_finale": true,
   "velocita_voce": "+12%",
+  "_tiktok_lungo": "TikTok paga solo i video da 1 minuto: ogni Facts ha anche una versione lunga (frase 'extra' per ogni fatto, stesse clip) che va SOLO su TikTok. tiktok_secondi = durata minima e massima accettata.",
+  "tiktok_lungo": true,
+  "tiktok_secondi": [61, 100],
   "rifiniture_max": 3,
   "credito_a_schermo": false,
   "palette": [

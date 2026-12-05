@@ -32,7 +32,7 @@ punteggio alto e Critic OK vanno in programma da sole. Ogni lingua esce sui **su
 2. **Launch Recap** — ogni lancio della settimana in 30 s, dai video NASA/SpaceX con licenza libera.
 3. **Animal POV** — "Una giornata da…" con clip CC BY di natura e voce in prima persona.
 4. **Then vs Now** — immagini NASA dello stesso luogo in anni diversi (ghiacciai, laghi, citta' di notte).
-5. **Long cut 60-90 s** — 3 clip dello stesso video unite: serve per i programmi che pagano solo video > 1 min (verificare i requisiti attuali di ogni piattaforma).
+5. **Versione lunga TikTok (65-75 s)** — ogni Facts ha anche una versione con una frase "extra" per fatto e le stesse clip; va SOLO su TikTok, che paga solo i video da 1 minuto (Creator Rewards: 10.000 follower, 100.000 views in 30 giorni). Se esce sotto i 61 s si usa la corta. `config.json -> fatti.tiktok_lungo`.
 
 ## Regole che non cambiano
 - Solo **YouTube CC BY** (licenza ricontrollata via API anche per i link mandati a mano) o **NASA**.

@@ -142,6 +142,22 @@ def invia_gruppo(token, chat_id, gruppo, video_per_lingua, extra=""):
     return gruppo
 
 
+def carica_lunghe(token, chat_id, gruppo, lunghi):
+    """Versioni lunghe solo per TikTok ({cod: percorso}): caricate su Telegram per avere il file_id e cancellate
+    subito. Non si votano: il ✅ del video corto vale anche per loro. Riempie versioni[cod]['file_id_tiktok']."""
+    import carosello, comune
+    chat = (chat_id if isinstance(chat_id, list) else comune.destinatari(chat_id))[0]
+    for cod, percorso in (lunghi or {}).items():
+        if cod not in gruppo.get("versioni", {}):
+            continue
+        try:
+            m = carosello.carica_e_cancella(token, chat, percorso, f"TikTok {cod.upper()}", video)
+            gruppo["versioni"][cod]["file_id_tiktok"] = m["video"]["file_id"]
+        except Exception as e:
+            print(f"   Telegram: versione lunga {cod} non caricata (su TikTok va la corta):", e)
+    return gruppo
+
+
 def invia_al_carosello(token, chat_id, gruppo, video_per_lingua, extra=""):
     """Carosello (config pubblica.carosello): i video si caricano e si cancellano subito, la chat resta pulita.
     Il Pubblicatore li fa vedere a ogni membro uno alla volta (src/carosello.py) e passa al prossimo solo dopo 👍/👎."""

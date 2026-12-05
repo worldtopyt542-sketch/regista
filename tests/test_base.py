@@ -353,7 +353,8 @@ class BotCondiviso(unittest.TestCase):
             with mock.patch.object(pubblica, "STATO", os.path.join(d, "pubblica.json")), \
                     mock.patch.object(pubblica, "RADICE", d), mock.patch.object(comune, "PRONTE", os.path.join(d, "pronte")), \
                     mock.patch.object(pubblica.requests, "get", return_value=risposta), mock.patch.object(pubblica, "_tg", side_effect=finto), \
-                    mock.patch.dict(os.environ, {"TELEGRAM_BOT_TOKEN": "x"}):
+                    mock.patch.object(pubblica, "ora_della_proposta", return_value=False), \
+                    mock.patch.dict(os.environ, {"TELEGRAM_BOT_TOKEN": "x"}):  # dopo le 13:00 la proposta del giorno li rimanderebbe
                 pubblica.main()
             st = comune.carica(os.path.join(d, "pubblica.json"), {})
             video = [k["chat_id"] for m, k in inviati if m == "sendVideo"]
