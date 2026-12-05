@@ -24,6 +24,10 @@ class Ambient(unittest.TestCase):
         fr = list(ambient.camera(g, 3, w=90, h=160))
         self.assertEqual([f.size for f in fr], [(90, 160)] * 3)
 
+    def test_stelle_mai_fuori_bordo(self):
+        for seme in range(40):  # col vecchio margine di 8 px un seme su pochi faceva crashare il giro su Actions
+            self.assertEqual(ambient.stelle_rgba(seme, 64, 96, quante=300).size, (64, 96))
+
     def test_post_dice_che_e_animazione(self):
         t = ambient.testi_post("it", {}, [], True)
         self.assertIn("animazioni artistiche", t["descrizione"])
