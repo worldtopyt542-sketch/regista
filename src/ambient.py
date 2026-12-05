@@ -85,7 +85,7 @@ def stelle_rgba(seme, w, h, quante=900):
     rng = np.random.default_rng(seme)
     a = np.zeros((h, w, 3), np.float32)
     for _ in range(quante):
-        y, x, r = rng.integers(8, h - 8), rng.integers(8, w - 8), rng.uniform(0.6, 2.4)
+        y, x, r = rng.integers(12, h - 12), rng.integers(12, w - 12), rng.uniform(0.6, 2.4)  # alone fino a 10 px: mai fuori bordo
         lum = rng.uniform(0.35, 1.0) * np.array(((1, 0.95, 0.9), (0.85, 0.92, 1), (1, 0.85, 0.7))[rng.integers(3)])
         rr = int(4 * r) + 1
         yy, xx = np.mgrid[-rr:rr + 1, -rr:rr + 1]
