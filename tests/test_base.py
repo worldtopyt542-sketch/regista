@@ -416,6 +416,38 @@ class BotCondiviso(unittest.TestCase):
         self.assertIn("oggi", f("2027-12-04")[0][1])
         self.assertIn("da 2 giorni", f("2027-12-06")[0][1])  # scaduta: ogni giorno
 
+    def test_proposta_giornaliera_anche_senza_voti(self):
+        import tempfile, datetime as dt
+        with tempfile.TemporaryDirectory() as d:
+            comune.salva(os.path.join(d, "archivio.json"), {"chat_id": 1})
+            comune.salva(os.path.join(d, "pubblica.json"), {"membri": {"2": "Fra"}, "ultima_proposta": "2000-01-01",
+                                                            "feedback": [{"gruppo": "g1", "chat": 1, "chi": "A", "voto": "su"},
+                                                                         {"gruppo": "g3", "chat": 2, "chi": "F", "voto": "giu"}]})
+            for gid in ("g1", "g2", "g3"):
+                comune.salva(os.path.join(d, "pronte", gid + ".json"), {"id": gid, "titolo": gid, "versioni": {"en": {"file_id": "F"}}})
+            cfg = {"pubblica": {"proposta_giornaliera": {"ora": "00:00", "quanti": 5}}}
+            comune.salva(os.path.join(d, "config.json"), cfg)
+            n = iter(range(100, 300))
+            inviati = []
+            risposta = mock.Mock()
+            risposta.json.return_value = {"result": []}
+            with mock.patch.object(pubblica, "STATO", os.path.join(d, "pubblica.json")), \
+                    mock.patch.object(pubblica, "CONFIG", os.path.join(d, "config.json")), \
+                    mock.patch.object(pubblica, "RADICE", d), mock.patch.object(comune, "PRONTE", os.path.join(d, "pronte")), \
+                    mock.patch.object(pubblica.requests, "get", return_value=risposta), \
+                    mock.patch.object(pubblica, "_tg", side_effect=lambda t, m, **k: inviati.append((m, k)) or {"message_id": next(n)}), \
+                    mock.patch.dict(os.environ, {"TELEGRAM_BOT_TOKEN": "x"}):
+                pubblica.main()
+                gia = len(inviati)
+                pubblica.main()  # stesso giorno: non riparte
+            testi = [k.get("text", "") for m, k in inviati if m == "sendMessage"]
+            proposta = [t for t in testi if t.startswith("🏆")]
+            self.assertEqual(len(proposta), 2)  # una per membro
+            self.assertIn("1. g1", proposta[0])  # un solo 👍 basta
+            self.assertIn("🆕 g2", proposta[0])  # mai votato: proposto lo stesso
+            self.assertNotIn("g3", proposta[0])  # ha un 👎
+            self.assertEqual(len(inviati), gia)
+
     def test_classifica_prima_cio_che_piace_a_tutti(self):
         st = {"gruppi_fatti": [], "in_attesa": [], "feedback": [
             {"gruppo": "a", "chat": 1, "chi": "A", "voto": "su"},
