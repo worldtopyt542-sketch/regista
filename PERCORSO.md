@@ -37,7 +37,7 @@ Aggiornato: 5 dicembre 2026
 | Formato Storia (un soggetto in 5 battute) | ✅ | scaletta: formato storia |
 | Space Sounds (sonificazioni NASA come payoff) | ⬜ | codice pronto (fonti.nasa_suono, formato suoni), da provare su Actions |
 | Cosmic Drift: ambient spaziale lento, musica chill originale, nome piccolo per scena | ⬜ | src/ambient.py, Fra ha scelto la prova 1 (05/12) |
-| Scale Check (confronti di grandezza) | ⬜ | FORMAT.md |
+| Scale Check (confronti di grandezza) | ⬜ | src/scala.py + scala.json, scaletta n. 101-104, da provare su Actions |
 | Facts piu' corti: 70-85 parole, video 30-40 s | ⬜ | scrittore.PAROLE, da verificare su Actions |
 | Versione lunga solo TikTok (65-75 s, una frase in piu' per fatto, stesse clip): TikTok paga solo da 1 minuto | ✅ | giro 05/12: 10 su 12 oltre i 60 s; poi testo piu' lungo, traduzione intera e voce a ritmo normale se resta corta |
 

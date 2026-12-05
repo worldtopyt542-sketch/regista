@@ -1,5 +1,5 @@
 {
- "_come": "Scaletta di Off Scale Facts: il bot prende in ordine le voci non ancora fatte (archivio.json -> scaletta_fatte). Si puo' modificare a mano: aggiungere, togliere, riordinare. formato: top5 (classifica #5-#1), storia (un solo soggetto in 5 battute, stile 'Did you know'), suoni (Space Sounds: dopo ogni voce si sente un suono NASA vero; classifica se il titolo inizia con un numero, altrimenti storia).",
+ "_come": "Scaletta di Off Scale Facts: il bot prende in ordine le voci non ancora fatte (archivio.json -> scaletta_fatte). Si puo' modificare a mano: aggiungere, togliere, riordinare. formato: top5 (classifica #5-#1), storia (un solo soggetto in 5 battute, stile 'Did you know'), suoni (Space Sounds: dopo ogni voce si sente un suono NASA vero; classifica se il titolo inizia con un numero, altrimenti storia), scala (Scale Check: 5 oggetti di scala.json dal piu' piccolo al piu' grande, confronti animati disegnati da noi).",
  "video": [
   {
    "n": 1,
@@ -1400,6 +1400,62 @@
     "sound travels slower on Mars"
    ],
    "formato": "suoni"
+  },
+  {
+   "n": 101,
+   "categoria": "Scale",
+   "titolo": "How Small Earth Really Is",
+   "gancio": "You think Earth is big? Watch this.",
+   "voci": [
+    "moon",
+    "earth",
+    "jupiter",
+    "sun",
+    "vycma"
+   ],
+   "formato": "scala"
+  },
+  {
+   "n": 102,
+   "categoria": "Scale",
+   "titolo": "The Planets, Side by Side",
+   "gancio": "This is every big world next to each other.",
+   "voci": [
+    "mercury",
+    "mars",
+    "venus",
+    "earth",
+    "jupiter"
+   ],
+   "formato": "scala"
+  },
+  {
+   "n": 103,
+   "categoria": "Scale",
+   "titolo": "Our Sun Is Tiny",
+   "gancio": "Our Sun is huge. Until you see these stars.",
+   "voci": [
+    "sun",
+    "sirius",
+    "pollux",
+    "arcturus",
+    "betelgeuse"
+   ],
+   "formato": "scala"
+  },
+  {
+   "n": 104,
+   "categoria": "Scale",
+   "titolo": "Moons Bigger Than Planets",
+   "gancio": "Some moons are bigger than a planet.",
+   "voci": [
+    "pluto",
+    "moon",
+    "mercury",
+    "titan",
+    "ganymede"
+   ],
+   "formato": "scala"
   }
  ]
 }
