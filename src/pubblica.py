@@ -478,6 +478,17 @@ def programma_gruppo(token, st, g, cfg, avvisi, chi=""):
 
 RIMANDA = int(os.environ.get("RIMANDA") or 0)
 PROPONI = int(os.environ.get("PROPONI") or 0)
+SCARTA_PRIMA = (os.environ.get("SCARTA_PRIMA") or "").strip()  # es. 2026-12-04T11:51: scarta i video creati prima
+
+
+def scarta_vecchi(st, tutti, prima):
+    """Scarta (senza pubblicarli) i video in sospeso creati prima di 'prima' (UTC, AAAA-MM-GGTHH:MM).
+    Spariscono anche dal carosello e da /rimanda e /proponi. Ritorna quanti."""
+    vecchi = [g["id"] for g in in_sospeso(st, tutti) if (g.get("creato") or "") < prima]
+    st["gruppi_fatti"] += vecchi
+    for s in (st.get("carosello") or {}).values():
+        s["coda"] = [x for x in s.get("coda", []) if x not in vecchi]
+    return len(vecchi)
 
 
 def main(attesa=0):
@@ -494,7 +505,13 @@ def main(attesa=0):
     st["extra"] = {k: v for k, v in st["extra"].items() if k in tutti}  # i gruppi vecchi spariscono dopo 21 giorni
     for g in tutti.values():
         unisci_extra(st, g)
-    global RIMANDA, PROPONI
+    global RIMANDA, PROPONI, SCARTA_PRIMA
+    if SCARTA_PRIMA:
+        n = scarta_vecchi(st, tutti, SCARTA_PRIMA)
+        for c in membri:
+            tg(token, "sendMessage", chat_id=c, text=f"🗑 Scartati {n} video vecchi (creati prima del {SCARTA_PRIMA[:16].replace('T', ' ')} UTC): "
+               f"non verranno pubblicati. Restano {len(in_sospeso(st, tutti))} video col format nuovo.")
+        SCARTA_PRIMA = ""
     if RIMANDA and membri:  # lancio a mano "rimanda N": una volta sola per giro
         rimanda(token, st, tutti, membri, RIMANDA)
         RIMANDA = 0

@@ -11,6 +11,9 @@ on:
       proponi:
         description: "Proponi su Telegram i N video migliori secondo i vostri 👍/👎 (0 = no)"
         default: "0"
+      scarta_prima:
+        description: "Scarta i video mai decisi creati prima di questa data UTC (es. 2026-12-04T11:51). Vuoto = niente"
+        default: ""
 
 permissions:
   contents: write
@@ -51,6 +54,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RIMANDA: ${{ github.event.inputs.rimanda }}
           PROPONI: ${{ github.event.inputs.proponi }}
+          SCARTA_PRIMA: ${{ github.event.inputs.scarta_prima }}
         run: python src/pubblica.py
       - if: always()
         run: .github/salva-stato.sh "Stato pubblicazioni" pubblica.json

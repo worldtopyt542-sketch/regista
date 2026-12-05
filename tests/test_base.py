@@ -448,6 +448,14 @@ class BotCondiviso(unittest.TestCase):
             self.assertNotIn("g3", proposta[0])  # ha un 👎
             self.assertEqual(len(inviati), gia)
 
+    def test_scarta_vecchi(self):
+        st = {"gruppi_fatti": ["x"], "in_attesa": [], "feedback": [], "carosello": {"1": {"coda": ["a", "b"]}}}
+        tutti = {k: {"id": k, "titolo": k, "creato": c, "versioni": {"en": {"file_id": "F"}}}
+                 for k, c in (("a", "2026-12-01T10:00"), ("b", "2026-12-04T12:00"), ("x", "2026-11-01T00:00"))}
+        self.assertEqual(pubblica.scarta_vecchi(st, tutti, "2026-12-04T11:51"), 1)
+        self.assertIn("a", st["gruppi_fatti"])
+        self.assertEqual(st["carosello"]["1"]["coda"], ["b"])
+
     def test_classifica_prima_cio_che_piace_a_tutti(self):
         st = {"gruppi_fatti": [], "in_attesa": [], "feedback": [
             {"gruppo": "a", "chat": 1, "chi": "A", "voto": "su"},
