@@ -24,6 +24,9 @@ concurrency:
   group: pubblica
   cancel-in-progress: false
 
+env:
+  STATO_CHIAVE: ${{ secrets.STATO_CHIAVE }}  # stato cifrato sul ramo stato (repository pubblico)
+
 jobs:
   pubblica:
     runs-on: ubuntu-latest

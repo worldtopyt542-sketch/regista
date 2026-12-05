@@ -57,7 +57,7 @@ Aggiornato: 5 dicembre 2026
 | Foto NASA ad alta risoluzione (Hubble, Webb) come clip con zoom | ✅ | fonti.nasa_foto |
 | Visualizzazioni NASA SVS in 1080p-4K (pubblico dominio) | ⬜ | codice pronto (fonti.svs), da provare su Actions |
 | Pianeti 3D generati da noi come riserva per i temi sui pianeti | ⬜ | codice pronto (pianeti.py), da provare su Actions |
-| Repository privato o media su un repo separato | ⬜ | oggi e' pubblico |
+| Repository pubblico (Actions gratis senza limiti), stato del bot cifrato sul ramo stato e storia in chiaro cancellata | ⬜ | secret STATO_CHIAVE + workflow "Cifra lo stato", .github/cifra-stato.sh |
 
 ## Target 4 — Tante pagine, tante lingue · **40%**
 
