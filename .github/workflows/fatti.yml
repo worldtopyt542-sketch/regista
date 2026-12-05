@@ -9,10 +9,10 @@ on:
         description: "Quanti video Facts creare"
         default: "1"
       formato:
-        description: "Solo un formato della scaletta: top5, storia, suoni (vuoto = in ordine)"
+        description: "Solo un formato della scaletta: top5, storia, suoni; ambient = Cosmic Drift (vuoto = in ordine)"
         default: ""
       numero:
-        description: "Numeri della scaletta da (ri)fare: 12, 39,40 o 39-48 (vuoto = i prossimi)"
+        description: "Numeri della scaletta da (ri)fare: 12, 39,40 o 39-48 (vuoto = i prossimi). Con ambient: numero del viaggio"
         default: ""
 
 permissions:

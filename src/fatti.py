@@ -273,6 +273,9 @@ def invia(chiavi, chat_id, da_inviare):
 
 
 def main():
+    if (os.environ.get("FORMATO") or "").strip() == "ambient":  # format Cosmic Drift: niente voce, solo spazio e musica
+        import ambient
+        return ambient.main()
     cfg = carica(CONFIG, {})
     fcfg = cfg.get("fatti", {})
     arch = carica(ARCHIVIO, {"chat_id": None, "titoli": [], "clip_usate": [], "temi_recenti": [], "storico": []})

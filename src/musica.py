@@ -6,11 +6,12 @@ import subprocess
 import numpy as np
 
 SR = 44100
-TEMI = ("alba", "marte", "stelle", "gimnopedia", "vuoto", "lofi", "orbita")
+TEMI = ("alba", "marte", "stelle", "gimnopedia", "vuoto", "lofi", "orbita", "deriva", "nebbia")
 ISPIRAZIONE = {"lofi": "lo-fi chill originale (accordi e melodia nostri)", "orbita": "synth pop chill originale (arpeggi nostri)",
                "alba": "Strauss, Also sprach Zarathustra (1896)", "marte": "Holst, The Planets: Mars (1916)",
                "stelle": "Twinkle Twinkle Little Star (trad.), in minore", "gimnopedia": "Satie, Gymnopedie n.1 (1888)",
-               "vuoto": "drone originale"}
+               "vuoto": "drone originale", "deriva": "ambient d'organo originale (accordi e motivo nostri)",
+               "nebbia": "ambient a pad e campanelle originale"}
 
 
 def nota(nome):
@@ -233,10 +234,59 @@ def _orbita(sec):
     return c.a
 
 
+def organo(f, sec, a=2.5, r=3.0):
+    """Organo morbido a canne (armoniche pari e dispari che si spengono piano), attacco lento."""
+    t = _t(sec)
+    s = sum(np.sin(2 * np.pi * f * k * t + k) / k ** 1.6 for k in (1, 2, 3, 4, 6, 8))
+    s *= 1 + 0.08 * np.sin(2 * np.pi * 0.2 * t)  # respiro lento
+    return (s / 2.0 * inviluppo(len(t), a, r)).astype(np.float32)
+
+
+def _deriva(sec):
+    """Ambient contemplativo d'organo: 4 accordi lenti (la min add9, fa maj7, do/sol, mi min7), basso profondo e
+    un motivo di piano rado scritto da noi. Nessuna melodia di colonne sonore."""
+    c = Tela(sec)
+    passo = 6.0
+    accordi = (("A2", "E3", "B3", "C4"), ("F2", "C3", "E3", "A3"), ("G2", "C3", "E3", "G3"), ("E2", "B2", "D3", "G3"))
+    motivo = ((0.5, "E5"), (2.0, "B4"), (6.5, "C5"), (8.0, "A4"), (12.5, "G4"), (14.0, "E5"), (18.5, "D5"), (20.5, "B4"))
+    t, giro = 0.0, 0
+    while t < sec:
+        for k, acc in enumerate(accordi):
+            t0 = t + k * passo
+            for n in acc:
+                c.metti(t0, organo(nota(n), passo + 2.5), 0.16)
+            c.metti(t0, pad(nota(acc[0]) / 2, passo + 2, 2.0, 2.5), 0.3)
+        if giro >= 1 or sec < 4 * passo * 1.5:
+            for b, n in motivo:
+                c.metti(t + b, piano(nota(n), 4.0), 0.2)
+        t += 4 * passo
+        giro += 1
+    return c.a
+
+
+def _nebbia(sec):
+    """Pad caldi che si aprono piano + campanelle lontane a caso (in scala pentatonica): ambient luminoso."""
+    c = Tela(sec)
+    rng = np.random.default_rng(11)
+    passo = 8.0
+    accordi = (("D3", "A3", "E4", "F#4"), ("B2", "F#3", "D4", "A4"), ("G2", "D3", "B3", "F#4"), ("A2", "E3", "C#4", "E4"))
+    scala = ("D5", "E5", "F#5", "A5", "B5", "D6")
+    t = 0.0
+    while t < sec:
+        for k, acc in enumerate(accordi):
+            t0 = t + k * passo
+            for n in acc:
+                c.metti(t0, pad(nota(n), passo + 3, 3.0, 3.0), 0.14)
+            for _ in range(3):
+                c.metti(t0 + rng.uniform(0.5, passo), campana(nota(scala[rng.integers(len(scala))]), 3.0), 0.12)
+        t += 4 * passo
+    return c.a
+
+
 def genera(tema, sec, out):
     """Scrive un wav stereo di 'sec' secondi con il tema scelto, con riverbero e dissolvenze."""
     x = globals()["_" + tema](sec + 1)[:int(sec * SR)]
-    x = riverbero(x, {"marte": 2.0, "lofi": 1.2, "orbita": 1.6}.get(tema, 3.5), 0.35 if tema not in ("lofi", "orbita") else 0.2)
+    x = riverbero(x, {"marte": 2.0, "lofi": 1.2, "orbita": 1.6, "deriva": 5.0, "nebbia": 5.0}.get(tema, 3.5), 0.35 if tema not in ("lofi", "orbita") else 0.2)
     x *= inviluppo(len(x), 1.0, 2.0)
     x = x / (np.abs(x).max() or 1) * 0.5
     st = np.stack([x, np.roll(x, int(0.012 * SR))], 1).astype(np.float32)  # un filo di stereo
