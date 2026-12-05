@@ -69,6 +69,7 @@ Aggiornato: 5 dicembre 2026
 | Pagine ES su TikTok, Instagram, YouTube collegate a Buffer | ⬜ | account Buffer gratuito ES, secret BUFFER_API_KEY_ES |
 | YouTube senza Buffer (API diretta, 100 video al giorno) | ⬜ | src/youtube_diretto.py, secret YT_* |
 | Auto-pubblicazione sopra soglia accesa | ⬜ | auto_pubblica_sopra |
+| Descrizioni dei profili adattate al contenuto (spazio, fatti veri, fonti), EN/IT/ES | ⬜ | brand.bio in config.json, da incollare a mano |
 
 ## Target 5 — Crescita misurata · **0%**
 
