@@ -19,6 +19,7 @@ def segmenti(s):
     return out
 
 
+SUONO_VERO = {"en": "REAL SOUND", "it": "SUONO VERO", "es": "SONIDO REAL"}  # timbro sulle voci di Space Sounds
 ORGANIZZAZIONI = ("NASA", "ESA/Hubble", "ESA/Webb", "ESO")  # fonti che compaiono nel riquadro "Source" a schermo
 
 
@@ -97,6 +98,16 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
         impronte.append(imp)
         clip.append(c)
         crediti.append(info)
+    suoni = {}  # Space Sounds: per ogni voce un suono vero della NASA, uguale in tutte le lingue
+    for n, q in enumerate(s.get("suoni") or []):
+        k = n + 1  # segmento 0 = gancio
+        if k < len(segs) - 1:
+            wav, info = fonti.nasa_suono(q, usati, os.path.join(cartella, f"suono{k}.wav"),
+                                         fcfg.get("secondi_suono", 3.5))
+            print(f"  suono {k}: {q} -> {info['fonte'] if info else 'nessuno'}")
+            if wav:
+                suoni[k] = wav
+                crediti.append(info)
     base = {"titolo": s["titolo"], "descrizione": s.get("descrizione", ""), "hashtags": s.get("hashtags") or [],
             "frasi": [seg["testo"] for seg in segs], "etichette": [seg["label"] for seg in segs]}
     lunghe = scrittore.frasi_lunghe(s) if fcfg.get("tiktok_lungo", True) else None
@@ -129,19 +140,24 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
             for n, (seg, c, info) in enumerate(zip(segs, clip, crediti)):
                 mp3 = os.path.join(cartella, f"voce{n}.mp3")
                 parole = voce_sicura(frasi[n], (var.get("voci") or {}).get(cod, lg["voce"]), lg["voce"], mp3)
+                da_suono = None
+                if n in suoni:  # la voce annuncia, poi si sente il suono vero (col timbro "REAL SOUND")
+                    da_suono = editor.durata(mp3) + 0.25
+                    mp3 = editor.voce_e_suono(mp3, suoni[n], os.path.join(cartella, f"voce{n}_suono.m4a"))
                 pz = os.path.join(cartella, f"seg{n}.mp4")
                 ultimo = n == len(segs) - 1
                 editor.monta_segmento(c, mp3, parole, frasi[n], etichette[n], ("Footage: " + info["credito"]) if fcfg.get("credito_a_schermo") else "",
                                       pz, n, font=lg.get("font"), testata=t["titolo"], stacco=n > 0, centro=info.get("centro_x", 0.5),
                                       fonte=info["credito"] if info.get("credito") in ORGANIZZAZIONI else "", lingua=cod,
-                                      avatar=var.get("avatar"),
+                                      avatar=var.get("avatar") and n not in suoni,
                                       cta=comune.cta(cod, cfg) if ultimo and fcfg.get("cta_finale") else "",
                                       chiusura=fine if ultimo else None,
                                       classifica=classifica, attuale=-2 if n == 0 else -1 if ultimo else n - 1,
-                                      timbro="TOP 5" if classifica and n == 0 else "")
+                                      timbro="TOP 5" if classifica and n == 0 else SUONO_VERO.get(cod, "REAL SOUND") if n in suoni else "",
+                                      timbro_da=da_suono)
                 pezzi.append(pz)
             os.makedirs(os.path.dirname(video), exist_ok=True)
-            editor.unisci(pezzi, video, musica=(var.get("musica") or True) if fcfg.get("musica", True) else False)
+            editor.unisci(pezzi, video, musica=(var.get("musica") or True) if fcfg.get("musica", True) and not suoni else False)
             editor.marchia(video, video + ".m.mp4"); os.replace(video + ".m.mp4", video)
 
         video = os.path.join(RADICE, "output", nome.replace(".mp4", f"_{cod}.mp4"))
@@ -216,6 +232,13 @@ def tema_scaletta(v):
     if v.get("formato", "top5") == "top5":
         return (f"{v['titolo']}. Use exactly these 5 subjects, from #5 to #1: {'; '.join(v['voci'])}. "
                 f"Hook idea: {v['gancio']}")
+    if v.get("formato") == "suoni":
+        forma = ("countdown, from #5 to #1" if v["titolo"][:1].isdigit() else
+                 "a story in 5 beats, not a countdown: set every \"label\" to \"\" and \"nome\" to a 1-3 word keyword")
+        return (f"{v['titolo']}. FORMAT SPACE SOUNDS ({forma}): exactly these 5 subjects, in this order: "
+                f"{'; '.join(v['voci'])}. After each item the viewer HEARS a real NASA recording or sonification "
+                f"of it, so every \"testo\" (8-12 words) must set up the sound and end on a cue like \"Listen.\" or "
+                f"\"This is what it sounds like.\". Hook idea: {v['gancio']}")
     return (f"{v['titolo']}. FORMAT STORY (not a countdown): ONE single subject told as a story in exactly 5 beats, "
             f"in this order: {'; '.join(v['voci'])}. For every item set \"label\" to \"\" and \"nome\" to a 1-3 word "
             f"on-screen keyword of that beat. Hook idea: {v['gancio']}")
@@ -375,6 +398,8 @@ def main():
                                  spunti=spunti.get(tema), brand=brand, regole=comune.regole_prompt(),
                                  lungo=fcfg.get("tiktok_lungo", True))
             print("  Titolo:", s["titolo"])
+            if voce and voce.get("formato") == "suoni":
+                s["suoni"] = list(voce["voci"])
             var = variante(cfg, voce["n"] if voce else len(arch["storico"]) + i)
             import musica
             prova = (f"🎨 {var['palette']} · 🎵 {musica.ISPIRAZIONE.get(var['musica'], var['musica'])} · 🗣 "

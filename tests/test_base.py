@@ -555,5 +555,31 @@ class VideoCorti(unittest.TestCase):
         self.assertTrue([e for e in scrittore.valida(self._script(20)) if "parole" in e])  # 113 parole
 
 
+class SpaceSounds(unittest.TestCase):
+    def test_suono_nasa_tagliato_sul_punto_forte(self):
+        import fonti, subprocess, tempfile
+        d = tempfile.mkdtemp()
+        src = os.path.join(d, "s.wav")  # 2 s di silenzio, poi 3 s di tono
+        subprocess.run(["ffmpeg", "-y", "-f", "lavfi", "-t", "2", "-i", "anullsrc=r=44100:cl=mono", "-f", "lavfi",
+                        "-i", "sine=f=440:d=3", "-filter_complex", "[0:a][1:a]concat=n=2:v=0:a=1", src],
+                       check=True, capture_output=True)
+        self.assertGreaterEqual(fonti.punto_forte(src), 1.5)
+        voci = [{"data": [{"nasa_id": "x1", "title": "Saturn radio"}], "href": "h"}]
+        with mock.patch.object(fonti, "_get_json", side_effect=[{"collection": {"items": voci}}, ["http://a/x1~orig.wav"]]), \
+                mock.patch.object(fonti, "scarica", side_effect=lambda u, dest, max_mb=0: __import__("shutil").copy(src, dest)):
+            wav, info = fonti.nasa_suono("Saturn radio", set(), os.path.join(d, "out.wav"), 3.0)
+        self.assertTrue(wav and os.path.getsize(wav) > 10000)
+        self.assertAlmostEqual(editor.durata(wav), 3.0, delta=0.15)
+        self.assertEqual(info["credito"], "NASA")
+        self.assertIn("images.nasa.gov/details/x1", info["fonte"])
+        out = editor.voce_e_suono(src, wav, os.path.join(d, "vs.m4a"))
+        self.assertAlmostEqual(editor.durata(out), 5 + 0.25 + 3.0, delta=0.3)
+
+    def test_tema_suoni(self):
+        import fatti
+        t = fatti.tema_scaletta({"titolo": "T", "voci": list("abcde"), "gancio": "g", "formato": "suoni"})
+        self.assertIn("SPACE SOUNDS", t)
+
+
 if __name__ == "__main__":
     unittest.main()

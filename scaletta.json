@@ -1,5 +1,5 @@
 {
- "_come": "Scaletta di Off Scale Facts: il bot prende in ordine le voci non ancora fatte (archivio.json -> scaletta_fatte). Si puo' modificare a mano: aggiungere, togliere, riordinare. formato: top5 (classifica #5-#1), storia (un solo soggetto in 5 battute, stile 'Did you know'), suoni (payoff con un suono NASA vero: format da costruire, per ora fatto come storia).",
+ "_come": "Scaletta di Off Scale Facts: il bot prende in ordine le voci non ancora fatte (archivio.json -> scaletta_fatte). Si puo' modificare a mano: aggiungere, togliere, riordinare. formato: top5 (classifica #5-#1), storia (un solo soggetto in 5 battute, stile 'Did you know'), suoni (Space Sounds: dopo ogni voce si sente un suono NASA vero; classifica se il titolo inizia con un numero, altrimenti storia).",
  "video": [
   {
    "n": 1,
