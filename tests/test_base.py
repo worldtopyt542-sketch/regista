@@ -369,6 +369,12 @@ class BotCondiviso(unittest.TestCase):
             self.assertFalse(pubblica.ha_destinazione("it", cfg))
             self.assertIsNone(pubblica.canali_lingua("en", cfg))
 
+    def test_ffmpeg_con_byte_non_utf8_non_si_blocca(self):
+        # un filmato con metadati in un'altra codifica faceva saltare un video intero (UnicodeDecodeError)
+        import editor
+        out = editor.run(["python3", "-c", "import sys; sys.stdout.buffer.write(b'ok \\xce\\x28')"])
+        self.assertTrue(out.startswith("ok"))
+
     def test_avvisi_scadenze(self):
         import datetime as dt
         lista = [{"cosa": "Chiave X", "scade": "2027-12-04", "come": "rinnova"}]

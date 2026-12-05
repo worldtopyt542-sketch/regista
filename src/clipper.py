@@ -42,7 +42,7 @@ def movimento(video, secondi):
         return None
     r = subprocess.run(["ffmpeg", "-v", "info", "-i", video, "-vf", "fps=2,scale=160:-2,select='gte(scene,0)',"
                         "metadata=print:key=lavfi.scene_score", "-an", "-f", "null", "-"],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, errors="replace")
     punti = np.zeros(max(1, secondi))
     t = None
     for riga in r.stderr.splitlines():
