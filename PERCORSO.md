@@ -39,7 +39,7 @@ Aggiornato: 5 dicembre 2026
 | Cosmic Drift: ambient spaziale lento, musica chill originale, nome piccolo per scena | ⬜ | src/ambient.py, Fra ha scelto la prova 1 (05/12) |
 | Scale Check (confronti di grandezza) | ⬜ | FORMAT.md |
 | Facts piu' corti: 70-85 parole, video 30-40 s | ⬜ | scrittore.PAROLE, da verificare su Actions |
-| Long cut 60-90 s | ⬜ | per i programmi che pagano solo > 1 min |
+| Versione lunga solo TikTok (65-75 s, una frase in piu' per fatto, stesse clip): TikTok paga solo da 1 minuto | ⬜ | fatti.tiktok_lungo, codice pronto, da provare su Actions |
 
 ## Target 3 — Senza rischi · **88%**
 
@@ -93,4 +93,4 @@ Aggiornato: 5 dicembre 2026
 | Modifiche di codice proposte su Telegram: un ✅ di uno dei due -> Issue a entrambi | ⬜ | team.github |
 | Prima settimana con almeno 10 video al giorno pubblicati | ⬜ | |
 
-**Il prossimo passo:** unire la PR #4, lanciare a mano "Autoclipper" e "Off Scale Facts" e guardare i video su Telegram.
+**Il prossimo passo:** togliere la modalita' prova (pubblica.prova) e pubblicare davvero; lanciare "Off Scale Facts" e controllare che la versione lunga TikTok superi i 60 s.

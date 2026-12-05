@@ -442,7 +442,7 @@ def lufs(video):
 
 
 # ---------- Agent CRITIC: controlli automatici ----------
-def critic(video, max_sec=60):
+def critic(video, max_sec=60, min_sec=0):
     info = json.loads(run(["ffprobe", "-v", "error", "-show_streams", "-show_format",
                            "-of", "json", video]))
     v = [s for s in info["streams"] if s["codec_type"] == "video"]
@@ -455,6 +455,8 @@ def critic(video, max_sec=60):
         problemi.append("manca l'audio")
     if dur > max_sec:
         problemi.append(f"durata {dur:.0f}s, oltre {max_sec}s")
+    if dur < min_sec:
+        problemi.append(f"durata {dur:.0f}s, sotto {min_sec}s")
     vol = lufs(video)
     if vol is None or not (-16 <= vol <= -12):
         problemi.append(f"volume {vol} LUFS invece di circa -14")
