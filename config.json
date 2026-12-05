@@ -154,6 +154,8 @@
  "scadenze": {
   "_come": "Chiavi e account che scadono: il bot avvisa tutti su Telegram 7 giorni prima, il giorno prima, il giorno stesso e poi ogni giorno finche' non e' rinnovata. Aggiungere una riga per ogni chiave nuova (data AAAA-MM-GG).",
   "lista": [
+   {"cosa": "Chiave API Buffer EN (secret BUFFER_API_KEY)", "scade": "2027-11-25",
+    "come": "Buffer EN -> Settings -> API: crea una chiave nuova, poi GitHub -> Settings -> Secrets -> Actions -> BUFFER_API_KEY -> Update"},
    {"cosa": "Chiave API Buffer ES (secret BUFFER_API_KEY_ES)", "scade": "2027-12-04",
     "come": "Buffer ES -> Settings -> API: crea una chiave nuova, poi GitHub -> Settings -> Secrets -> Actions -> BUFFER_API_KEY_ES -> Update"},
    {"cosa": "Chiave API Buffer IT (secret BUFFER_API_KEY_IT)", "scade": "2027-12-05",
