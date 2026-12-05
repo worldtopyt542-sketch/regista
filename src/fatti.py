@@ -202,7 +202,9 @@ def tema_scaletta(v):
         return (f"{v['titolo']}. Use exactly these 5 subjects, from #5 to #1: {'; '.join(v['voci'])}. "
                 f"Hook idea: {v['gancio']}")
     if v.get("formato") == "suoni":
-        return (f"{v['titolo']}. FORMAT SPACE SOUNDS (countdown): exactly these 5 subjects, from #5 to #1: "
+        forma = ("countdown, from #5 to #1" if v["titolo"][:1].isdigit() else
+                 "a story in 5 beats, not a countdown: set every \"label\" to \"\" and \"nome\" to a 1-3 word keyword")
+        return (f"{v['titolo']}. FORMAT SPACE SOUNDS ({forma}): exactly these 5 subjects, in this order: "
                 f"{'; '.join(v['voci'])}. After each item the viewer HEARS a real NASA recording or sonification "
                 f"of it, so every \"testo\" (8-12 words) must set up the sound and end on a cue like \"Listen.\" or "
                 f"\"This is what it sounds like.\". Hook idea: {v['gancio']}")
