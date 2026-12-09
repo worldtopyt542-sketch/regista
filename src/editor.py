@@ -264,7 +264,7 @@ def _overlay_razzo(base, razzo, p, uscita):
     return out
 
 
-def filtro_marchio(d, ingresso, logo, uscita, y_logo=LOGO_Y, stella=None):
+def filtro_marchio(d, ingresso, logo, uscita, y_logo=LOGO_Y, stella=None, logo_fino=None):
     """Pezzo di filtergraph: logo piccolo in alto a sinistra (filigrana) + barra di avanzamento a cornice.
     La cornice si colora col tempo partendo dall'angolo in alto a sinistra: giu' a sinistra, a destra in basso,
     su a destra, a sinistra in alto, fino a chiudersi alla fine del video."""
@@ -282,7 +282,8 @@ def filtro_marchio(d, ingresso, logo, uscita, y_logo=LOGO_Y, stella=None):
             + ((_overlay_razzo("[m4]", stella, p, "[m5]") + ";" if TESTA_BARRA == "razzo" else
                 f"{stella}format=rgba[st];[m4][st]overlay=x='{_testa(p, 'x')}':y='{_testa(p, 'y')}':shortest=1[m5];")
                if stella else "")
-            + f"[{'m5' if stella else 'm4'}][logo]overlay=x={LOGO_X}:y={y_logo}{':shortest=1' if stella else ''}{uscita}")
+            + f"[{'m5' if stella else 'm4'}][logo]overlay=x={LOGO_X}:y={y_logo}{':shortest=1' if stella else ''}"
+            + (f":enable='lt(t,{logo_fino:.2f})'" if logo_fino else "") + uscita)
 
 
 def _testa(p, asse, S=STELLA):
@@ -296,11 +297,13 @@ def _testa(p, asse, S=STELLA):
     return f"min(max(({e})-{S / 2},0),{(W if asse == 'x' else H) - S})"
 
 
-def marchia(video, out):
-    """Format riconoscibile su ogni video: logo 'bug' + barra di avanzamento (usato da Top 5 e Facts)."""
+def marchia(video, out, chiusura=0.0):
+    """Format riconoscibile su ogni video: logo 'bug' + barra di avanzamento (usato da Top 5 e Facts).
+    chiusura: secondi finali con la schermata di chiusura, dove il logo piccolo sparisce (c'e' quello grande)."""
     d = durata(video)
     con_stella = _brand().get("stella_barra", True)
-    fc = filtro_marchio(d, "[0:v]", "[1:v]", "[v]", stella="[2:v]" if con_stella else None)
+    fc = filtro_marchio(d, "[0:v]", "[1:v]", "[v]", stella="[2:v]" if con_stella else None,
+                        logo_fino=(d - chiusura) if chiusura else None)
     extra = ["-loop", "1", "-i", testa_path()] if con_stella else []
     run(["ffmpeg", "-y", "-i", video, "-loop", "1", "-i", logo_path(), *extra, "-filter_complex", fc,
          "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-maxrate", "3M",
@@ -487,16 +490,7 @@ def monta_segmento(clip, audio, parole, testo, etichetta, credito, out, n, hook=
          "-t", f"{dur:.2f}", "-vf", vf, *af,
          "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
          "-c:a", "aac", "-ar", "44100", "-ac", "2", out])
-    if chiusura:  # schermata finale animata negli ultimi 3 s: il video si sfoca, entrano foto profilo, like e follow
-        import chiusura as ch
-        da = max(0.3, dur - 3.2)
-        tmp = out + ".fine.mp4"
-        run(["ffmpeg", "-y", "-i", out, *ch.ingresso_ffmpeg(chiusura, da), "-filter_complex",
-             ch.filtro_ffmpeg("[0:v]", 1, da, "[v]", dur if chiusura.endswith(".mov") else None),
-             "-map", "[v]", "-map", "0:a", "-t", f"{dur:.2f}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
-             "-pix_fmt", "yuv420p", "-c:a", "copy", tmp])
-        os.replace(tmp, out)
-    if avatar:  # mascotte parlante in basso a destra (navicella; "robot" = il robottino di prima), la bocca segue la voce
+    if avatar:  # (prima della chiusura: la schermata finale la copre, niente navicella sopra) mascotte parlante in basso a destra (navicella; "robot" = il robottino di prima), la bocca segue la voce
         import importlib
         av = importlib.import_module("robot" if _brand().get("mascotte") == "robot" else "navicella")
         lista = av.traccia(audio, dur, os.path.join(WORK, f"avatar{n}"), colori()[0])
@@ -505,6 +499,15 @@ def monta_segmento(clip, audio, parole, testo, etichetta, credito, out, n, hook=
              f"[1:v]format=rgba,scale={av.LATO_W * 300 // av.LATO_H}:300:flags=neighbor[a];"
              f"[0:v][a]overlay=x={W - 36 - av.LATO_W * 300 // av.LATO_H}:y={H - 300 - 40}:shortest=1[v]",
              "-map", "[v]", "-map", "0:a", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+             "-pix_fmt", "yuv420p", "-c:a", "copy", tmp])
+        os.replace(tmp, out)
+    if chiusura:  # schermata finale animata negli ultimi 3 s: il video si sfoca, entrano foto profilo, like e follow
+        import chiusura as ch
+        da = max(0.3, dur - 3.2)
+        tmp = out + ".fine.mp4"
+        run(["ffmpeg", "-y", "-i", out, *ch.ingresso_ffmpeg(chiusura, da), "-filter_complex",
+             ch.filtro_ffmpeg("[0:v]", 1, da, "[v]", dur if chiusura.endswith(".mov") else None),
+             "-map", "[v]", "-map", "0:a", "-t", f"{dur:.2f}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
              "-pix_fmt", "yuv420p", "-c:a", "copy", tmp])
         os.replace(tmp, out)
 
