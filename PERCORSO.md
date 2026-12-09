@@ -68,6 +68,7 @@ Aggiornato: 9 dicembre 2026
 | Task | Stato | Nota |
 |---|---|---|
 | Pagine EN su TikTok, Instagram, YouTube | ✅ | |
+| Via pubblico: tutte le piattaforme, 3 uscite al giorno per lingua negli orari di punta | ⬜ | pubblica.prova false, da verificare coi primi post |
 | Un ✅ per tutte le lingue, canali per lingua | ✅ | pubblica.canali |
 | Pagine IT su TikTok, Instagram, YouTube collegate a Buffer | ⬜ | account Buffer gratuito IT, secret BUFFER_API_KEY_IT |
 | Pagine ES su TikTok, Instagram, YouTube collegate a Buffer | ⬜ | account Buffer gratuito ES, secret BUFFER_API_KEY_ES |
@@ -98,4 +99,4 @@ Aggiornato: 9 dicembre 2026
 | Modifiche di codice proposte su Telegram: un ✅ di uno dei due -> Issue a entrambi | ⬜ | team.github |
 | Prima settimana con almeno 10 video al giorno pubblicati | ⬜ | |
 
-**Il prossimo passo:** togliere la modalita' prova (pubblica.prova) e pubblicare davvero; lanciare "Off Scale Facts" e controllare che la versione lunga TikTok superi i 60 s.
+**Il prossimo passo:** primi post pubblici (bio incollate, PR via pubblico unita), poi visualizzazioni vere nell'analisi (Target 5).
