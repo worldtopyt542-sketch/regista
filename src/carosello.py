@@ -92,6 +92,7 @@ def vista(st, chat, tutti, membri):
     lingua = s["lingua"] if s["lingua"] in lingue else lingue[0]
     v = g["versioni"][lingua]
     voti = voti_di(st, gid)
+    fermato = any(f.get("voto") == "giu" for f in voti.values())  # un 👎 ferma l'auto-pubblicazione
     fatti = st.get("gruppi_fatti", [])
     righe = [f"🎬 {len(s['storia']) + 1}/{len(s['storia']) + len(s['coda'])} · {lingua.upper()}",
              v.get("titolo") or g["titolo"]]
@@ -105,8 +106,10 @@ def vista(st, chat, tutti, membri):
         righe.append("Gli altri: " + " · ".join(altri))
     if gid in fatti:
         righe.append("📌 Gia' deciso (approvato o scartato): il tuo voto serve a migliorare i prossimi")
+    elif g.get("auto") and not fermato:
+        righe.append("🤖 Auto-approvato: va in programma da solo (un 👎 lo ferma)")
     elif g.get("auto"):
-        righe.append("🤖 Auto-approvato: va in programma da solo")
+        righe.append("✋ Auto-approvazione fermata da un 👎: serve il ✅")
     if g.get("nota"):
         righe.append("\n" + g["nota"])
     righe.append("\n👍/👎 per passare al prossimo · rispondi a questo video con un vocale o un testo per dire cosa cambiare")
@@ -114,7 +117,7 @@ def vista(st, chat, tutti, membri):
     if len(testo) > 1020:
         testo = testo[:1017] + "..."
     tast = [[{"text": "👎 No", "callback_data": f"car:giu:{gid}"}, {"text": "👍 Si'", "callback_data": f"car:su:{gid}"}]]
-    if gid not in fatti and not g.get("auto"):
+    if gid not in fatti and (not g.get("auto") or fermato):
         tast.append([{"text": "✅ Pubblica " + " ".join(l.upper() for l in g["versioni"]), "callback_data": f"car:ok:{gid}"},
                      {"text": "❌ Scarta", "callback_data": f"car:no:{gid}"}])
     if len(lingue) > 1:

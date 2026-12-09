@@ -5,7 +5,7 @@
 set -eu
 source "$(dirname "$0")/cifra-stato.sh"
 cifrato || { echo "::error::manca il secret STATO_CHIAVE"; exit 1; }
-STATO_FILE="archivio.json clipper.json pubblica.json pronte linee_guida.json"
+STATO_FILE="archivio.json clipper.json pubblica.json pronte linee_guida.json statistiche.json"
 git config user.name "regista-bot"
 git config user.email "regista-bot@users.noreply.github.com"
 git fetch -q origin stato

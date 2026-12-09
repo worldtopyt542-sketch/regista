@@ -1,0 +1,58 @@
+name: Revisore + statistiche - ora
+
+# Di solito girano da soli all'inizio di "Off Scale Facts" (notte). Questo li fa partire subito:
+# statistiche delle views (resoconto su Telegram) e revisione dei video gia' pronti e mai decisi.
+on:
+  workflow_dispatch:
+    inputs:
+      quanti:
+        description: "Quanti video gia' pronti rivedere al massimo"
+        default: "25"
+      resoconto:
+        description: "Manda il resoconto delle views su Telegram anche se non e' passata una settimana (1 = si')"
+        default: "1"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fatti  # scrive pronte/ come Off Scale Facts: mai insieme
+  cancel-in-progress: false
+
+env:
+  STATO_CHIAVE: ${{ secrets.STATO_CHIAVE }}  # stato cifrato sul ramo stato (repository pubblico)
+
+jobs:
+  rivedi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stato del bot (ramo stato)
+        run: .github/carica-stato.sh
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests
+      - name: Statistiche delle views
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          BUFFER_API_KEY_EN: ${{ secrets.BUFFER_API_KEY_EN }}
+          BUFFER_API_KEY_IT: ${{ secrets.BUFFER_API_KEY_IT }}
+          BUFFER_API_KEY_ES: ${{ secrets.BUFFER_API_KEY_ES }}
+          RESOCONTO: ${{ github.event.inputs.resoconto }}
+          PYTHONUNBUFFERED: "1"
+        run: python src/statistiche.py
+      - name: Revisore sui video gia' pronti
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          QUANTI_REVISIONI: ${{ github.event.inputs.quanti }}
+          PYTHONUNBUFFERED: "1"
+        run: python src/revisore.py
+      - if: always()
+        run: .github/salva-stato.sh "Revisore e statistiche $(date -u +%F)" pronte statistiche.json

@@ -38,6 +38,7 @@ nel ramo **`stato`** (`.github/carica-stato.sh` e `.github/salva-stato.sh`). Le 
 - `format-designer`: "migliora la grafica del format", "nuovo format Scale Check".
 - `revisore-pr`: "rivedi la PR #N" (licenze, chiavi, file di stato, bug).
 - `nuovo-canale`: "aggiungi la lingua portoghese", "replica per un canale di oceani".
+- `revisore-contenuti`: "cosa dicono le views", "perche' questo video non va", "ottimizza i testi".
 
 ## Come si chiede un lavoro a Claude
 Apri Claude Code nel repo e scrivi, per esempio:

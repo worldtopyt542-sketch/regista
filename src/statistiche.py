@@ -1,0 +1,289 @@
+# ==== ANALISTA DELLE VIEWS: cosa funziona davvero col pubblico ====
+# Ogni notte (prima di produrre) legge i video pubblicati (pubblica.json -> log), ne prende le views/like/commenti
+# (YouTube Data API e metriche dei post Buffer), li unisce al "come e' fatto" il video (formato, palette, musica,
+# barra, voce, titolo, ora, punteggio del revisore) e scrive statistiche.json:
+#   - "post": un record per post pubblicato (le views si aggiornano per 30 giorni)
+#   - "confronti": per ogni scelta, views mediane (es. titolo con numero vs senza)
+#   - "lezioni": regole brevi in inglese che leggono lo sceneggiatore (comune.regole_prompt) e il revisore
+#   - "stile": palette/musiche preferite dalle views, usate da fatti.variante insieme ai vostri 👍/👎
+# Una volta a settimana manda il resoconto su Telegram a tutti e due.
+import datetime as dt, json, os, re, statistics, sys
+import requests
+
+sys.path.insert(0, os.path.dirname(__file__))
+import comune
+from comune import CONFIG, RADICE, carica, salva
+
+STATISTICHE = os.path.join(RADICE, "statistiche.json")
+YT_ID = re.compile(r"(?:shorts/|watch\?v=|youtu\.be/)([\w-]{11})")
+GIORNI_AGGIORNA = 30  # dopo un mese le views di uno Short non cambiano piu' molto
+ETA_MINIMA_ORE = 48   # un post piu' giovane non entra nei confronti (non ha ancora avuto il suo giro)
+MINIMO = 3            # post per lato perche' un confronto conti
+
+
+def carica_stato():
+    s = carica(STATISTICHE, {}) or {}
+    s.setdefault("post", {})
+    return s
+
+
+def caratteristiche(titolo):
+    t = titolo or ""
+    return {"titolo_numero": bool(re.search(r"\d", t)),
+            "titolo_domanda": t.strip().endswith("?"),
+            "titolo_corto": len(t) <= 45,
+            "titolo_top": bool(re.search(r"\btop\b|\b5\b", t, re.I))}
+
+
+def nuovi_post(st_pub, tutti, stat):
+    """Aggiunge a stat['post'] i post riusciti del log non ancora visti, con i dati del video (pronte/ dura 21 giorni)."""
+    n = 0
+    for x in st_pub.get("log") or []:
+        if x.get("esito") != "ok" or not x.get("gruppo"):
+            continue
+        k = f"{x['gruppo']}|{x['lingua']}|{x['data'][:16]}"
+        if k in stat["post"]:
+            continue
+        g = tutti.get(x["gruppo"]) or {}
+        v = (g.get("versioni") or {}).get(x["lingua"]) or {}
+        var = g.get("variante") or {}
+        stat["post"][k] = {"gruppo": x["gruppo"], "lingua": x["lingua"], "data": x["data"],
+                           "formato": x.get("formato") or g.get("formato"), "titolo": v.get("titolo") or g.get("titolo", ""),
+                           "titolo_en": g.get("titolo", ""), "scaletta": g.get("scaletta"),
+                           "palette": var.get("palette"), "musica": var.get("musica"), "testa": var.get("testa"),
+                           "avatar": var.get("avatar"), "voce": (var.get("voci") or {}).get(x["lingua"]),
+                           "revisore": (g.get("revisione") or {}).get("punteggio"),
+                           "auto": bool((g.get("revisione") or {}).get("auto")),
+                           "yt": list(x.get("yt") or []), "buffer": list(x.get("buffer") or []), "metriche": {}}
+        n += 1
+    return n
+
+
+def metriche_youtube(ids, chiave):
+    """{id: {"views", "like", "commenti"}} dalla YouTube Data API (50 id per chiamata)."""
+    out = {}
+    for i in range(0, len(ids), 50):
+        r = requests.get("https://www.googleapis.com/youtube/v3/videos", timeout=60,
+                         params={"part": "statistics", "id": ",".join(ids[i:i + 50]), "key": chiave}).json()
+        for it in r.get("items", []):
+            s = it.get("statistics") or {}
+            out[it["id"]] = {"views": int(s.get("viewCount", 0)), "like": int(s.get("likeCount", 0)),
+                             "commenti": int(s.get("commentCount", 0))}
+    return out
+
+
+def metriche_buffer(pid, lingua):
+    """(metriche, link) di un post Buffer. Le metriche esistono solo se l'API le espone per quel social."""
+    import buffer
+    buffer.CHIAVE = buffer.chiave_lingua(lingua)
+    try:
+        d = buffer.gql("query($i: PostInput!){ post(input: $i) { externalLink channel { service } "
+                       "metrics { type value } } }", {"i": {"id": pid}})["post"] or {}
+    except Exception:
+        try:  # schema senza 'channel' o 'externalLink'
+            d = buffer.gql("query($i: PostInput!){ post(input: $i) { metrics { type value } } }", {"i": {"id": pid}})["post"] or {}
+        except Exception as e:
+            print("   Buffer: metriche non lette", pid, str(e)[:80])
+            return {}, None
+    m = {}
+    for x in d.get("metrics") or []:
+        tipo = (x.get("type") or "").lower()
+        chiave = {"views": "views", "plays": "views", "impressions": "views", "likes": "like", "reactions": "like",
+                  "comments": "commenti", "shares": "condivisioni", "saves": "salvataggi"}.get(tipo)
+        if chiave:
+            m[chiave] = max(m.get(chiave, 0), int(x.get("value") or 0))
+    servizio = ((d.get("channel") or {}).get("service") or "").lower()
+    return ({servizio or "buffer": m} if m else {}), d.get("externalLink")
+
+
+def aggiorna_metriche(stat, adesso=None):
+    adesso = adesso or dt.datetime.now(dt.timezone.utc)
+    limite = (adesso - dt.timedelta(days=GIORNI_AGGIORNA)).isoformat()
+    vivi = [p for p in stat["post"].values() if p["data"] >= limite]
+    if os.environ.get("BUFFER_API_KEY") or any(os.environ.get(f"BUFFER_API_KEY_{l.upper()}") for l in ("en", "it", "es")):
+        for p in vivi:
+            for pid in p.get("buffer") or []:
+                m, link = metriche_buffer(pid, p["lingua"])
+                p["metriche"].update(m)
+                for yid in YT_ID.findall(link or ""):
+                    if yid not in p["yt"]:
+                        p["yt"].append(yid)
+    chiave = os.environ.get("YOUTUBE_API_KEY")
+    ids = sorted({i for p in vivi for i in p.get("yt") or []})
+    if chiave and ids:
+        try:
+            yt = metriche_youtube(ids, chiave)
+            for p in vivi:
+                tot = [yt[i] for i in p.get("yt") or [] if i in yt]
+                if tot:
+                    p["metriche"]["youtube"] = {k: sum(t[k] for t in tot) for k in ("views", "like", "commenti")}
+        except Exception as e:
+            print("   YouTube: statistiche non lette", str(e)[:120])
+    for p in vivi:
+        p["views"] = sum((m or {}).get("views", 0) for m in p["metriche"].values())
+        p["like"] = sum((m or {}).get("like", 0) for m in p["metriche"].values())
+        p["commenti"] = sum((m or {}).get("commenti", 0) for m in p["metriche"].values())
+        p["aggiornato"] = adesso.isoformat()
+
+
+def maturi(stat, adesso=None):
+    adesso = adesso or dt.datetime.now(dt.timezone.utc)
+    limite = (adesso - dt.timedelta(hours=ETA_MINIMA_ORE)).isoformat()
+    return [p for p in stat["post"].values() if p["data"] <= limite and p.get("aggiornato")]
+
+
+def confronti(posts):
+    """[(dimensione, valore, mediana views, n, mediana di tutti)] ordinati dal piu' sopra la media."""
+    if len(posts) < 2 * MINIMO:
+        return []
+    tutti = statistics.median(p.get("views", 0) for p in posts) or 1
+    out = []
+    dimensioni = ("formato", "lingua", "palette", "musica", "testa", "avatar", "auto")
+    for d in dimensioni + ("titolo_numero", "titolo_domanda", "titolo_corto", "titolo_top", "fascia"):
+        gruppi = {}
+        for p in posts:
+            if d in dimensioni:
+                v = p.get(d)
+            elif d == "fascia":
+                v = p["data"][11:13] + "h UTC"
+            else:
+                v = caratteristiche(p.get("titolo"))[d]
+            if v is not None:
+                gruppi.setdefault(str(v), []).append(p.get("views", 0))
+        if len(gruppi) < 2:
+            continue
+        for v, lista in gruppi.items():
+            if len(lista) >= MINIMO:
+                out.append({"dimensione": d, "valore": v, "mediana": statistics.median(lista), "n": len(lista),
+                            "rapporto": round(statistics.median(lista) / tutti, 2)})
+    return sorted(out, key=lambda c: -c["rapporto"])
+
+
+SPIEGA = {"titolo_numero": ("Titles WITH a number", "Titles WITHOUT a number"),
+          "titolo_domanda": ("Titles ending with a question", "Titles that are statements"),
+          "titolo_corto": ("Short titles (<=45 chars)", "Longer titles (>45 chars)"),
+          "titolo_top": ("'Top 5' titles", "Non-countdown titles")}
+
+
+def scrivi_lezioni(conf):
+    """Regole in inglese (le leggono gli agent): solo differenze nette (>= 1.3x o <= 0.75x della mediana)."""
+    righe = []
+    for c in conf:
+        if 0.75 < c["rapporto"] < 1.3:
+            continue
+        verso = "get" if c["rapporto"] >= 1 else "only get"
+        if c["dimensione"] in SPIEGA:
+            chi = SPIEGA[c["dimensione"]][0 if c["valore"] == "True" else 1]
+        elif c["dimensione"] in ("formato", "lingua", "fascia"):
+            chi = f"{c['dimensione'].capitalize()} '{c['valore']}' videos"
+        elif c["dimensione"] in ("avatar", "auto"):
+            continue
+        else:
+            chi = f"Videos with {c['dimensione']} '{c['valore']}'"
+        righe.append(f"{chi} {verso} {c['rapporto']}x the median views ({c['n']} posts)")
+    return righe[:10]
+
+
+def stile_da_views(conf):
+    pref = {"palette": [], "musica": []}
+    evita = {"palette": [], "musica": []}
+    for c in conf:
+        if c["dimensione"] in pref:
+            if c["rapporto"] >= 1.3:
+                pref[c["dimensione"]].append(c["valore"])
+            elif c["rapporto"] <= 0.6:
+                evita[c["dimensione"]].append(c["valore"])
+    return {"palette_preferite": pref["palette"], "musiche_preferite": pref["musica"],
+            "palette_evitare": evita["palette"], "musiche_evitare": evita["musica"]}
+
+
+def lezioni():
+    """Le regole imparate dalle views (per prompt e revisore)."""
+    return lezioni_from(carica(STATISTICHE, {}) or {})
+
+
+def stile():
+    return (carica(STATISTICHE, {}) or {}).get("stile") or {}
+
+
+def lezioni_ai(posts, chiave):
+    """Gemini confronta i titoli migliori e peggiori: 3-5 regole concrete. Solo con abbastanza dati."""
+    if not chiave or len(posts) < 10:
+        return [], ""
+    import scrittore
+    ordinati = sorted(posts, key=lambda p: -p.get("views", 0))
+    riga = lambda p: f"- {p.get('views', 0)} views · {p['lingua']} · {p.get('formato')} · \"{p.get('titolo', '')}\""
+    prompt = ("These are Shorts/TikTok/Reels of a space channel with their real views.\nTOP:\n"
+              + "\n".join(riga(p) for p in ordinati[:8]) + "\nBOTTOM:\n" + "\n".join(riga(p) for p in ordinati[-8:])
+              + "\nWhat do the top ones share that the bottom ones miss (topic, angle, title wording, number, length)? "
+              'Return ONLY JSON: {"regole": ["3-5 short imperative rules in English for the scriptwriter, based only on this data"], '
+              '"riassunto": "2 lines in Italian for the owners"}')
+    try:
+        out = scrittore.gemini(chiave, prompt, 0.3)
+        return [str(r) for r in out.get("regole") or []][:5], str(out.get("riassunto") or "")
+    except Exception as e:
+        print("   Statistiche: analisi AI non riuscita", str(e)[:100])
+        return [], ""
+
+
+def resoconto(stat, posts):
+    if not posts:
+        return "📈 Statistiche: nessun video ancora con views lette (servono YOUTUBE_API_KEY o le metriche di Buffer)."
+    tot = sum(p.get("views", 0) for p in posts)
+    top = sorted(posts, key=lambda p: -p.get("views", 0))[:5]
+    righe = [f"📈 STATISTICHE · {len(posts)} post con almeno 2 giorni · {tot:,} views".replace(",", "."),
+             "\n🏆 I migliori:"] + [f"{i + 1}. {p.get('views', 0):,} · {p['lingua'].upper()} · {p.get('titolo', '')[:55]}".replace(",", ".")
+                                    for i, p in enumerate(top)]
+    conf = stat.get("confronti") or []
+    sopra = [c for c in conf if c["rapporto"] >= 1.3][:4]
+    sotto = [c for c in conf if c["rapporto"] <= 0.75][-3:]
+    if sopra:
+        righe.append("\n✅ Funziona:\n" + "\n".join(f"• {c['dimensione']} = {c['valore']}: {c['rapporto']}x ({c['n']})" for c in sopra))
+    if sotto:
+        righe.append("\n⚠️ Rende meno:\n" + "\n".join(f"• {c['dimensione']} = {c['valore']}: {c['rapporto']}x ({c['n']})" for c in sotto))
+    auto = [p.get("views", 0) for p in posts if p.get("auto")]
+    mano = [p.get("views", 0) for p in posts if not p.get("auto")]
+    if len(auto) >= MINIMO and len(mano) >= MINIMO:
+        righe.append(f"\n🤖 Usciti da soli (revisore): mediana {statistics.median(auto):,.0f} views · "
+                     f"approvati a mano: {statistics.median(mano):,.0f}".replace(",", "."))
+    if stat.get("riassunto_ai"):
+        righe.append("\n🧠 " + stat["riassunto_ai"])
+    righe.append("\nLe regole nuove valgono gia' per i video di stanotte.")
+    return "\n".join(righe)
+
+
+def main():
+    stat = carica_stato()
+    pub = carica(os.path.join(RADICE, "pubblica.json"), {})
+    n = nuovi_post(pub, comune.gruppi(), stat)
+    print(f"Statistiche: {n} post nuovi, {len(stat['post'])} in tutto")
+    aggiorna_metriche(stat)
+    posts = maturi(stat)
+    stat["confronti"] = confronti(posts)
+    stat["lezioni"] = scrivi_lezioni(stat["confronti"])
+    stat["stile"] = stile_da_views(stat["confronti"])
+    oggi = dt.date.today()
+    settimanale = stat.get("ultimo_resoconto", "") <= (oggi - dt.timedelta(days=7)).isoformat()
+    if settimanale:
+        regole, riassunto = lezioni_ai(posts, (os.environ.get("GEMINI_API_KEY") or "").strip() or None)
+        if regole:
+            stat["lezioni_ai"], stat["riassunto_ai"] = regole, riassunto
+    stat["aggiornato"] = dt.datetime.now(dt.timezone.utc).isoformat()
+    print(json.dumps({"lezioni": lezioni_from(stat), "stile": stat["stile"]}, ensure_ascii=False, indent=1))
+    token = os.environ.get("TELEGRAM_BOT_TOKEN")
+    if token and (settimanale or os.environ.get("RESOCONTO") == "1"):
+        import feedback
+        feedback.manda(token, comune.destinatari(), resoconto(stat, posts))
+        stat["ultimo_resoconto"] = oggi.isoformat()
+    vecchi = sorted(stat["post"], key=lambda k: stat["post"][k]["data"])[:-3000]  # tetto: 3000 post
+    for k in vecchi:
+        stat["post"].pop(k)
+    salva(STATISTICHE, stat)
+
+
+def lezioni_from(stat):
+    return list(stat.get("lezioni") or []) + list(stat.get("lezioni_ai") or [])
+
+
+if __name__ == "__main__":
+    main()

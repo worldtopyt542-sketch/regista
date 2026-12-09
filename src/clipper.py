@@ -5,7 +5,7 @@ import json, os, shutil, subprocess, sys, traceback
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(__file__))
-import datetime, comune, editor, scopri, scrittore, sorgenti, telegram, top5
+import datetime, comune, editor, revisore, scopri, scrittore, sorgenti, telegram, top5
 from comune import ARCHIVIO, CONFIG, RADICE, carica, didascalia, lingue, salva
 
 STATO = os.path.join(RADICE, "clipper.json")
@@ -280,8 +280,9 @@ def lavora(url, cfg, chiavi, chat_id, arch, k):
                 video[cod] = (out, didascalia(t, cod, src["canale"], f"{c['punteggio']}/100" + ("" if ok else " · critic ⚠️")))
             gruppo["critic_ok"] = tutti_ok
             gruppo["auto"] = bool(soglia and tutti_ok and gruppo["punteggio"] >= soglia)
-            telegram.invia_gruppo(chiavi["telegram"], chat_id, gruppo, video,
-                                  f"{gruppo['punteggio']}/100 · {fonte['url']}")
+            video, extra = revisore.applica_e_didascalie(gruppo, chiavi.get("gemini"), video,
+                                                         f"{gruppo['punteggio']}/100 · {fonte['url']}")
+            telegram.invia_gruppo(chiavi["telegram"], chat_id, gruppo, video, extra)
             comune.salva_gruppo(gruppo)  # i file restano in output/: il workflow li conserva 7 giorni negli artifact
             fatte += 1
         except Exception as e:
@@ -325,7 +326,8 @@ def crea_top5(url, src, fonte, momenti, tutte, chiavi, chat_id, lavoro, L, cfg):
                                    "hashtags": comune.hashtag(t, cfg)}
         video[cod] = (out, didascalia(t, cod, src["canale"], "TOP 5" + ("" if ok else " · critic ⚠️")))
     gruppo["critic_ok"] = tutti_ok
-    telegram.invia_gruppo(chiavi["telegram"], chat_id, gruppo, video, f"TOP 5 · {fonte['url']}")
+    video, extra = revisore.applica_e_didascalie(gruppo, chiavi.get("gemini"), video, f"TOP 5 · {fonte['url']}")
+    telegram.invia_gruppo(chiavi["telegram"], chat_id, gruppo, video, extra)
     comune.salva_gruppo(gruppo)
 
 
