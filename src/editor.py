@@ -111,6 +111,17 @@ def logo_copertina():
     return os.path.join(os.path.dirname(ASSETS), b["logo_video"])
 
 
+def foto_profilo(lingua=None):
+    """Foto profilo del canale (quella caricata su YouTube/Instagram/TikTok) per la chiusura: brand.foto_profilo
+    con {lingua} (es. assets/profilo_{lingua}.png), poi assets/avatar_<lingua>.png, poi assets/avatar.png."""
+    lingua = lingua or LINGUA or _brand().get("lingua_principale", "en")
+    radice = os.path.dirname(ASSETS)
+    for p in (_brand().get("foto_profilo"), f"assets/avatar_{lingua}.png", "assets/avatar.png"):
+        if p and os.path.exists(os.path.join(radice, p.format(lingua=lingua))):
+            return os.path.join(radice, p.format(lingua=lingua))
+    return None
+
+
 CORNICE = 12  # spessore della barra-cornice
 
 # Combinazioni di colori: ogni video ne usa una (scelta da fatti.py), cosi' il canale non sembra sempre uguale.
@@ -166,6 +177,78 @@ def stella_path():
     return path
 
 
+TESTA_BARRA = "stella"  # testa della barra nel video in corso: "stella" o "razzo" (fatti.py la alterna fra i video)
+RAZZO = 92  # lato del razzo
+
+
+def razzo_path():
+    """Razzetto (disegnato qui, punta in su) con fiamma e alone, colori del video: testa alternativa della barra.
+    Nel filtro gira nelle 4 direzioni, cosi' punta sempre verso dove sta andando lungo la cornice."""
+    from PIL import Image, ImageDraw, ImageFilter
+    acc = colori()[0]
+    path = os.path.join(WORK, f"razzo_{acc.lstrip('#')}.png")
+    if os.path.exists(path):
+        return path
+    os.makedirs(WORK, exist_ok=True)
+    ss = 4
+    n = RAZZO * ss
+    a = tuple(int(acc.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4))
+    ink = (20, 18, 31, 255)
+    im = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    alone = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    da = ImageDraw.Draw(alone)
+    da.ellipse([n * 0.3, n * 0.62, n * 0.7, n * 0.98], fill=(255, 140, 30, 210))
+    da.ellipse([n * 0.3, n * 0.1, n * 0.7, n * 0.75], fill=a + (130,))
+    im.alpha_composite(alone.filter(ImageFilter.GaussianBlur(7 * ss)))
+    d = ImageDraw.Draw(im)
+    cx, w = n / 2, n * 0.24  # meta' larghezza del corpo
+    # fiamma: esterna arancio, interna gialla
+    d.polygon([(cx - w * 0.55, n * 0.72), (cx, n * 0.99), (cx + w * 0.55, n * 0.72)], fill=(255, 120, 20, 255))
+    d.polygon([(cx - w * 0.3, n * 0.72), (cx, n * 0.89), (cx + w * 0.3, n * 0.72)], fill=(255, 230, 90, 255))
+    # alette
+    for s in (-1, 1):
+        d.polygon([(cx + s * w * 0.8, n * 0.48), (cx + s * w * 1.55, n * 0.72), (cx + s * w * 1.5, n * 0.8),
+                   (cx + s * w * 0.8, n * 0.72)], fill=a + (255,), outline=ink, width=3 * ss)
+    # corpo con punta ogivale
+    corpo = [(cx - w, n * 0.74), (cx - w, n * 0.38)]
+    for k in range(1, 20):
+        t = k / 20
+        corpo.append((cx - w * (1 - t) ** 0.6, n * 0.38 - n * 0.32 * t))
+    corpo.append((cx, n * 0.04))
+    corpo += [(2 * cx - x, y) for x, y in reversed(corpo[1:-1])] + [(cx + w, n * 0.74)]
+    d.polygon(corpo, fill=(240, 242, 250, 255), outline=ink, width=3 * ss)
+    # punta colorata e oblo'
+    punta = [(x, y) for x, y in corpo if y <= n * 0.2]
+    d.polygon(punta, fill=a + (255,), outline=ink, width=3 * ss)
+    r = w * 0.48
+    d.ellipse([cx - r, n * 0.42 - r, cx + r, n * 0.42 + r], fill=(60, 120, 230, 255), outline=ink, width=3 * ss)
+    d.ellipse([cx - r * 0.45, n * 0.42 - r * 0.6, cx - r * 0.05, n * 0.42 - r * 0.2], fill=(200, 230, 255, 255))
+    im.resize((RAZZO, RAZZO), Image.LANCZOS).save(path)
+    return path
+
+
+def testa_path():
+    return razzo_path() if TESTA_BARRA == "razzo" else stella_path()
+
+
+def _overlay_razzo(base, razzo, p, uscita):
+    """Il razzo punta nella direzione di marcia: giu' (lato sinistro), destra (in basso), su (lato destro),
+    sinistra (in alto). Quattro copie ruotate, ognuna accesa solo sul suo lato."""
+    per = 2 * (W + H)
+    p = f"min({p},{per - 1})"
+    lati = [(f"lt({p},{H})", "hflip,vflip"), (f"between({p},{H},{H + W - 0.001})", "transpose=1"),
+            (f"between({p},{H + W},{2 * H + W - 0.001})", "null"), (f"gte({p},{2 * H + W})", "transpose=2")]
+    x, y = _testa(p, "x", RAZZO), _testa(p, "y", RAZZO)
+    out = f"{razzo}format=rgba,split=4[rz0][rz1][rz2][rz3];"
+    prima = base
+    for k, (quando, rot) in enumerate(lati):
+        dopo = uscita if k == 3 else f"[rzo{k}]"
+        out += (f"[rz{k}]{rot}[rzr{k}];{prima}[rzr{k}]overlay=x='{x}':y='{y}':shortest=1:"
+                f"enable='{quando}'{dopo}" + (";" if k < 3 else ""))
+        prima = dopo
+    return out
+
+
 def filtro_marchio(d, ingresso, logo, uscita, y_logo=LOGO_Y, stella=None):
     """Pezzo di filtergraph: logo piccolo in alto a sinistra (filigrana) + barra di avanzamento a cornice.
     La cornice si colora col tempo partendo dall'angolo in alto a sinistra: giu' a sinistra, a destra in basso,
@@ -181,14 +264,15 @@ def filtro_marchio(d, ingresso, logo, uscita, y_logo=LOGO_Y, stella=None):
             f"[m1][gi]overlay=x='min(0,{p}-{H}-{W})':y={H - T}:shortest=1[m2];"
             f"[m2][dx]overlay=x={W - T}:y='max(0,{2 * H + W}-{p})':shortest=1[m3];"
             f"[m3][su]overlay=x='max(0,{per}-{p})':y=0:shortest=1[m4];"
-            + (f"{stella}format=rgba[st];[m4][st]overlay=x='{_testa(p, 'x')}':y='{_testa(p, 'y')}':shortest=1[m5];"
+            + ((_overlay_razzo("[m4]", stella, p, "[m5]") + ";" if TESTA_BARRA == "razzo" else
+                f"{stella}format=rgba[st];[m4][st]overlay=x='{_testa(p, 'x')}':y='{_testa(p, 'y')}':shortest=1[m5];")
                if stella else "")
             + f"[{'m5' if stella else 'm4'}][logo]overlay=x={LOGO_X}:y={y_logo}{':shortest=1' if stella else ''}{uscita}")
 
 
-def _testa(p, asse):
+def _testa(p, asse, S=STELLA):
     """Posizione (angolo in alto a sinistra) della stella sulla testa della barra: stesso giro della cornice."""
-    T, S, per = CORNICE, STELLA, 2 * (W + H)
+    T, per = CORNICE, 2 * (W + H)
     p = f"min({p},{per - 1})"
     if asse == "x":
         e = f"if(lt({p},{H}),{T / 2},if(lt({p},{H + W}),{p}-{H},if(lt({p},{2 * H + W}),{W - T / 2},{per}-{p})))"
@@ -202,7 +286,7 @@ def marchia(video, out):
     d = durata(video)
     con_stella = _brand().get("stella_barra", True)
     fc = filtro_marchio(d, "[0:v]", "[1:v]", "[v]", stella="[2:v]" if con_stella else None)
-    extra = ["-loop", "1", "-i", stella_path()] if con_stella else []
+    extra = ["-loop", "1", "-i", testa_path()] if con_stella else []
     run(["ffmpeg", "-y", "-i", video, "-loop", "1", "-i", logo_path(), *extra, "-filter_complex", fc,
          "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-maxrate", "3M",
          "-bufsize", "6M", "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", out])
@@ -210,6 +294,29 @@ def marchia(video, out):
 
 
 FONTE_DETTA = {"en": "SOURCE", "it": "FONTE", "es": "FUENTE"}
+
+
+FONTE_FS, FONTE_PAD_X, FONTE_PAD_Y, FONTE_X, FONTE_BASSO = 30, 20, 12, 44, 70
+
+
+def righe_fonte(testo, dur, acc):
+    """'SOURCE: NASA' in UN solo riquadro scuro arrotondato (un'unica forma vettoriale, poi il testo sopra senza box):
+    con BorderStyle 3 libass disegnava un box per pezzo di colore e i due rettangoli si sovrapponevano."""
+    from PIL import ImageFont
+    fp = os.path.join(ASSETS, "fonts", "InterDisplay-Black.otf")
+    a, d = ImageFont.truetype(fp, 100).getmetrics()  # in ASS la dimensione e' l'altezza di riga, non l'em
+    f = ImageFont.truetype(fp, round(FONTE_FS * 100 / (a + d)))
+    w = round(f.getlength(testo) + 2 * FONTE_PAD_X)
+    h = round(FONTE_FS * 1.15 + 2 * FONTE_PAD_Y)
+    x0, y0, r = FONTE_X, H - FONTE_BASSO - h, h // 2
+    k = round(r * 0.45)  # pillola: angoli tondi con curve di Bezier
+    forma = (f"m {r} 0 l {w - r} 0 b {w - k} 0 {w} {r - k} {w} {r} b {w} {h - r + k} {w - k} {h} {w - r} {h} "
+             f"l {r} {h} b {k} {h} 0 {h - r + k} 0 {r} b 0 {r - k} {k} 0 {r} 0")
+    parola, _, resto = testo.partition(":")
+    return [f"Dialogue: 0,{t_ass(0)},{t_ass(dur)},Fonte,,0,0,0,,{{\\an7\\pos({x0},{y0})\\bord0\\shad0"
+            f"\\1c&H1A0E0B&\\1a&H30&\\p1}}{forma}{{\\p0}}",
+            f"Dialogue: 1,{t_ass(0)},{t_ass(dur)},Fonte,,0,0,0,,{{\\an4\\pos({x0 + FONTE_PAD_X},{y0 + h // 2})"
+            f"\\bord0\\shad0\\fs{FONTE_FS}\\c{acc}&}}{parola}:{{\\c&H00FFFFFF&}}{resto}"]
 
 
 def righe_classifica(classifica, attuale, dur, acc):
@@ -297,7 +404,7 @@ def scrivi_ass(path, gruppi, etichetta, dur, credito, hook="", font=None, cap=84
         # testata fissa per tutto il video (come gli Shorts di riferimento): chi scorre senza audio capisce subito
         f"Style: Testa,{font},54,&H00FFFFFF,&H000000FF,{box_ass},&H00000000,-1,0,0,0,100,100,0,0,3,16,0,8,100,100,215,1",
         # riquadro fonte: piccolo, in basso a sinistra, sopra la cornice; non ruba l'occhio ai sottotitoli
-        f"Style: Fonte,{font},28,&H30FFFFFF,&H000000FF,&H70000000,&H00000000,-1,0,0,0,100,100,1,0,3,10,0,1,44,100,70,1",
+        f"Style: Fonte,{font},30,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1",
         f"Style: Cta,{font},54,&H00000000,&H000000FF,{acc},&H00000000,-1,0,0,0,100,100,0,0,3,14,0,2,100,100,400,1",
         # classifica laterale: righe piccole a sinistra, ognuna nel suo riquadro scuro semitrasparente
         f"Style: Lista,{font},36,&H00FFFFFF,&H000000FF,&H70000000,&H00000000,-1,0,0,0,100,100,0,0,3,8,0,4,0,0,0,1",
@@ -330,8 +437,7 @@ def scrivi_ass(path, gruppi, etichetta, dur, credito, hook="", font=None, cap=84
             righe.append(f"Dialogue: 0,{t_ass(a)},{t_ass(b)},Cap,,0,0,0,,{txt}")
     if fonte:
         parola = FONTE_DETTA.get(lingua, "SOURCE")
-        righe.append(f"Dialogue: 0,{t_ass(0)},{t_ass(dur)},Fonte,,0,0,0,,"
-                     f"{{\\c{acc}&}}{parola}{{\\c&H30FFFFFF&}} \u00b7 {pulisci(fonte).upper()}")
+        righe += righe_fonte(f"{parola}: {pulisci(fonte).upper()}", dur, acc)
     if credito:  # vuoto = credito solo nella descrizione del post
         righe.append(f"Dialogue: 0,{t_ass(0)},{t_ass(dur)},Cred,,0,0,0,,{pulisci(credito)}")
     if cta and dur > 2:  # invito a seguire/commentare negli ultimi 3 s, entra con uno scatto
@@ -366,12 +472,13 @@ def monta_segmento(clip, audio, parole, testo, etichetta, credito, out, n, hook=
          "-t", f"{dur:.2f}", "-vf", vf, *af,
          "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
          "-c:a", "aac", "-ar", "44100", "-ac", "2", out])
-    if chiusura:  # schermata finale (logo, like e follow, canali) negli ultimi 3 s, entra in dissolvenza
+    if chiusura:  # schermata finale animata negli ultimi 3 s: il video si sfoca, entrano foto profilo, like e follow
+        import chiusura as ch
         da = max(0.3, dur - 3.2)
         tmp = out + ".fine.mp4"
-        run(["ffmpeg", "-y", "-i", out, "-loop", "1", "-i", chiusura, "-filter_complex",
-             f"[1:v]format=rgba,fade=t=in:st={da:.2f}:d=0.35:alpha=1[c];[0:v][c]overlay=0:0:shortest=1[v]",
-             "-map", "[v]", "-map", "0:a", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+        run(["ffmpeg", "-y", "-i", out, *ch.ingresso_ffmpeg(chiusura, da), "-filter_complex",
+             ch.filtro_ffmpeg("[0:v]", 1, da, "[v]", dur if chiusura.endswith(".mov") else None),
+             "-map", "[v]", "-map", "0:a", "-t", f"{dur:.2f}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
              "-pix_fmt", "yuv420p", "-c:a", "copy", tmp])
         os.replace(tmp, out)
     if avatar:  # mascotte parlante in basso a destra (navicella; "robot" = il robottino di prima), la bocca segue la voce
