@@ -84,16 +84,18 @@ def metadati(servizio, titolo, privacy="public"):
 
 def pubblica(url_video, titolo, testo, servizi=("tiktok", "instagram", "youtube"), ammessi=None, privacy="public"):
     """Pubblica subito il video (link pubblico) sui canali Buffer dei servizi scelti.
-    ammessi: lista di id canale (una lingua = le sue pagine); None = tutti i canali."""
+    ammessi: lista di id canale (una lingua = le sue pagine); None = tutti i canali.
+    testo: lo stesso per tutti, oppure {servizio: (titolo, testo)} su misura (src/testi_post.py)."""
     esiti = []
     for c in canali():
         if c["service"] not in servizi or c["isDisconnected"]:
             continue
         if ammessi is not None and c["id"] not in ammessi:
             continue
-        inp = {"channelId": c["id"], "text": testo, "mode": "shareNow", "schedulingType": "automatic",
-               "assets": [{"video": {"url": url_video, "metadata": {"title": titolo[:100]}}}],
-               "metadata": metadati(c["service"], titolo, privacy)}
+        t_titolo, t_testo = testo.get(c["service"], (titolo, "")) if isinstance(testo, dict) else (titolo, testo)
+        inp = {"channelId": c["id"], "text": t_testo, "mode": "shareNow", "schedulingType": "automatic",
+               "assets": [{"video": {"url": url_video, "metadata": {"title": t_titolo[:100]}}}],
+               "metadata": metadati(c["service"], t_titolo, privacy)}
         try:
             r = gql(CREA, {"i": inp})["createPost"]
             if r["__typename"] == "PostActionSuccess":
