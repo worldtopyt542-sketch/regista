@@ -175,7 +175,7 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
                 pezzi.append(pz)
             os.makedirs(os.path.dirname(video), exist_ok=True)
             editor.unisci(pezzi, video, musica=(var.get("musica") or True) if fcfg.get("musica", True) and not suoni else False)
-            editor.marchia(video, video + ".m.mp4"); os.replace(video + ".m.mp4", video)
+            editor.marchia(video, video + ".m.mp4", 3.2 if fine else 0); os.replace(video + ".m.mp4", video)
 
         video = os.path.join(RADICE, "output", nome.replace(".mp4", f"_{cod}.mp4"))
         monta(t["frasi"], video)
