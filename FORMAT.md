@@ -30,7 +30,7 @@ punteggio alto e Critic OK vanno in programma da sole. Ogni lingua esce sui **su
 1. **Scale Check** — "Quanto e' grande davvero?": un oggetto (stella, balena, vulcano) confrontato con cose note,
    barre/sagome disegnate da ffmpeg sopra filmati NASA/Pixabay. Riusa `fatti.py` con un prompt diverso.
 2. **Launch Recap** — ogni lancio della settimana in 30 s, dai video NASA/SpaceX con licenza libera.
-3. **Animal POV** — "Una giornata da…" con clip CC BY di natura e voce in prima persona.
+3. ~~**Animal POV**~~ — abbandonato: dal 09/12 il canale e' solo spazio.
 4. **Then vs Now** — immagini NASA dello stesso luogo in anni diversi (ghiacciai, laghi, citta' di notte).
 5. **Versione lunga TikTok (65-75 s)** — ogni Facts ha anche una versione con una frase "extra" per fatto e le stesse clip; va SOLO su TikTok, che paga solo i video da 1 minuto (Creator Rewards: 10.000 follower, 100.000 views in 30 giorni). Se esce sotto i 61 s si usa la corta. `config.json -> fatti.tiktok_lungo`.
 

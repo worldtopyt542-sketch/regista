@@ -7,7 +7,7 @@
   "colore": "#FFD400",
   "logo_video": "assets/logo_video.png",
   "font": "Inter Display Black",
-  "nicchia": "Planet Off Scale: jaw-dropping real videos of space and rocket launches, wild animals and nature, and incredible moments caught on camera",
+  "nicchia": "Planet Off Scale: mind-blowing facts about the universe and deep space: black holes, galaxies, stars, planets, moons, rocket launches and space missions, with real NASA, ESA, Hubble and James Webb footage",
   "tono": "energetic, awe-filled narrator: short punchy sentences, a striking real number in every fact, a surprising twist, never dark",
   "hashtag_fissi": [
    "#shorts",
@@ -22,21 +22,21 @@
   },
   "_bio": "Descrizioni dei profili da incollare a mano (TikTok e Instagram non hanno API per cambiarle, Buffer neanche). Limiti: TikTok 80 caratteri, Instagram 150, YouTube 1000 (controllati da tests/test_bio.py).",
   "bio": {
-   "en": {
-    "tiktok": "Space facts that sound fake 🤯 Your brain won't survive #1",
-    "instagram": "🤯 The universe is NOT the size you think\n🪐 Facts so huge they feel fake (they're real)\n⚠️ #1 breaks brains. Daily.\n📚 NASA · ESA · ESO\n👇 Follow",
-    "youtube": "⚠️ Warning: these videos will make Earth feel tiny. 🤯\n\nA star big enough to hold 1 billion Suns. A void with almost nothing in it for hundreds of millions of light-years. Real sounds recorded in space. Every day we drop the facts that sound fake... and are 100% real.\n\n🚀 Top 5 countdowns where #1 breaks your brain\n🪐 Size checks you can't unsee\n🔊 Real sounds from space\n🌌 Slow cosmic journeys to chill\n\nEvery number is checked against NASA, ESA and ESO. Footage: NASA (public domain), ESA/Hubble, ESA/Webb and ESO (CC BY 4.0), full credits in every description.\n\n🔔 Subscribe now. Comment the fact you STILL can't believe."
-   },
-   "it": {
-    "tiktok": "Fatti sullo spazio che sembrano falsi 🤯 Il #1 ti spacca il cervello",
-    "instagram": "🤯 L'universo NON è grande come pensi\n🪐 Fatti così enormi da sembrare falsi (sono veri)\n⚠️ Il #1 ti spacca il cervello\n📚 NASA · ESA · ESO\n👇 Seguici",
-    "youtube": "⚠️ Attenzione: dopo questi video la Terra ti sembrerà minuscola. 🤯\n\nUna stella in cui entrerebbero 1 miliardo di Soli. Un vuoto quasi senza niente dentro per centinaia di milioni di anni luce. Suoni veri registrati nello spazio. Ogni giorno i fatti che sembrano falsi... e sono veri al 100%.\n\n🚀 Top 5 dove il numero 1 ti spacca il cervello\n🪐 Confronti di grandezza che non dimentichi più\n🔊 Suoni veri dallo spazio\n🌌 Viaggi cosmici lenti per rilassarti\n\nOgni numero è controllato su NASA, ESA ed ESO. Filmati: NASA (pubblico dominio), ESA/Hubble, ESA/Webb ed ESO (CC BY 4.0), crediti completi in ogni descrizione.\n\n🔔 Iscriviti ora. Scrivi nei commenti il fatto a cui ANCORA non credi."
-   },
-   "es": {
-    "tiktok": "Datos del espacio que parecen falsos 🤯 El #1 te rompe la cabeza",
-    "instagram": "🤯 El universo NO es del tamaño que crees\n🪐 Datos tan enormes que parecen falsos (son reales)\n⚠️ El #1 te rompe la cabeza\n📚 NASA · ESA · ESO\n👇 Síguenos",
-    "youtube": "⚠️ Cuidado: después de estos videos la Tierra te parecerá diminuta. 🤯\n\nUna estrella donde cabrían 1.000 millones de Soles. Un vacío casi sin nada durante cientos de millones de años luz. Sonidos reales grabados en el espacio. Cada día, los datos que parecen falsos... y son 100% reales.\n\n🚀 Top 5 donde el número 1 te rompe la cabeza\n🪐 Comparaciones de tamaño que no vas a olvidar\n🔊 Sonidos reales del espacio\n🌌 Viajes cósmicos lentos para relajarte\n\nCada número está comprobado con NASA, ESA y ESO. Imágenes: NASA (dominio público), ESA/Hubble, ESA/Webb y ESO (CC BY 4.0), créditos completos en cada descripción.\n\n🔔 Suscríbete ya. Comenta el dato que TODAVÍA no te crees."
-   }
+    "en": {
+      "tiktok": "🌌 Deep space facts that sound fake 🕳️ Black holes, galaxies, NASA & Webb",
+      "instagram": "🌌 Universe & deep space facts that sound fake\n🕳️ Black holes · galaxies · exoplanets\n🔭 Real NASA, ESA & James Webb footage\n👇 #1 breaks brains. Daily",
+      "youtube": "🌌 The universe is bigger, stranger and scarier than you think. Deep space facts, black holes, galaxies, exoplanets and alien worlds, explained in under a minute with real NASA, ESA, Hubble and James Webb Space Telescope footage.\n\n🕳️ Black holes, neutron stars and supernovas\n🪐 Planets where it rains diamonds\n🔭 James Webb and Hubble discoveries\n🚀 Rocket launches and space missions\n🔊 Real sounds recorded in space\n\nEvery number is checked against NASA, ESA and ESO. Footage: NASA (public domain), ESA/Hubble, ESA/Webb and ESO (CC BY 4.0), full credits in every description.\n\n🔔 Subscribe for a new space fact every day. Comment the one you STILL can't believe.\n\n#space #universe #astronomy #blackhole #nasa #jameswebb"
+    },
+    "it": {
+      "tiktok": "🌌 Fatti sull'universo che sembrano falsi 🕳️ Buchi neri, galassie, NASA e Webb",
+      "instagram": "🌌 Universo e spazio profondo: fatti che sembrano falsi\n🕳️ Buchi neri · galassie · esopianeti\n🔭 Video veri NASA, ESA e James Webb\n👇 Uno nuovo al giorno",
+      "youtube": "🌌 L'universo è più grande, più strano e più spaventoso di quanto pensi. Curiosità sullo spazio profondo, buchi neri, galassie, esopianeti e mondi alieni, spiegate in meno di un minuto con immagini vere di NASA, ESA, Hubble e telescopio James Webb.\n\n🕳️ Buchi neri, stelle di neutroni e supernove\n🪐 Pianeti dove piovono diamanti\n🔭 Le scoperte di James Webb e Hubble\n🚀 Lanci di razzi e missioni spaziali\n🔊 Suoni veri registrati nello spazio\n\nOgni numero è controllato su NASA, ESA ed ESO. Filmati: NASA (pubblico dominio), ESA/Hubble, ESA/Webb ed ESO (CC BY 4.0), crediti completi in ogni descrizione.\n\n🔔 Iscriviti: un fatto sullo spazio ogni giorno. Scrivi nei commenti quello a cui ANCORA non credi.\n\n#spazio #universo #astronomia #buconero #nasa #jameswebb"
+    },
+    "es": {
+      "tiktok": "🌌 Datos del universo que parecen falsos 🕳️ Agujeros negros, galaxias, NASA",
+      "instagram": "🌌 Universo y espacio profundo: datos que parecen falsos\n🕳️ Agujeros negros · galaxias\n🔭 Imágenes reales NASA, ESA y James Webb\n👇 Uno nuevo cada día",
+      "youtube": "🌌 El universo es más grande, más extraño y más aterrador de lo que crees. Datos del espacio profundo, agujeros negros, galaxias, exoplanetas y mundos alienígenas, explicados en menos de un minuto con imágenes reales de NASA, ESA, Hubble y el telescopio James Webb.\n\n🕳️ Agujeros negros, estrellas de neutrones y supernovas\n🪐 Planetas donde llueven diamantes\n🔭 Descubrimientos de James Webb y Hubble\n🚀 Lanzamientos de cohetes y misiones espaciales\n🔊 Sonidos reales grabados en el espacio\n\nCada número está comprobado con NASA, ESA y ESO. Imágenes: NASA (dominio público), ESA/Hubble, ESA/Webb y ESO (CC BY 4.0), créditos completos en cada descripción.\n\n🔔 Suscríbete: un dato del espacio cada día. Comenta el que TODAVÍA no te crees.\n\n#espacio #universo #astronomia #agujeronegro #nasa #jameswebb"
+    }
   }
  },
  "modello_gemini": "auto",
@@ -83,26 +83,7 @@
   "ore_per_blocco": 3,
   "top5_al_giorno": 2,
   "min_views": 1000000,
-  "ricerche": [
-   "rocket launch footage",
-   "SpaceX launch",
-   "space station footage",
-   "astronaut spacewalk",
-   "solar eclipse timelapse",
-   "meteor caught on camera",
-   "wild animals documentary",
-   "animal encounter caught on camera",
-   "ocean creatures documentary",
-   "volcano eruption footage",
-   "tornado caught on camera",
-   "storm chasing footage",
-   "caught on camera incredible",
-   "nature documentary",
-   "drone footage nature",
-   "northern lights timelapse",
-   "lightning slow motion",
-   "whale encounter"
-  ]
+  "ricerche": ["rocket launch footage", "SpaceX launch", "Starship launch", "space station footage", "astronaut spacewalk", "ISS timelapse earth", "solar eclipse timelapse", "meteor caught on camera", "fireball meteor", "northern lights from space", "James Webb telescope", "Hubble telescope images", "Mars rover footage", "moon landing footage", "rocket landing", "telescope timelapse milky way", "comet timelapse", "sun solar flare footage"]
  },
  "fatti": {
   "al_giorno": 5,
@@ -110,26 +91,7 @@
   "fuso": "Europe/Rome",
   "trend_scout": true,
   "auto_se_critic_ok": false,
-  "temi": [
-   "the biggest stars and black holes",
-   "the sun's raw power",
-   "life on the International Space Station",
-   "the deepest parts of the ocean",
-   "the largest animals that ever lived",
-   "the fastest animals on Earth",
-   "volcanoes and supervolcanoes",
-   "tornadoes and hurricanes from space",
-   "the moons of Jupiter and Saturn",
-   "rocket launches by the numbers",
-   "Mars, the red planet",
-   "how small Earth is in the universe",
-   "animal superpowers",
-   "the tallest trees and biggest forests",
-   "lightning and electrical phenomena",
-   "comets, asteroids and meteors",
-   "Earth's most extreme places",
-   "migrations across the planet"
-  ],
+  "temi": ["black holes and neutron stars", "the biggest stars in the universe", "the sun's raw power", "life on the International Space Station", "galaxies and the Milky Way", "the moons of Jupiter and Saturn", "rocket launches by the numbers", "Mars, the red planet", "how small Earth is in the universe", "exoplanets and alien worlds", "nebulae and star birth", "comets, asteroids and meteors", "Earth seen from space", "the James Webb telescope's discoveries", "supernovas and dying stars", "the edge of the observable universe", "space missions and probes", "mysteries of dark matter and dark energy"],
   "musica": true,
   "cta_finale": true,
   "velocita_voce": "+12%",

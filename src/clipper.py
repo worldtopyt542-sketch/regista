@@ -106,7 +106,7 @@ Below are candidate moments (absolute seconds): what is said, plus 2 frames of e
 Pick the {k} BEST self-contained clips:
 - 12-35 seconds; the FIRST 2 seconds must already show the most striking image or action (no slow intro,
   no title cards, no talking head); end right after the payoff (launch, catch, impact, reveal). No dead air.
-- Prefer: sheer scale (huge/tiny), raw power of nature, rare animal behaviour, rocket launches and space views,
+- Prefer: sheer scale (huge/tiny), rocket launches and landings, spacewalks, Earth and stars seen from orbit,
   "how is this real" moments, near misses, satisfying perfect timing.
 - Each clip must make sense without context. Avoid moments with intros/outros, sponsor reads, logos of other
   channels, watermarks or on-screen text from the original, and loud copyrighted music.
