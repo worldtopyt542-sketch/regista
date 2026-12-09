@@ -4,6 +4,14 @@
 - Tema: Planet Off Scale = SOLO universo e spazio profondo (buchi neri, galassie, stelle, pianeti, lune, lanci e missioni). Niente animali/natura: deciso il 09/12. SOLO video YouTube Creative Commons BY (licenza verificata da `scopri.verifica`, anche per i link manuali) o NASA pubblico dominio / ESA-Hubble, ESA-Webb, ESO (CC BY 4.0) / Pixabay / Pexels. Credito con autore, link e licenza sempre (`comune.attribuzione`). GTA abbandonato: non riproporlo.
 - Prodotto replicabile: brand kit in `config.json` -> `brand`, letto da `src/comune.py`. Niente nome del canale scritto nel codice. Catalogo format: `FORMAT.md`.
 - Format: Clip (`src/clipper.py`, notte), Top 5 (`src/top5.py`, dentro il clipper), Off Scale Facts (`src/fatti.py`, workflow "Off Scale Facts").
+- Look di default (Jaja, 09/12; vale per i video nuovi e per quelli rifatti, non tornare indietro):
+  - Logo ufficiale = quello delle foto profilo (`assets/logo_pianeta.png`, `brand.logo_icona`): bollino in alto a sinistra, copertine, avatar, foto profilo della chiusura. Se cambia il logo: si sostituisce il PNG e si lanciano `python src/logo.py` e `python src/avatar.py`.
+  - Un colore del logo per canale (`brand.colori_lingua`): EN giallo, IT turchese, ES arancio, su blu notte. Una lingua nuova prende un colore del logo.
+  - Chiusura animata (`src/chiusura.py`): video sfocato, foto profilo col "+", tocco su LIKE (cuoricini) e su FOLLOW (-> FOLLOWING). Niente pagina statica.
+  - Barra di avanzamento: stellina e razzo a video alterni (`variante()["testa"]`); il razzo punta dove va.
+  - Fonte: UN solo riquadro "SOURCE: NASA" (`editor.righe_fonte`), mai due box sovrapposti.
+  - Top 5: nella classifica laterale solo il numero per le posizioni non svelate, mai "???".
+- Rifare video vecchi: si rifanno per numero della scaletta (stessi soggetti, look nuovo), workflow "Off Scale Facts" con `numero` + `poi` + `blocco` (si rilancia da solo); i file vecchi escono dalla Release solo se c'e' il nuovo. I contenuti dei video vecchi piacevano: si cambia solo la grafica.
 - Ogni video prodotto = un **gruppo** (tutte le lingue) in `pronte/<id>.json` + un messaggio Telegram con un solo ✅. `auto_pubblica_sopra` programma da solo sopra quel punteggio.
 - Pubblicazione: `src/pubblica.py` ogni 15 min via Buffer (`src/buffer.py`); ogni lingua solo sui suoi canali (`pubblica.canali`). Il bot obbedisce al proprietario e ai membri che lui autorizza (pulsante "Autorizza"); i video vanno a tutti, il primo ✅ vale per tutti. Video online come asset di Release GitHub.
 - Stato (li scrive il bot, mai a mano): archivio.json (Facts + chat_id), clipper.json, pubblica.json (anche membri del bot e feedback), pronte/, linee_guida.json (regole imparate dai feedback, `src/feedback.py`). Vivono nel ramo `stato` (main e' protetto), cifrati con il secret `STATO_CHIAVE` (`<file>.enc`, il repo e' pubblico): i workflow li leggono con `.github/carica-stato.sh` e li salvano con `.github/salva-stato.sh`.
