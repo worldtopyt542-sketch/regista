@@ -13,7 +13,10 @@ template grafico. Per un canale nuovo si cambiano solo brand, ricerche, temi e `
 - **Credito** sempre visibile ("Clip: Autore (CC BY)" / "Footage: NASA").
 - **Invito a seguire** negli ultimi 2,5 s, tradotto per lingua (`brand.cta`).
 - Volume a -14 LUFS, controllato dal Critic.
-- Un avatar per lingua (`assets/avatar_<lingua>.png`, `python src/avatar.py`): stessa matrice, etichetta EN/IT/ES.
+- Un avatar per lingua (`assets/avatar_<lingua>.png`, `python src/avatar.py`): stessa matrice, etichetta EN/IT/ES nel colore del canale.
+- Logo ufficiale (`brand.logo_icona`, 09/12): filigrana in alto a sinistra, copertine e foto profilo della chiusura (`python src/logo.py` rifà bollino, scritta e `assets/profilo_<lingua>.png`).
+- Un colore del logo per canale (`brand.colori_lingua`): EN giallo, IT turchese, ES arancio, su blu notte. Vince sulla palette a rotazione.
+- Rifare video gia' fatti: workflow "Off Scale Facts" con `numero` (es. 1-12) e `poi` (es. 13-70): a blocchi di `blocco`, si rilancia da solo; i file vecchi escono dalla Release solo quando c'e' quello nuovo.
 
 ## Format attivi
 | Format | Da dove | Cosa | Quanti | Dove nel codice |
@@ -87,7 +90,7 @@ Foto NASA: quando i video NASA non bastano o sono sporchi, si usano le foto ad a
 
 - **Palette** (`editor.PALETTE`, ordine in `fatti.palette`): ogni video cambia colore di numero, parola detta, cornice e box del titolo.
 - **Cornice**: il tratto gia' percorso e' semitrasparente (60%).
-- **Riquadro fonte**: "SOURCE · NASA" (FONTE/FUENTE) piccolo in basso a sinistra, solo per NASA, ESA/Hubble, ESA/Webb, ESO. Niente loghi delle agenzie: il loro uso e' regolato e farebbe pensare a un'approvazione.
+- **Riquadro fonte**: "SOURCE: NASA" (FONTE/FUENTE) in UN solo riquadro arrotondato, piccolo in basso a sinistra, solo per NASA, ESA/Hubble, ESA/Webb, ESO. Niente loghi delle agenzie: il loro uso e' regolato e farebbe pensare a un'approvazione.
 - **Copertina** (`src/copertina.py`): per ogni lingua, dalla clip del #1, titolo nei colori del video; va su Telegram come cover e nella Release `anteprime`.
 - **Avatar parlante** (`src/robot.py`): robottino a blocchi disegnato da noi, bocca a tempo con la voce, in basso a destra; uno ogni `fatti.avatar_ogni` video.
 - **Voci** (`fatti.voci_prova`) e **musiche** (`src/musica.py`, `fatti.musiche`) ruotano. Le musiche sono sintetizzate da noi e si ispirano solo a composizioni in pubblico dominio (Strauss, Holst, Satie, "Twinkle Twinkle"); mai brani protetti.
@@ -106,7 +109,9 @@ Musiche nuove in `musica.py`: `deriva` (organo e piano lenti) e `nebbia` (pad e 
 Testo (scelto da Fra il 05/12: `poco`): `poco` = nome piccolo di ogni inquadratura tradotto per lingua; `zero` = nessuna scritta (stesso file per tutte le lingue).
 Le inquadrature generate sono animazioni artistiche: la descrizione del post lo dice sempre.
 Marchio e CTA (Fra, 05/12): logo in alto a sinistra e negli ultimi 3,5 s la stessa schermata finale di Facts
-(`chiusura.py`: logo, invito a like e follow, icone dei canali con l'handle della lingua).
+(`chiusura.py`, animata dal 09/12: il video si sfoca, entra la foto profilo del canale con il "+", un tocco su LIKE
+fa volare i cuoricini, un tocco su FOLLOW lo fa diventare FOLLOWING, sotto le icone dei canali).
+- **Barra di avanzamento**: la testa alterna fra i video la stellina e un razzo che punta sempre dove va (`editor.TESTA_BARRA`).
 Per chi segue #space #nasa #stars #universe: si parte subito sull'immagine (niente nero), una riga di gancio nei primi
 2,5 s ("Alza il volume", "40 secondi di puro universo"...), titolo col nome del pianeta o della foto ("Alla deriva
 verso Saturno 🌌 | spazio rilassante"), domanda per i commenti, hashtag #space #universe #stars #galaxy #cosmos

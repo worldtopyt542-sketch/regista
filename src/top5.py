@@ -79,6 +79,7 @@ def crea(url, src, momenti, tutte, chiave, lavoro, voce="en-US-GuyNeural", nicch
     out = {}
     for cod, lg in lingue.items():
         t = trad.get(cod) or base
+        editor.LINGUA = cod  # colore del canale (brand.colori_lingua)
         out[cod] = (monta(pezzi, items, tutte, t, cod, lg, src, lavoro), testi_post(t))
     return out
 

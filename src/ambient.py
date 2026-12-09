@@ -266,13 +266,14 @@ def finisci(base, dur, musica_wav, ass, out, fine=None):
     """Logo del canale in alto a sinistra, scritte (se ci sono), schermata finale col marchio e la call to action
     negli ultimi secondi, musica a -16 LUFS."""
     import editor
-    ingressi = ["-loop", "1", "-i", fine] if fine else []
+    import chiusura as ch
+    ingressi = ch.ingresso_ffmpeg(fine, dur - CHIUSURA) if fine else []
     filtro = f"[0:v]{editor.ass_filtro(ass) + ',' if ass else ''}null[b];" \
              f"[2:v]scale={editor.LOGO_LATO}:-1,format=rgba,colorchannelmixer=aa=0.85[l];" \
              f"[b][l]overlay=x={editor.LOGO_X}:y={editor.LOGO_Y}:shortest=1[m];"
     if fine:
-        filtro += f"[3:v]format=rgba,fade=t=in:st={dur - CHIUSURA:.2f}:d=0.6:alpha=1[f];" \
-                  f"[m][f]overlay=0:0:shortest=1,format=yuv420p[v];"
+        filtro += ch.filtro_ffmpeg("[m]", 3, dur - CHIUSURA, "[f]", dur if fine.endswith(".mov") else None) \
+                  + ";[f]format=yuv420p[v];"
     else:
         filtro += "[m]format=yuv420p[v];"
     filtro += f"[1:a]loudnorm=I=-16:TP=-1.5:LRA=11,afade=t=in:d=0.5,afade=t=out:st={dur - 2.5:.2f}:d=2.5[a]"
@@ -284,14 +285,15 @@ def finisci(base, dur, musica_wav, ass, out, fine=None):
 
 
 def schermata_finale(cartella, cod, cfg):
-    """La stessa chiusura di Off Scale Facts: logo, invito a like e follow, icone dei canali con l'handle."""
+    """La stessa chiusura animata di Off Scale Facts: foto profilo, like e follow, icone dei canali."""
     import chiusura, editor
     b = comune.brand(cfg)
     editor.LINGUA = cod
     handle = (comune.lingue(cfg).get(cod) or {}).get("handle") or b.get("handle", "")
     try:
-        return chiusura.crea(os.path.join(cartella, f"chiusura_{cod}.png"), editor.logo_copertina(),
-                             editor.colori()[0], cod, handle, b.get("chiusura"))
+        return chiusura.crea_animata(os.path.join(cartella, f"chiusura_{cod}.mov"), editor.logo_copertina(),
+                                     editor.colori()[0], cod, handle, b.get("chiusura"), b.get("chiusura_pulsanti"),
+                                     editor.foto_profilo(cod), b.get("nome", ""))
     except Exception as e:
         print("   chiusura non riuscita:", str(e)[:200])
         return None

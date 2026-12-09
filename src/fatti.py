@@ -44,7 +44,10 @@ def variante(cfg, k):
     avatar = bool(ogni) and k % ogni == ogni - 1
     if isinstance(stile.get("avatar"), bool):
         avatar = stile["avatar"]
-    return {"palette": pal[k % len(pal)], "musica": temi[k % len(temi)],
+    testa = "razzo" if k % 2 else "stella"  # testa della barra: un video la stellina, quello dopo il razzo
+    if stile.get("testa_barra") in ("razzo", "stella"):
+        testa = stile["testa_barra"]
+    return {"palette": pal[k % len(pal)], "musica": temi[k % len(temi)], "testa": testa,
             "voci": {cod: v[k % len(v)] for cod, v in voci.items()}, "avatar": avatar}
 
 
@@ -80,6 +83,7 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
     var = var or {}
     fcfg = cfg.get("fatti") or {}
     editor.LOOK = var.get("palette")
+    editor.TESTA_BARRA = var.get("testa") or "stella"
     editor.VELOCITA = fcfg.get("velocita_voce") or "+0%"
     os.makedirs(cartella, exist_ok=True)
     editor.WORK = cartella
@@ -138,12 +142,13 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
                      for e, seg in zip(etichette, segs)]
         classifica = classifica_top5(etichette) if fcfg.get("classifica_laterale", True) else None
         fine = None
-        if fcfg.get("chiusura", True):  # schermata finale: logo, invito a like e follow, icone dei canali
+        if fcfg.get("chiusura", True):  # schermata finale animata: foto profilo, like e follow, canali
             try:
                 import chiusura
                 b = comune.brand(cfg)
-                fine = chiusura.crea(os.path.join(cartella, f"chiusura_{cod}.png"), editor.logo_copertina(),
-                                     editor.colori()[0], cod, b.get("handle", ""), b.get("chiusura"))
+                fine = chiusura.crea_animata(os.path.join(cartella, f"chiusura_{cod}.mov"), editor.logo_copertina(),
+                                             editor.colori()[0], cod, b.get("handle", ""), b.get("chiusura"),
+                                             b.get("chiusura_pulsanti"), editor.foto_profilo(cod), b.get("nome", ""))
             except Exception as e:
                 print("   chiusura non riuscita:", str(e)[:200])
 
@@ -205,6 +210,7 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
             except Exception as e:
                 print(f"   versione lunga {cod} non riuscita:", str(e)[:200])
     editor.LOOK = None
+    editor.TESTA_BARRA = "stella"
     return out, crediti, lunghi
 
 
@@ -427,7 +433,7 @@ def main():
             var = variante(cfg, voce["n"] if voce else len(arch["storico"]) + i)
             import musica
             prova = (f"🎨 {var['palette']} · 🎵 {musica.ISPIRAZIONE.get(var['musica'], var['musica'])} · 🗣 "
-                     + ", ".join(var["voci"].values()) + (" · 🤖 avatar" if var["avatar"] else ""))
+                     + ", ".join(var["voci"].values()) + (" · 🤖 avatar" if var["avatar"] else "") + (" · 🚀 razzo" if var.get("testa") == "razzo" else ""))
             print("  Variante:", prova)
             versioni, crediti, lunghi = produci(s, cfg, usati, chiavi, cartella, f"{oggi}_" + (f"n{voce['n']:03d}" if voce else f"facts{i + 1}") + (f"_m{rif['modifica']}" if rif else "") + ".mp4", var)
             credito = ", ".join(dict.fromkeys(c["credito"] for c in crediti))[:200]
