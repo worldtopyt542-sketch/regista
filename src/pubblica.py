@@ -133,19 +133,22 @@ def pubblica_buffer(percorso, titolo, desc, tags, canale, lingua, cfg, lungo=Non
                 esiti.append({"servizio": "youtube", "ok": True, "id": vid, "diretto": True})
             except Exception as e:
                 esiti.append({"servizio": "youtube", "ok": False, "errore": str(e)[:200], "diretto": True})
+    import testi_post
+    invito = comune.brand().get("invito_instagram")
+    testi = lambda srv: testi_post.tutti(srv, titolo, desc, tags, credito, lingua, invito)  # testo su misura per social
     tiktok_lungo = bool(lungo) and "tiktok" in servizi
     if tiktok_lungo:
         servizi = [s for s in servizi if s != "tiktok"]
     if servizi:
         url = url_pubblico(percorso, f"{dt.datetime.now():%Y%m%d%H%M%S}_{lingua}.mp4")
         buffer.CHIAVE = buffer.chiave_lingua(lingua)  # account Buffer della lingua (se c'e'), altrimenti quello principale
-        esiti += buffer.pubblica(url, titolo, testo_post(titolo, desc, tags, credito), servizi,
+        esiti += buffer.pubblica(url, titolo, testi(servizi), servizi,
                                  canali_lingua(lingua, cfg), "private" if prova else "public")
     if tiktok_lungo:
         url = url_pubblico(lungo, f"{dt.datetime.now():%Y%m%d%H%M%S}_{lingua}_tiktok.mp4")
         buffer.CHIAVE = buffer.chiave_lingua(lingua)
         try:
-            esiti += buffer.pubblica(url, titolo, testo_post(titolo, desc, tags, credito), ["tiktok"],
+            esiti += buffer.pubblica(url, titolo, testi(["tiktok"]), ["tiktok"],
                                      canali_lingua(lingua, cfg), "private" if prova else "public")
         except Exception as e:  # es. nessun TikTok per questa lingua: gli altri canali restano pubblicati
             esiti.append({"servizio": "tiktok", "ok": False, "errore": str(e)[:200]})

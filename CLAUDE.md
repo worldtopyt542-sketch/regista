@@ -10,6 +10,7 @@
   - Chiusura animata (`src/chiusura.py`): video sfocato, foto profilo col "+", tocco su LIKE (cuoricini) e su FOLLOW (-> FOLLOWING). Niente pagina statica.
   - Barra di avanzamento: stellina e razzo a video alterni (`variante()["testa"]`); il razzo punta dove va.
   - Fonte: UN solo riquadro "SOURCE: NASA" (`editor.righe_fonte`), mai due box sovrapposti.
+  - Testo del post su misura per piattaforma (`src/testi_post.py`): emoji del soggetto, hashtag diversi per YouTube/TikTok/Instagram, #shorts solo su YouTube, invito a salvare su Instagram.
   - Top 5: nella classifica laterale solo il numero per le posizioni non svelate, mai "???".
 - Rifare video vecchi: si rifanno per numero della scaletta (stessi soggetti, look nuovo), workflow "Off Scale Facts" con `numero` + `poi` + `blocco` (si rilancia da solo); i file vecchi escono dalla Release solo se c'e' il nuovo. I contenuti dei video vecchi piacevano: si cambia solo la grafica.
 - Ogni video prodotto = un **gruppo** (tutte le lingue) in `pronte/<id>.json` + un messaggio Telegram con un solo ✅. `auto_pubblica_sopra` programma da solo sopra quel punteggio.

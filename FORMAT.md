@@ -90,6 +90,7 @@ Foto NASA: quando i video NASA non bastano o sono sporchi, si usano le foto ad a
 
 - **Palette** (`editor.PALETTE`, ordine in `fatti.palette`): ogni video cambia colore di numero, parola detta, cornice e box del titolo.
 - **Cornice**: il tratto gia' percorso e' semitrasparente (60%).
+- **Testo del post per piattaforma** (`src/testi_post.py`, 09/12): YouTube = titolo con emoji del soggetto e #shorts + 2 hashtag del soggetto (i primi 3 li mostra sopra il titolo); TikTok = prima riga gancio con emoji, 4 hashtag del soggetto + #planetoffscale, niente #shorts; Instagram = come TikTok + invito "💾 Salvalo · 📤 Mandalo a..." (`brand.invito_instagram` per cambiarlo). Crediti e fonti sempre.
 - **Riquadro fonte**: "SOURCE: NASA" (FONTE/FUENTE) in UN solo riquadro arrotondato, piccolo in basso a sinistra, solo per NASA, ESA/Hubble, ESA/Webb, ESO. Niente loghi delle agenzie: il loro uso e' regolato e farebbe pensare a un'approvazione.
 - **Copertina** (`src/copertina.py`): per ogni lingua, dalla clip del #1, titolo nei colori del video; va su Telegram come cover e nella Release `anteprime`.
 - **Avatar parlante** (`src/robot.py`): robottino a blocchi disegnato da noi, bocca a tempo con la voce, in basso a destra; uno ogni `fatti.avatar_ogni` video.
