@@ -320,6 +320,8 @@
     "come": "Buffer IT -> Settings -> API: crea una chiave nuova, poi GitHub -> Settings -> Secrets -> Actions -> BUFFER_API_KEY_IT -> Update"}
   ]
  },
+ "_revisore": "Agent revisore (src/revisore.py): rivede titoli, descrizioni e hashtag di ogni video (meno 'testo da AI', piu' virale) e da' un punteggio 0-100. Sopra auto_pubblica_sopra il video esce da solo dopo attesa_ore dall'arrivo su Telegram, se nessuno mette 👎. max_auto_al_giorno = tetto di auto-approvati al giorno. auto_pubblica_sopra null = sempre il vostro ✅.",
+ "revisore": {"attivo": true, "auto_pubblica_sopra": 80, "attesa_ore": 3, "max_auto_al_giorno": 6, "max_per_giro": 25, "max_titolo": 70},
  "pubblica": {
   "_carosello": "true = i video arrivano su Telegram uno alla volta in un solo messaggio: 👍/👎 per passare al prossimo (/vota lo rimanda in fondo)",
   "carosello": true,

@@ -7,7 +7,7 @@
 # Uso: .github/carica-stato.sh [file ...]   (senza argomenti: tutti i file di stato)
 set -u
 source "$(dirname "$0")/cifra-stato.sh"
-STATO_FILE="${*:-archivio.json clipper.json pubblica.json pronte linee_guida.json}"
+STATO_FILE="${*:-archivio.json clipper.json pubblica.json pronte linee_guida.json statistiche.json}"
 if ! git fetch -q --depth=1 origin stato 2>/dev/null; then
   echo "Ramo stato non ancora creato: uso lo stato che c'e' su main"
   exit 0

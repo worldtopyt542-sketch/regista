@@ -132,6 +132,23 @@ def linee_guida():
     return carica(LINEE_GUIDA, {}) or {}
 
 
+def stile_unito():
+    """Stile del look: i vostri 👍/👎 (linee_guida.json) contano di piu'; le views (statistiche.json) aggiungono
+    preferenze e scarti solo dove voi non avete deciso niente."""
+    lg = linee_guida().get("stile") or {}
+    try:
+        import statistiche
+        sv = statistiche.stile()
+    except Exception:
+        sv = {}
+    out = dict(lg)
+    for k in ("palette_preferite", "musiche_preferite", "palette_evitare", "musiche_evitare"):
+        tema = k.split("_")[0]
+        deciso = set(lg.get(f"{tema}_preferite") or []) | set(lg.get(f"{tema}_evitare") or [])
+        out[k] = list(dict.fromkeys(list(lg.get(k) or []) + [x for x in sv.get(k) or [] if x not in deciso]))
+    return out
+
+
 def regole_prompt():
     lg = linee_guida()
     regole, prove = lg.get("regole") or [], lg.get("da_provare") or []
@@ -139,6 +156,14 @@ def regole_prompt():
     if regole:
         testo += ("\n\nTEAM FEEDBACK on previous videos (both owners agree: follow these rules strictly, "
                   "they override the defaults above):\n" + "\n".join(f"- {r}" for r in regole[:15]))
+    try:
+        import statistiche
+        views = statistiche.lezioni()
+    except Exception:
+        views = []
+    if views:
+        testo += ("\nREAL VIEWS of our published videos say (data, not opinions: follow unless a team rule above "
+                  "says otherwise):\n" + "\n".join(f"- {r}" for r in views[:8]))
     if prove:
         testo += "\nThe owners disagree on some points: try these compromises today:\n" + "\n".join(f"- {r}" for r in prove[:5])
     return testo

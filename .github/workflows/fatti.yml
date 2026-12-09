@@ -56,6 +56,23 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           GITHUB_TOKEN: ${{ github.token }}
         run: python src/feedback.py
+      - name: Statistiche delle views (cosa funziona col pubblico) -> statistiche.json
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          BUFFER_API_KEY_EN: ${{ secrets.BUFFER_API_KEY_EN }}
+          BUFFER_API_KEY_IT: ${{ secrets.BUFFER_API_KEY_IT }}
+          BUFFER_API_KEY_ES: ${{ secrets.BUFFER_API_KEY_ES }}
+        run: python src/statistiche.py
+      - name: Revisore sui video gia' pronti e mai decisi (testi migliorati, auto se passano gli standard)
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: python src/revisore.py
       - name: Fa lavorare gli agent
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -70,7 +87,7 @@ jobs:
         run: python src/fatti.py
       - name: Salva l'archivio (anti-doppioni) e i video pronti
         if: always()
-        run: .github/salva-stato.sh "Archivio Facts $(date -u +%F)" archivio.json pronte linee_guida.json
+        run: .github/salva-stato.sh "Archivio Facts $(date -u +%F)" archivio.json pronte linee_guida.json statistiche.json
       - name: Anteprime nella Release "anteprime" (per vederle in chat)
         if: always()
         env:

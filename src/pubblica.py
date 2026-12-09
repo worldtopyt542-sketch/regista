@@ -230,7 +230,8 @@ def aggiorna_voti(token, st, g, membri):
     if not riga:
         return
     import telegram
-    tastiera = (telegram.bottoni_voto(g["id"]) if g.get("auto") else telegram.bottoni_gruppo(g["id"], list(g["versioni"])))
+    fermato = any(f.get("gruppo") == g["id"] and f.get("voto") == "giu" for f in st["feedback"])
+    tastiera = (telegram.bottoni_voto(g["id"]) if g.get("auto") and not fermato else telegram.bottoni_gruppo(g["id"], list(g["versioni"])))
     tastiera = [[{"text": riga, "callback_data": "fatto"}]] + tastiera
     for chiave in g.get("msg_tutti") or [g.get("msg_bottoni")]:
         if chiave:
@@ -261,9 +262,28 @@ def classifica(st, tutti, membri):
 
 
 def mai_votati(st, tutti):
-    """Video in sospeso che nessuno ha ancora votato, dal piu' recente."""
+    """Video in sospeso che nessuno ha ancora votato: prima quelli col punteggio del revisore piu' alto, poi i recenti."""
     votati = {f.get("gruppo") for f in st["feedback"] if f.get("voto")}
-    return [g for g in in_sospeso(st, tutti) if g["id"] not in votati]
+    lista = [g for g in in_sospeso(st, tutti) if g["id"] not in votati]
+    return sorted(lista, key=lambda g: -((g.get("revisione") or {}).get("punteggio") or 0))  # sort stabile
+
+
+def auto_pronto(g, st, adesso):
+    """Un video auto-approvato va in programma solo dopo la finestra di veto (revisore.attesa_ore dall'arrivo su
+    Telegram) e solo se nessuno ha messo 👎: un vostro 👎 lo ferma e torna ad aspettare il ✅."""
+    if any(f.get("gruppo") == g["id"] and f.get("voto") == "giu" for f in st["feedback"]):
+        return False
+    rev = g.get("revisione") or {}
+    if not rev.get("auto"):
+        return True  # auto-approvati alla vecchia maniera (auto_pubblica_sopra del clipper): come prima
+    ore = float(((carica(CONFIG, {}).get("revisore") or {}).get("attesa_ore")) or 0)
+    try:
+        arrivo = dt.datetime.fromisoformat(rev.get("data") or g.get("creato"))
+    except (TypeError, ValueError):
+        return True
+    if arrivo.tzinfo is None:
+        arrivo = arrivo.replace(tzinfo=dt.timezone.utc)
+    return adesso >= arrivo + dt.timedelta(hours=ore)
 
 
 def proponi(token, st, tutti, membri, quanti, riempi=False):
@@ -670,8 +690,8 @@ def main(attesa=0):
         if gid in tutti or gid in st["gruppi_fatti"]:
             st["in_attesa"].remove(gid)
     for gid, g in tutti.items():
-        if g.get("auto") and gid not in st["gruppi_fatti"]:
-            programma_gruppo(token, st, g, cfg, avvisi)
+        if g.get("auto") and gid not in st["gruppi_fatti"] and auto_pronto(g, st, dt.datetime.now(dt.timezone.utc)):
+            programma_gruppo(token, st, g, cfg, avvisi, "🧐 revisore" if (g.get("revisione") or {}).get("auto") else "")
     if avvisi and chat:
         tg(token, "sendMessage", chat_id=chat, text="ℹ️ Nessun canale per: " + ", ".join(sorted(avvisi)).upper()
            + ". Aggiungi gli id in config.json → pubblica.canali (lista: workflow 'Buffer - diagnosi').")

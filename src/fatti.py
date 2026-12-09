@@ -4,7 +4,7 @@
 import datetime, os, random, shutil, sys, traceback
 
 sys.path.insert(0, os.path.dirname(__file__))
-import comune, editor, fonti, scrittore, telegram, tendenze
+import comune, editor, fonti, revisore, scrittore, telegram, tendenze
 from comune import ARCHIVIO, CONFIG, RADICE, carica, didascalia, lingue, salva
 
 
@@ -32,7 +32,7 @@ def variante(cfg, k):
     temi = fcfg.get("musiche") or list(musica.TEMI)
     voci = {cod: (fcfg.get("voci_prova") or {}).get(cod) or [lg["voce"]] for cod, lg in lingue(cfg).items()}
     ogni = int(fcfg.get("avatar_ogni") or 0)
-    stile = comune.linee_guida().get("stile") or {}  # imparato dai 👍/👎 e dai vocali del team
+    stile = comune.stile_unito()  # imparato dai 👍/👎 e dai vocali del team, poi dalle views vere
 
     def filtra(opzioni, evitare, preferite=()):
         resto = [o for o in opzioni if o not in (evitare or [])] or opzioni
@@ -343,6 +343,7 @@ def invia(chiavi, chat_id, da_inviare):
     while da_inviare:
         gruppo, video, extra, *resto = da_inviare.pop(0)
         try:
+            video, extra = revisore.applica_e_didascalie(gruppo, chiavi.get("gemini"), video, extra)
             telegram.invia_gruppo(chiavi["telegram"], chat_id, gruppo, video, extra)
             if resto and resto[0]:  # versioni lunghe solo per TikTok: caricate, non votate
                 telegram.carica_lunghe(chiavi["telegram"], chat_id, gruppo, resto[0])
