@@ -4,7 +4,7 @@ La strada del canale, a target. Le percentuali contano solo cio' che e' **verifi
 Actions o pubblicato davvero). Formato rigido: `## Target N — nome · **X%**` e righe con ✅ o ⬜, perche' la
 mappa di Fra (Egghead) lo legge con uno script. Lo aggiornate tutti e due, nella stessa PR del lavoro.
 
-Aggiornato: 5 dicembre 2026
+Aggiornato: 9 dicembre 2026
 
 ---
 
@@ -13,6 +13,7 @@ Aggiornato: 5 dicembre 2026
 | Task | Stato | Nota |
 |---|---|---|
 | Brand kit in config.json, niente nome del canale nel codice | ✅ | PR #4 |
+| Tema solo universo e spazio profondo: temi, ricerche del clipper, bio SEO nelle 3 lingue | ⬜ | config.json brand.bio, fatti.temi, clipper.ricerche |
 | Template 9:16: gancio, karaoke, logo, barra, credito, CTA tradotta | ✅ | anteprima locale |
 | Avatar per lingua dalla stessa matrice | ✅ | assets/avatar_*.png |
 | Logo nuovo: bollino nel video, scritta sulle copertine, colore della palette | ✅ | src/logo.py |
