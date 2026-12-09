@@ -62,6 +62,7 @@ def main():
     src = sys.argv[1] if len(sys.argv) > 1 else sorgente(os.path.join(out_dir, "sorgente.mp4"), dur)
     cfg = comune.carica(comune.CONFIG, {})
     for cod, lg in comune.lingue(cfg).items():
+        editor.LINGUA = cod
         hook, parole = TESTI.get(cod, TESTI["en"])
         passo = (dur - 0.5) / len(parole)
         if cod == "en":  # karaoke parola per parola

@@ -21,7 +21,8 @@ Aggiornato: 9 dicembre 2026
 | Feedback del 03/12: gancio "TOP 5", CTA finale, classifica laterale, stella sulla barra, navicella, musica chill, voce +12%, niente immagini ripetute | ⬜ | Issue #64, da provare su Actions |
 | Schermata di chiusura: logo, invito a like e follow, icone dei canali con l'handle per lingua | ⬜ | src/chiusura.py, Issue #64 |
 | Feedback del 09/12: chiusura animata (foto profilo, tocco su like e follow), razzo sulla barra a video alterni, fonte in un solo riquadro "SOURCE: NASA" | ⬜ | src/chiusura.py, editor.razzo_path, editor.righe_fonte |
-| Logo nuovo dalle foto profilo dei canali, video vecchi rifatti col nuovo look | ⬜ | in attesa del logo di Jaja |
+| Logo nuovo (09/12): filigrana, copertine, avatar, foto profilo nella chiusura; un colore del logo per canale (EN giallo, IT turchese, ES arancio) | ⬜ | brand.logo_icona, brand.colori_lingua, assets/profilo_*.png |
+| Video n001-n070 rifatti col look nuovo (stessi soggetti della scaletta), a blocchi da 12 che si rilanciano da soli; le versioni vecchie escono dalla Release | ⬜ | fatti.yml input poi/blocco |
 | Titolo in un solo rettangolo centrato, loghi veri dei social nel finale, sigla IT/ES accanto al logo | ⬜ | editor.righe_testata, assets/social, logo.sigla |
 | Giro vero su Actions dopo il merge, video controllati a occhio | ⬜ | |
 | Anteprima con un video CC vero nella CI | ⬜ | |

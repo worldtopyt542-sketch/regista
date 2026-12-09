@@ -264,6 +264,7 @@ def lavora(url, cfg, chiavi, chat_id, arch, k):
             video, tutti_ok = {}, True
             for cod, lg in L.items():
                 t = trad[cod]
+                editor.LINGUA = cod  # colore del canale (brand.colori_lingua)
                 if cod == "en":  # originale: karaoke parola per parola
                     gruppi_sub, cap = editor.gruppi_parole(rel, " ".join(w for *_, w in rel) or " ", dur), 84
                 else:  # tradotto: frase intera sincronizzata

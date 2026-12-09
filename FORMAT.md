@@ -13,7 +13,10 @@ template grafico. Per un canale nuovo si cambiano solo brand, ricerche, temi e `
 - **Credito** sempre visibile ("Clip: Autore (CC BY)" / "Footage: NASA").
 - **Invito a seguire** negli ultimi 2,5 s, tradotto per lingua (`brand.cta`).
 - Volume a -14 LUFS, controllato dal Critic.
-- Un avatar per lingua (`assets/avatar_<lingua>.png`, `python src/avatar.py`): stessa matrice, etichetta EN/IT/ES.
+- Un avatar per lingua (`assets/avatar_<lingua>.png`, `python src/avatar.py`): stessa matrice, etichetta EN/IT/ES nel colore del canale.
+- Logo ufficiale (`brand.logo_icona`, 09/12): filigrana in alto a sinistra, copertine e foto profilo della chiusura (`python src/logo.py` rifà bollino, scritta e `assets/profilo_<lingua>.png`).
+- Un colore del logo per canale (`brand.colori_lingua`): EN giallo, IT turchese, ES arancio, su blu notte. Vince sulla palette a rotazione.
+- Rifare video gia' fatti: workflow "Off Scale Facts" con `numero` (es. 1-12) e `poi` (es. 13-70): a blocchi di `blocco`, si rilancia da solo; i file vecchi escono dalla Release solo quando c'e' quello nuovo.
 
 ## Format attivi
 | Format | Da dove | Cosa | Quanti | Dove nel codice |

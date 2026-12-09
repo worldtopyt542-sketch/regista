@@ -368,7 +368,7 @@ if __name__ == "__main__":  # anteprima: python src/chiusura.py [mov]
     b = comune.brand()
     for cod in ("it", "en", "es"):
         editor.LINGUA = cod
-        args = (editor.logo_copertina(), "#FFD400", cod, b.get("handle", ""), b.get("chiusura"),
+        args = (editor.logo_copertina(), editor.colori()[0], cod, b.get("handle", ""), b.get("chiusura"),
                 b.get("chiusura_pulsanti"), editor.foto_profilo(cod), b.get("nome", ""))
         print(crea(f"anteprima/chiusura_{cod}.png", *args))
         for t in (0.4, 1.25):

@@ -17,7 +17,9 @@ def crea(cod, dest):
     l, t, r, bt = d.textbbox((0, 0), testo, font=font)
     w, h = r - l, bt - t
     x, y = (1080 - w) // 2, 55  # in alto al centro: resta dentro il ritaglio rotondo dei profili
-    d.rounded_rectangle((x - 40, y - 25, x + w + 40, y + h + 45), radius=40, fill=b["colore"])
+    import editor
+    colore = editor.PALETTE.get((b.get("colori_lingua") or {}).get(cod), {}).get("accento") or b["colore"]
+    d.rounded_rectangle((x - 40, y - 25, x + w + 40, y + h + 45), radius=40, fill=colore)  # colore del canale
     d.text((x - l, y - t + 10), testo, font=font, fill="#0b0b1e")
     img.save(dest, optimize=True)
     return dest
@@ -25,6 +27,10 @@ def crea(cod, dest):
 
 def main():
     cfg = comune.carica(comune.CONFIG, {})
+    ic = comune.brand(cfg).get("logo_icona")
+    if ic:  # la matrice e' il logo ufficiale su cielo blu notte (come le foto profilo dei canali)
+        import logo
+        logo.profilo(os.path.join(comune.RADICE, ic), os.path.join(comune.RADICE, "assets", "avatar.png"), scala=0.8)
     codici = sys.argv[1:] or list(comune.lingue(cfg))  # es. python src/avatar.py hi pt
     for cod in codici:
         print("->", crea(cod, os.path.join(comune.RADICE, "assets", f"avatar_{cod}.png")))

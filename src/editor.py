@@ -93,11 +93,18 @@ def logo_path():
     b = _brand()
     if b.get("logo_generato", True):
         import logo
-        return logo.bollino(colori()[0])
+        return logo.bollino(colori()[0], icona=logo_icona())
     return os.path.join(os.path.dirname(ASSETS), b["logo_video"])
 
 
 LINGUA = None  # lingua del video in corso (fatti.py): i canali non principali hanno la sigla accanto al logo
+
+
+def logo_icona():
+    """Logo ufficiale del canale (brand.logo_icona, PNG trasparente), o None per il pianeta disegnato da logo.py."""
+    p = _brand().get("logo_icona")
+    p = p and os.path.join(os.path.dirname(ASSETS), p)
+    return p if p and os.path.exists(p) else None
 
 
 def logo_copertina():
@@ -107,7 +114,7 @@ def logo_copertina():
     if b.get("logo_generato", True):
         import logo
         sigla = LINGUA if LINGUA and LINGUA != b.get("lingua_principale", "en") else None
-        return logo.scritta(b["nome"], colori()[0], b.get("font") or FONT, lingua=sigla)
+        return logo.scritta(b["nome"], colori()[0], b.get("font") or FONT, lingua=sigla, icona=logo_icona())
     return os.path.join(os.path.dirname(ASSETS), b["logo_video"])
 
 
@@ -134,18 +141,26 @@ PALETTE = {
     "aurora":   {"accento": "#3DFFB0", "box": "#053B2F"},
     "marte":    {"accento": "#FF5A4D", "box": "#4A0A12"},
     "cometa":   {"accento": "#FFC94A", "box": "#12305E"},
+    # i tre colori del logo (09/12), uno per canale/lingua: brand.colori_lingua
+    "giallo":   {"accento": "#FFD401", "box": "#011933"},
+    "turchese": {"accento": "#04EFD3", "box": "#011933"},
+    "arancio":  {"accento": "#FF9F1C", "box": "#011933"},
 }
 LOOK = None  # nome della palette del video in corso; None = colore del brand
 
 
 def colori():
-    """(accento, box) in esadecimale per il video in corso."""
+    """(accento, box) in esadecimale per il video in corso. Il colore del canale (brand.colori_lingua, es. EN giallo,
+    IT turchese, ES arancio) vince sulla palette a rotazione."""
+    fissa = (_brand().get("colori_lingua") or {}).get(LINGUA)
+    if fissa in PALETTE:
+        return PALETTE[fissa]["accento"], PALETTE[fissa]["box"]
     if LOOK in PALETTE:
         return PALETTE[LOOK]["accento"], PALETTE[LOOK]["box"]
     return _brand()["colore"], "#000000"
 
 
-LOGO_LATO, LOGO_X, LOGO_Y = 150, 30, 70  # bollino in alto a sinistra, dentro la cornice
+LOGO_LATO, LOGO_X, LOGO_Y = 170, 24, 60  # bollino in alto a sinistra, dentro la cornice
 
 
 STELLA = 74  # lato della stella che fa da testa alla barra-cornice

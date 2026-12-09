@@ -57,11 +57,53 @@ def _cache(tipo, *chiave):
     return os.path.join(cartella, f"{tipo}_{h}.png")
 
 
-def bollino(accento="#FFD400", out=None, lato=360):
-    """Cerchio scuro con bordo bianco, pianeta al centro, anello color accento che esce dal cerchio."""
-    out = out or _cache("bollino", accento, lato)
+def icona_ombra(icona, lato, out):
+    """Il logo ufficiale (PNG trasparente) in un quadrato lato x lato, con un alone scuro morbido dietro:
+    si legge su qualsiasi filmato, anche chiaro."""
+    from PIL import Image, ImageFilter
+    ic = Image.open(icona).convert("RGBA")
+    m = round(lato * 0.06)
+    k = (lato - 2 * m) / max(ic.size)
+    ic = ic.resize((round(ic.width * k), round(ic.height * k)), Image.LANCZOS)
+    tela = Image.new("RGBA", (lato, lato), (0, 0, 0, 0))
+    pos = ((lato - ic.width) // 2, (lato - ic.height) // 2)
+    ombra = Image.new("RGBA", (lato, lato), (0, 0, 0, 0))
+    ombra.paste((5, 8, 25, 255), pos, ic.getchannel("A").point(lambda v: min(255, v * 2)))
+    ombra = ombra.filter(ImageFilter.GaussianBlur(lato * 0.025))
+    ombra.putalpha(ombra.getchannel("A").point(lambda v: int(v * 0.85)))
+    tela.alpha_composite(ombra)
+    tela.alpha_composite(ic, pos)
+    tela.save(out)
+    return out
+
+
+def profilo(icona, out, lato=1080, sfondo="#011933", scala=0.86):
+    """Foto profilo quadrata: il logo ufficiale su un cielo blu notte con un alone al centro (assets/profilo_<lingua>.png,
+    la usa la chiusura dentro il cerchio)."""
+    from PIL import Image
+    yy, xx = np.mgrid[0:lato, 0:lato].astype(np.float32) / lato
+    d = np.sqrt((xx - 0.5) ** 2 + (yy - 0.5) ** 2)
+    base = _hex(sfondo)
+    centro = _hex("#0A4A6E")
+    t = np.clip(1 - d / 0.62, 0, 1)[..., None] ** 1.6
+    img = base * (1 - t) + centro * t
+    im = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8), "RGB").convert("RGBA")
+    ic = Image.open(icona).convert("RGBA")
+    k = lato * scala / max(ic.size)
+    ic = ic.resize((round(ic.width * k), round(ic.height * k)), Image.LANCZOS)
+    im.alpha_composite(ic, ((lato - ic.width) // 2, (lato - ic.height) // 2 + round(lato * (0.86 - scala) * 0.25)))
+    im.convert("RGB").save(out)
+    return out
+
+
+def bollino(accento="#FFD400", out=None, lato=360, icona=None):
+    """Filigrana del video. Con icona (brand.logo_icona): il logo ufficiale con un alone scuro.
+    Senza: cerchio scuro con bordo bianco, pianeta al centro, anello color accento che esce dal cerchio."""
+    out = out or _cache("bollino", accento, lato, icona or "", os.path.getmtime(icona) if icona else 0)
     if os.path.exists(out):
         return out
+    if icona:
+        return icona_ombra(icona, lato, out)
     W = lato * S
     img = np.zeros((W, W, 4), np.float32)
     yy, xx = np.mgrid[0:W, 0:W].astype(np.float32)
@@ -79,17 +121,25 @@ def _righe(nome):
     return (parole[0], " ".join(parole[1:])) if len(parole) > 1 else ("", parole[0] if parole else "")
 
 
-def scritta(nome, accento="#FFD400", font="Inter Display Black", fontsdir=None, out=None, lingua=None):
+def scritta(nome, accento="#FFD400", font="Inter Display Black", fontsdir=None, out=None, lingua=None, icona=None):
     """Icona + nome su due righe (la seconda in corsivo, color accento). PNG trasparente 1260x360.
     lingua: per i canali non principali (es. 'it', 'es') un riquadro con la sigla accanto a 'OFF SCALE'."""
-    out = out or _cache("scritta", nome, accento, font, lingua or "")
+    out = out or _cache("scritta", nome, accento, font, lingua or "", icona or "",
+                        os.path.getmtime(icona) if icona else 0)
     if os.path.exists(out):
         return out
     W, H = 1260, 360
-    img = np.zeros((H * S, W * S, 4), np.float32)
-    pianeta(img, 180 * S, 180 * S, 95 * S, accento, rx=1.75, ry=0.42, spessore=0.14)
     base = out[:-4] + "_base.png"
-    _png(img, base)
+    if icona:  # logo ufficiale al posto del pianeta disegnato
+        from PIL import Image
+        tela = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        tela.alpha_composite(Image.open(icona_ombra(icona, 380, out[:-4] + "_ic.png")), (-12, -10))
+        os.remove(out[:-4] + "_ic.png")
+        tela.save(base)
+    else:
+        img = np.zeros((H * S, W * S, 4), np.float32)
+        pianeta(img, 180 * S, 180 * S, 95 * S, accento, rx=1.75, ry=0.42, spessore=0.14)
+        _png(img, base)
     sopra, sotto = _righe(nome)
     a = accento.lstrip("#")
     bgr = f"&H00{a[4:6]}{a[2:4]}{a[0:2]}&".upper()
@@ -143,6 +193,15 @@ if __name__ == "__main__":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import comune
     b = comune.brand()
-    bollino(b["colore"], "assets/logo_bollino.png")
-    scritta(b["nome"], b["colore"], b.get("font") or "Inter Display Black", out="assets/logo_scritta.png")
-    print("assets/logo_bollino.png, assets/logo_scritta.png")
+    ic = b.get("logo_icona")
+    for f in ("assets/logo_bollino.png", "assets/logo_scritta.png", "assets/logo_video.png"):
+        if os.path.exists(f):
+            os.remove(f)  # si rifanno sempre: altrimenti restano quelli del logo vecchio
+    bollino(b["colore"], "assets/logo_bollino.png", icona=ic)
+    if ic:  # file storici del brand kit, allineati al logo nuovo
+        bollino(b["colore"], "assets/logo_video.png", lato=360, icona=ic)
+    scritta(b["nome"], b["colore"], b.get("font") or "Inter Display Black", out="assets/logo_scritta.png", icona=ic)
+    if ic:
+        for cod in comune.lingue(comune.carica(comune.CONFIG, {})):
+            profilo(ic, f"assets/profilo_{cod}.png")
+    print("assets/logo_bollino.png, assets/logo_scritta.png, assets/profilo_*.png")

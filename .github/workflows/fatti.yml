@@ -14,10 +14,17 @@ on:
       numero:
         description: "Numeri della scaletta da (ri)fare: 12, 39,40 o 39-48 (vuoto = i prossimi). Con ambient: numero del viaggio"
         default: ""
+      poi:
+        description: "Rifacimento a blocchi: numeri da rifare DOPO questo giro (es. 13-70); il workflow si rilancia da solo"
+        default: ""
+      blocco:
+        description: "Quanti numeri per giro nel rifacimento a blocchi"
+        default: "12"
 
 permissions:
   contents: write
   issues: write
+  actions: write  # rifacimento a blocchi: il giro lancia il successivo
 
 concurrency:
   group: fatti
@@ -81,3 +88,39 @@ jobs:
           path: output/*.mp4
           retention-days: 7
           if-no-files-found: ignore
+      - name: Via dalla Release le versioni vecchie dei video rifatti (solo se c'e' gia' quella nuova)
+        if: always() && github.event.inputs.numero != '' && github.event.inputs.formato != 'ambient'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMERO: ${{ github.event.inputs.numero }}
+        run: |
+          ls output/*.mp4 >/dev/null 2>&1 || exit 0
+          gh release view anteprime --json assets --jq '.assets[].name' > /tmp/asset.txt || exit 0
+          for n in $(python3 -c 'import os, sys; sys.path.insert(0, "src"); import fatti; print(" ".join("%03d" % v["n"] for v in fatti.prossime({}, 0, None, os.environ["NUMERO"])))'); do
+            ls output/*_n${n}_*.mp4 >/dev/null 2>&1 || continue   # nuova versione non riuscita: la vecchia resta
+            grep "_n${n}[_.]" /tmp/asset.txt | while read -r a; do
+              [ -e "output/$a" ] && continue   # appena rifatto in questo giro
+              gh release delete-asset anteprime "$a" -y && echo "tolto $a"
+            done
+          done
+      - name: Rifacimento a blocchi, lancia il giro successivo
+        if: success() && github.event.inputs.poi != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          POI: ${{ github.event.inputs.poi }}
+          BLOCCO: ${{ github.event.inputs.blocco }}
+        run: |
+          read -r numero resto < <(python3 -c "
+          import os
+          n = []
+          for p in os.environ['POI'].replace(' ', '').split(','):
+              a, _, b = p.partition('-')
+              if a.isdigit():
+                  n += list(range(int(a), int(b) + 1)) if b.isdigit() else [int(a)]
+          k = int(os.environ.get('BLOCCO') or 12)
+          f = lambda l: ','.join(map(str, l))
+          print(f(n[:k]) or '-', f(n[k:]) or '-')")
+          [ "$numero" = "-" ] && exit 0
+          [ "$resto" = "-" ] && resto=""
+          echo "Prossimo giro: $numero (poi: ${resto:-nessuno})"
+          gh workflow run fatti.yml --ref "$GITHUB_REF_NAME" -f numero="$numero" -f poi="$resto" -f blocco="${BLOCCO:-12}" -f quanti=1
