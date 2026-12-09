@@ -19,6 +19,24 @@
    "es": "Síguenos para más momentos fuera de escala",
    "hi": "ऐसे और वीडियो के लिए फॉलो करें",
    "pcm": "Follow us for more crazy moments"
+  },
+  "_bio": "Descrizioni dei profili da incollare a mano (TikTok e Instagram non hanno API per cambiarle, Buffer neanche). Limiti: TikTok 80 caratteri, Instagram 150, YouTube 1000 (controllati da tests/test_bio.py).",
+  "bio": {
+   "en": {
+    "tiktok": "Space facts that sound fake 🤯 Your brain won't survive #1",
+    "instagram": "🤯 The universe is NOT the size you think\n🪐 Facts so huge they feel fake (they're real)\n⚠️ #1 breaks brains. Daily.\n📚 NASA · ESA · ESO\n👇 Follow",
+    "youtube": "⚠️ Warning: these videos will make Earth feel tiny. 🤯\n\nA star big enough to hold 1 billion Suns. A void with almost nothing in it for hundreds of millions of light-years. Real sounds recorded in space. Every day we drop the facts that sound fake... and are 100% real.\n\n🚀 Top 5 countdowns where #1 breaks your brain\n🪐 Size checks you can't unsee\n🔊 Real sounds from space\n🌌 Slow cosmic journeys to chill\n\nEvery number is checked against NASA, ESA and ESO. Footage: NASA (public domain), ESA/Hubble, ESA/Webb and ESO (CC BY 4.0), full credits in every description.\n\n🔔 Subscribe now. Comment the fact you STILL can't believe."
+   },
+   "it": {
+    "tiktok": "Fatti sullo spazio che sembrano falsi 🤯 Il #1 ti spacca il cervello",
+    "instagram": "🤯 L'universo NON è grande come pensi\n🪐 Fatti così enormi da sembrare falsi (sono veri)\n⚠️ Il #1 ti spacca il cervello\n📚 NASA · ESA · ESO\n👇 Seguici",
+    "youtube": "⚠️ Attenzione: dopo questi video la Terra ti sembrerà minuscola. 🤯\n\nUna stella in cui entrerebbero 1 miliardo di Soli. Un vuoto quasi senza niente dentro per centinaia di milioni di anni luce. Suoni veri registrati nello spazio. Ogni giorno i fatti che sembrano falsi... e sono veri al 100%.\n\n🚀 Top 5 dove il numero 1 ti spacca il cervello\n🪐 Confronti di grandezza che non dimentichi più\n🔊 Suoni veri dallo spazio\n🌌 Viaggi cosmici lenti per rilassarti\n\nOgni numero è controllato su NASA, ESA ed ESO. Filmati: NASA (pubblico dominio), ESA/Hubble, ESA/Webb ed ESO (CC BY 4.0), crediti completi in ogni descrizione.\n\n🔔 Iscriviti ora. Scrivi nei commenti il fatto a cui ANCORA non credi."
+   },
+   "es": {
+    "tiktok": "Datos del espacio que parecen falsos 🤯 El #1 te rompe la cabeza",
+    "instagram": "🤯 El universo NO es del tamaño que crees\n🪐 Datos tan enormes que parecen falsos (son reales)\n⚠️ El #1 te rompe la cabeza\n📚 NASA · ESA · ESO\n👇 Síguenos",
+    "youtube": "⚠️ Cuidado: después de estos videos la Tierra te parecerá diminuta. 🤯\n\nUna estrella donde cabrían 1.000 millones de Soles. Un vacío casi sin nada durante cientos de millones de años luz. Sonidos reales grabados en el espacio. Cada día, los datos que parecen falsos... y son 100% reales.\n\n🚀 Top 5 donde el número 1 te rompe la cabeza\n🪐 Comparaciones de tamaño que no vas a olvidar\n🔊 Sonidos reales del espacio\n🌌 Viajes cósmicos lentos para relajarte\n\nCada número está comprobado con NASA, ESA y ESO. Imágenes: NASA (dominio público), ESA/Hubble, ESA/Webb y ESO (CC BY 4.0), créditos completos en cada descripción.\n\n🔔 Suscríbete ya. Comenta el dato que TODAVÍA no te crees."
+   }
   }
  },
  "modello_gemini": "auto",
