@@ -357,7 +357,16 @@ def invia(chiavi, chat_id, da_inviare):
                 pass
 
 
+def rimasti(lavori, scaletta, da):
+    """Numeri della scaletta non ancora iniziati quando il giro finisce il tempo (li riprende il giro dopo)."""
+    if not scaletta:
+        return []
+    return [scaletta[lav]["n"] for tipo, lav in lavori[da:] if tipo == "new"]
+
+
 def main():
+    inizio = datetime.datetime.now()
+    limite = float(os.environ.get("TEMPO_MAX_MIN") or 0)  # oltre: niente video nuovi, il job non va in timeout
     if (os.environ.get("FORMATO") or "").strip() == "ambient":  # format Cosmic Drift: niente voce, solo spazio e musica
         import ambient
         return ambient.main()
@@ -416,6 +425,13 @@ def main():
     lavori = [("rif", r) for r in da_rifinire] + [("new", i) for i in range(quanti)]
     quanti = len(lavori)
     for i, (tipo, lav) in enumerate(lavori):
+        if limite and (datetime.datetime.now() - inizio).total_seconds() > limite * 60:
+            resto = rimasti(lavori, scaletta, i)
+            print(f"Tempo del giro finito ({int(limite)} min): rimandati al giro dopo {resto}")
+            os.makedirs(os.path.join(RADICE, "output"), exist_ok=True)
+            with open(os.path.join(RADICE, "output", "rimasti.txt"), "w") as f:
+                f.write(",".join(map(str, resto)))
+            break
         rif = lav if tipo == "rif" else None
         voce = rif["voce"] if rif else (scaletta[lav] if scaletta else None)
         tema = tema_rifinitura(rif) if rif else tema_scaletta(voce) if voce else temi[lav % len(temi)]
