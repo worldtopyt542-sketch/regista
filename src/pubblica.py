@@ -559,6 +559,9 @@ def main(attesa=0):
     membri = [c for c in [chat, *[int(m) for m in st["membri"]]] if c]  # proprietario + autorizzati
     indice = None
     global RIORDINA
+    if cfg.get("riordina") and st.get("riordinato") != cfg["riordina"]:  # una volta sola per data, anche senza lancio a mano
+        st["riordinato"] = cfg["riordina"]
+        RIORDINA = True
     if RIORDINA:  # lancio a mano "riordina": via i doppioni, si vota solo dal carosello
         print("Ritirati", ritira_extra(token, st), "messaggi rimandati")
         RIORDINA = False

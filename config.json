@@ -91,6 +91,8 @@
   "ricerche": ["rocket launch footage", "SpaceX launch", "Starship launch", "space station footage", "astronaut spacewalk", "ISS timelapse earth", "solar eclipse timelapse", "meteor caught on camera", "fireball meteor", "northern lights from space", "James Webb telescope", "Hubble telescope images", "Mars rover footage", "moon landing footage", "rocket landing", "telescope timelapse milky way", "comet timelapse", "sun solar flare footage"]
  },
  "fatti": {
+  "_pausa_nuovi": "Fra 10/12: true = niente video nuovi (scaletta/temi); restano i rifacimenti a numero e le Modifiche dei video votati",
+  "pausa_nuovi": true,
   "al_giorno": 5,
   "ora_invio": "06:00",
   "fuso": "Europe/Rome",
@@ -327,6 +329,8 @@
   "carosello": true,
   "_look_dal": "solo i video creati da qui in poi (UTC) hanno la grafica di oggi: gli altri non si votano, non si propongono e non escono finche' non sono rifatti",
   "look_dal": "2026-12-09T19:23",
+  "_riordina": "cambia questa data per far ripartire una volta sola il riordino su Telegram (via i video rimandati, solo carosello)",
+  "riordina": "2026-12-10",
   "_proposta_giornaliera": "ogni giorno a quest'ora (fuso) il bot propone N video da pubblicare: prima quelli con 👍 (ne basta uno), poi i piu' recenti mai votati. Nessuno esce senza ✅. Togli 'ora' per spegnerla.",
   "proposta_giornaliera": {"ora": "13:00", "fuso": "Europe/Rome", "quanti": 5},
   "servizio": "buffer",
