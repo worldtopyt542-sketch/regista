@@ -245,11 +245,11 @@ def aggiorna_voti(token, st, g, membri):
                 print("   voti:", e)
 
 
-def in_sospeso(st, tutti):
-    """Video prodotti, mai approvati ne' scartati, dal piu' recente."""
+def in_sospeso(st, tutti, solo_look=True):
+    """Video prodotti, mai approvati ne' scartati, dal piu' recente (solo_look: solo quelli con la grafica di oggi)."""
     return [g for gid, g in sorted(tutti.items(), reverse=True)
             if gid not in st["gruppi_fatti"] and gid not in st["in_attesa"]
-            and any(v.get("file_id") for v in g.get("versioni", {}).values())]
+            and any(v.get("file_id") for v in g.get("versioni", {}).values()) and (not solo_look or comune.look_ok(g))]
 
 
 def classifica(st, tutti, membri):
@@ -275,6 +275,8 @@ def auto_pronto(g, st, adesso):
     """Un video auto-approvato va in programma solo dopo la finestra di veto (revisore.attesa_ore dall'arrivo su
     Telegram) e solo se nessuno ha messo 👎: un vostro 👎 lo ferma e torna ad aspettare il ✅."""
     if any(f.get("gruppo") == g["id"] and f.get("voto") == "giu" for f in st["feedback"]):
+        return False
+    if not comune.look_ok(g):  # grafica vecchia: non esce da sola, va rifatto
         return False
     rev = g.get("revisione") or {}
     if not rev.get("auto"):
@@ -519,7 +521,7 @@ SCARTA_PRIMA = (os.environ.get("SCARTA_PRIMA") or "").strip()  # es. 2026-12-04T
 def scarta_vecchi(st, tutti, prima):
     """Scarta (senza pubblicarli) i video in sospeso creati prima di 'prima' (UTC, AAAA-MM-GGTHH:MM).
     Spariscono anche dal carosello e da /rimanda e /proponi. Ritorna quanti."""
-    vecchi = [g["id"] for g in in_sospeso(st, tutti) if (g.get("creato") or "") < prima]
+    vecchi = [g["id"] for g in in_sospeso(st, tutti, solo_look=False) if (g.get("creato") or "") < prima]
     st["gruppi_fatti"] += vecchi
     for s in (st.get("carosello") or {}).values():
         s["coda"] = [x for x in s.get("coda", []) if x not in vecchi]

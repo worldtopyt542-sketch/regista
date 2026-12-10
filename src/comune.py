@@ -187,3 +187,15 @@ def apri_issue(titolo, testo, etichette=("feedback",)):
         except Exception as e:
             print("Issue non creata:", e)
     return None
+
+
+def look_ok(g, cfg=None):
+    """Il video ha la grafica di oggi? (Fra, 10/12: su Telegram si propongono solo video col look aggiornato a tutte
+    le modifiche chieste). Valgono i video creati da pubblica.look_dal in poi; i piu' vecchi restano in pronte/ ma
+    non si votano, non si propongono e non escono da soli finche' non vengono rifatti."""
+    cfg = carica(CONFIG, {}) if cfg is None else cfg
+    dal = ((cfg.get("pubblica") or {}).get("look_dal") or "").strip()
+    if not dal:
+        return True
+    creato = str((g or {}).get("creato") or "")[:19].replace(" ", "T")
+    return not creato or creato >= dal[:19]  # tutti i format scrivono 'creato': senza, non si sa e si lascia passare

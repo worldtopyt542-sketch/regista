@@ -30,7 +30,8 @@ def voti_di(st, gid):
 
 
 def votabile(g):
-    return any(v.get("file_id") for v in (g or {}).get("versioni", {}).values())
+    import comune
+    return any(v.get("file_id") for v in (g or {}).get("versioni", {}).values()) and comune.look_ok(g)
 
 
 def _storico():
