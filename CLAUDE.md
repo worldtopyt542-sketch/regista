@@ -12,6 +12,7 @@
   - Fonte: UN solo riquadro "SOURCE: NASA" (`editor.righe_fonte`), mai due box sovrapposti.
   - Testo del post su misura per piattaforma (`src/testi_post.py`): emoji del soggetto, hashtag diversi per YouTube/TikTok/Instagram, #shorts solo su YouTube, invito a salvare su Instagram.
   - Top 5: nella classifica laterale solo il numero per le posizioni non svelate, mai "???".
+  - Su Telegram solo video col look di oggi (Fra, 10/12): `pubblica.look_dal` (UTC). Se il look cambia di nuovo, spostala alla data del primo video col look nuovo.
 - Rifare video vecchi: si rifanno per numero della scaletta (stessi soggetti, look nuovo), workflow "Off Scale Facts" con `numero` + `poi` + `blocco` (si rilancia da solo); i file vecchi escono dalla Release solo se c'e' il nuovo. I contenuti dei video vecchi piacevano: si cambia solo la grafica.
 - Ogni video prodotto = un **gruppo** (tutte le lingue) in `pronte/<id>.json` + un messaggio Telegram con un solo ✅. `auto_pubblica_sopra` programma da solo sopra quel punteggio.
 - Pubblicazione: `src/pubblica.py` ogni 15 min via Buffer (`src/buffer.py`); ogni lingua solo sui suoi canali (`pubblica.canali`). Il bot obbedisce al proprietario e ai membri che lui autorizza (pulsante "Autorizza"); i video vanno a tutti, il primo ✅ vale per tutti. Video online come asset di Release GitHub.
