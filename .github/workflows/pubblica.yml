@@ -11,6 +11,9 @@ on:
       proponi:
         description: "Proponi su Telegram i N video migliori secondo i vostri 👍/👎 (0 = no)"
         default: "0"
+      riordina:
+        description: "si = togli da Telegram i video rimandati in tutte le lingue e torna al carosello (un video alla volta)"
+        default: ""
       scarta_prima:
         description: "Scarta i video mai decisi creati prima di questa data UTC (es. 2026-12-04T11:51). Vuoto = niente"
         default: ""
@@ -59,6 +62,7 @@ jobs:
           RIMANDA: ${{ github.event.inputs.rimanda }}
           PROPONI: ${{ github.event.inputs.proponi }}
           SCARTA_PRIMA: ${{ github.event.inputs.scarta_prima }}
+          RIORDINA: ${{ github.event.inputs.riordina }}
         run: python src/pubblica.py
       - if: always()
         run: .github/salva-stato.sh "Stato pubblicazioni" pubblica.json

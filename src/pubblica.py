@@ -515,7 +515,26 @@ def programma_gruppo(token, st, g, cfg, avvisi, chi=""):
 
 RIMANDA = int(os.environ.get("RIMANDA") or 0)
 PROPONI = int(os.environ.get("PROPONI") or 0)
-SCARTA_PRIMA = (os.environ.get("SCARTA_PRIMA") or "").strip()  # es. 2026-12-04T11:51: scarta i video creati prima
+SCARTA_PRIMA = (os.environ.get("SCARTA_PRIMA") or "").strip()
+RIORDINA = (os.environ.get("RIORDINA") or "").strip().lower() in ("1", "si", "sì", "true", "yes")
+
+
+def ritira_extra(token, st, chats=None):
+    """Toglie da Telegram le copie mandate con rimanda/proponi (video in tutte le lingue + pulsanti) e le dimentica:
+    i voti restano, si torna al carosello (un video alla volta). Ritorna quanti messaggi ha tolto."""
+    tolti = 0
+    for ex in (st.get("extra") or {}).values():
+        for rif in ex.get("bottoni", []) + [m for copie in ex.get("copie", {}).values() for m in copie]:
+            chat, _, msg = str(rif).partition(":")
+            if chats is not None and chat not in {str(c) for c in chats}:
+                continue
+            try:
+                tg(token, "deleteMessage", chat_id=int(chat), message_id=int(msg))
+                tolti += 1
+            except Exception as e:
+                print("   ritira:", rif, e)
+    st["extra"] = {}
+    return tolti  # es. 2026-12-04T11:51: scarta i video creati prima
 
 
 def scarta_vecchi(st, tutti, prima):
@@ -539,6 +558,15 @@ def main(attesa=0):
     tutti = comune.gruppi()
     membri = [c for c in [chat, *[int(m) for m in st["membri"]]] if c]  # proprietario + autorizzati
     indice = None
+    global RIORDINA
+    if RIORDINA:  # lancio a mano "riordina": via i doppioni, si vota solo dal carosello
+        print("Ritirati", ritira_extra(token, st), "messaggi rimandati")
+        RIORDINA = False
+        for c in membri:
+            try:
+                carosello.avvia(token, st, c, tutti, membri)
+            except Exception as e:
+                print("   carosello:", c, e)
     st["extra"] = {k: v for k, v in st["extra"].items() if k in tutti}  # i gruppi vecchi spariscono dopo 21 giorni
     for g in tutti.values():
         unisci_extra(st, g)
