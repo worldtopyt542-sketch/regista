@@ -19,7 +19,7 @@ on:
         default: ""
       blocco:
         description: "Quanti numeri per giro nel rifacimento a blocchi"
-        default: "12"
+        default: "6"
 
 permissions:
   contents: write
@@ -81,6 +81,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
           PYTHONUNBUFFERED: "1"
+          TEMPO_MAX_MIN: "270"  # poi niente video nuovi: il job (330 min) chiude pulito e la catena va avanti
           QUANTI: ${{ github.event.inputs.quanti }}
           FORMATO: ${{ github.event.inputs.formato }}
           NUMERO: ${{ github.event.inputs.numero }}
@@ -121,12 +122,13 @@ jobs:
             done
           done
       - name: Rifacimento a blocchi, lancia il giro successivo
-        if: success() && github.event.inputs.poi != ''
+        if: success() && github.event_name == 'workflow_dispatch' && (github.event.inputs.poi != '' || hashFiles('output/rimasti.txt') != '')
         env:
           GH_TOKEN: ${{ github.token }}
           POI: ${{ github.event.inputs.poi }}
           BLOCCO: ${{ github.event.inputs.blocco }}
         run: |
+          [ -s output/rimasti.txt ] && POI="$(cat output/rimasti.txt)${POI:+,$POI}"   # finiti fuori tempo: si riprendono subito
           read -r numero resto < <(python3 -c "
           import os
           n = []
@@ -134,10 +136,10 @@ jobs:
               a, _, b = p.partition('-')
               if a.isdigit():
                   n += list(range(int(a), int(b) + 1)) if b.isdigit() else [int(a)]
-          k = int(os.environ.get('BLOCCO') or 12)
+          k = int(os.environ.get('BLOCCO') or 6)
           f = lambda l: ','.join(map(str, l))
           print(f(n[:k]) or '-', f(n[k:]) or '-')")
           [ "$numero" = "-" ] && exit 0
           [ "$resto" = "-" ] && resto=""
           echo "Prossimo giro: $numero (poi: ${resto:-nessuno})"
-          gh workflow run fatti.yml --ref "$GITHUB_REF_NAME" -f numero="$numero" -f poi="$resto" -f blocco="${BLOCCO:-12}" -f quanti=1
+          gh workflow run fatti.yml --ref "$GITHUB_REF_NAME" -f numero="$numero" -f poi="$resto" -f blocco="${BLOCCO:-6}" -f quanti=1
