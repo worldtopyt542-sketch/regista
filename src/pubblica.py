@@ -616,6 +616,11 @@ def main(attesa=0):
                 n = int((re.findall(r"\d+", testo) or ["5"])[0])
                 rimanda(token, st, tutti, membri, min(n, 30))
             elif (testo and not testo.startswith("/")) or m.get("voice") or m.get("audio") or m.get("video_note"):
+                attesa = carosello.stato_di(st, m["chat"]["id"]).pop("attesa_mod", None)  # dopo il pulsante ⚙️
+                if attesa and attesa.get("gid") in tutti:
+                    salva_feedback(token, st, u, attesa["gid"])
+                    carosello.modifica_salvata(token, st, m["chat"]["id"], attesa["gid"], st["feedback"][-1])
+                    continue
                 indice = indice or indice_messaggi(tutti)
                 rif = m.get("reply_to_message") or {}
                 gid = (indice.get(f"{m['chat']['id']}:{rif.get('message_id')}")
