@@ -394,7 +394,11 @@ def main():
     temi = [t for t in temi_tutti if t not in arch["temi_recenti"][-len(temi_tutti) // 2:]] or temi_tutti
     random.shuffle(temi)
     spunti = {}
-    scaletta = prossime(arch, quanti, os.environ.get("FORMATO") or None, os.environ.get("NUMERO") or None)
+    pausa = fcfg.get("pausa_nuovi") and not (os.environ.get("NUMERO") or "").strip()
+    if pausa:
+        print("Pausa sui video nuovi (fatti.pausa_nuovi): solo Modifiche dei video votati")
+        quanti = 0
+    scaletta = [] if pausa else prossime(arch, quanti, os.environ.get("FORMATO") or None, os.environ.get("NUMERO") or None)
     da_rifinire = []
     if fcfg.get("rifiniture_max", 3):
         try:
@@ -410,7 +414,7 @@ def main():
     if scaletta:  # la scaletta ha la precedenza sui temi a caso
         print("Scaletta:", ", ".join(f"#{v['n']} {v['titolo']} ({v.get('formato', 'top5')})" for v in scaletta))
         quanti = len(scaletta)
-    elif chiavi["youtube"] and fcfg.get("trend_scout", True):
+    elif chiavi["youtube"] and fcfg.get("trend_scout", True) and not pausa:
         print("Trend Scout: cerco i temi piu' caldi delle ultime 48 ore...")
         classifica = tendenze.classifica(chiavi["youtube"], temi)
         temi = [c["tema"] for c in classifica]
@@ -503,7 +507,7 @@ def main():
         invia(chiavi, chat_id, da_inviare)
     for c in cartelle:
         shutil.rmtree(c, ignore_errors=True)
-    if fatti == 0:
+    if fatti == 0 and lavori:
         sys.exit(1)
 
 
