@@ -301,7 +301,7 @@ def rifiniture(arch, tutti, feedback, voci, massimo=3, storico=None):
         if gid in vecchi or g.get("formato") != "facts":
             continue
         del_video = [f for f in feedback if f.get("gruppo") == gid]
-        if not any(f.get("voto") == "su" for f in del_video):
+        if not any(f.get("voto") == "su" or f.get("modifica") for f in del_video):  # 👍 + commento, o pulsante ⚙️
             continue
         nuovi = [f for f in del_video if (f.get("testo") or "").strip() and chiave_fb(f) not in gestiti]
         if not nuovi:
@@ -311,6 +311,25 @@ def rifiniture(arch, tutti, feedback, voci, massimo=3, storico=None):
                     "correzioni": (g.get("correzioni") or []) + [f["testo"].strip() for f in nuovi],
                     "chiavi_fb": [chiave_fb(f) for f in nuovi]})
     return out[:massimo]
+
+
+def trascrivi_modifiche(lista, chiavi, gestiti):
+    """Modifiche chieste col pulsante ⚙️ con un vocale: Gemini le trascrive, cosi' entrano nella 'Modifica N'."""
+    import tempfile
+    import feedback as fb
+    for f in lista:
+        if not (f.get("modifica") and f.get("audio") and not (f.get("testo") or "").strip()) or chiave_fb(f) in gestiti:
+            continue
+        try:
+            with tempfile.TemporaryDirectory() as cartella:
+                path, mime = fb.scarica_audio(chiavi["telegram"], f["audio"], cartella)
+                out = scrittore.gemini(chiavi["gemini"], "Transcribe this voice note (usually Italian): the owner says what to "
+                                       'change in a video. Return ONLY JSON {"testo": "<transcription>"}', 0.1,
+                                       audio=[("Voice note", path, mime)])
+            f["testo"] = str(out.get("testo") or "").strip()
+            print("  Vocale trascritto:", f["testo"][:120])
+        except Exception as e:
+            print("  Vocale non trascritto:", e)
 
 
 def chiave_fb(f):
@@ -403,6 +422,7 @@ def main():
     if fcfg.get("rifiniture_max", 3):
         try:
             pub = carica(os.path.join(RADICE, "pubblica.json"), {})
+            trascrivi_modifiche(pub.get("feedback") or [], chiavi, set(arch.get("feedback_rifiniti") or []))
             da_rifinire = rifiniture(arch, comune.gruppi(), pub.get("feedback") or [],
                                      carica(SCALETTA, {}).get("video") or [], fcfg.get("rifiniture_max", 3),
                                      arch.get("storico"))

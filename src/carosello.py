@@ -113,7 +113,7 @@ def vista(st, chat, tutti, membri):
         righe.append("✋ Auto-approvazione fermata da un 👎: serve il ✅")
     if g.get("nota"):
         righe.append("\n" + g["nota"])
-    righe.append("\n👍/👎 per passare al prossimo · rispondi a questo video con un vocale o un testo per dire cosa cambiare")
+    righe.append("\n👍/👎 per passare al prossimo · ⚙️ Modifiche per dire cosa cambiare (solo qui o in tutti i video)")
     testo = "\n".join(righe)
     if len(testo) > 1020:
         testo = testo[:1017] + "..."
@@ -121,6 +121,7 @@ def vista(st, chat, tutti, membri):
     if gid not in fatti and (not g.get("auto") or fermato):
         tast.append([{"text": "✅ Pubblica " + " ".join(l.upper() for l in g["versioni"]), "callback_data": f"car:ok:{gid}"},
                      {"text": "❌ Scarta", "callback_data": f"car:no:{gid}"}])
+    tast.append([{"text": "⚙️ Modifiche", "callback_data": f"car:mod:{gid}"}])
     if len(lingue) > 1:
         tast.append([{"text": ("• " if cod == lingua else "") + BANDIERE.get(cod, "") + " " + cod.upper(),
                       "callback_data": f"car:l:{cod}"} for cod in lingue])
@@ -223,6 +224,17 @@ def bottone(token, st, q, tutti, salva_voto):
         if s["storia"]:
             gid = s["storia"].pop()
             s["coda"] = [gid] + [x for x in s["coda"] if x != gid]
+    elif azione == "mod":
+        if not s["coda"] or s["coda"][0] != arg:
+            risposta = "Video gia' votato"
+        else:
+            s["attesa_mod"] = {"gid": arg}
+            titolo = ((tutti.get(arg) or {}).get("titolo") or "")[:60]
+            _tg(token, "sendMessage", chat_id=chat, reply_markup={"force_reply": True, "input_field_placeholder": "Cosa cambio?"},
+                text=f"⚙️ Cosa cambio in «{titolo}»? Scrivilo o manda un vocale.")
+            risposta = "⚙️ Scrivimi cosa cambiare"
+    elif azione == "amb":
+        risposta = ambito(st, s, arg)
     elif azione in ("su", "giu", "ok", "no"):
         if not s["coda"] or s["coda"][0] != arg:
             risposta = "Video gia' votato"
@@ -239,6 +251,36 @@ def bottone(token, st, q, tutti, salva_voto):
     except Exception as e:
         print("   carosello: conferma scaduta", e)
     return segue
+
+
+def modifica_salvata(token, st, chat, gid, voce):
+    """Dopo il feedback del pulsante ⚙️: il video esce dalla coda (lo rifa' il prossimo giro come 'Modifica N')
+    e si chiede se la modifica vale solo per lui o per tutti i prossimi video."""
+    s = stato_di(st, chat)
+    voce["modifica"] = True
+    s["coda"] = [x for x in s["coda"] if x != gid]
+    s["storia"] = (s["storia"] + [gid])[-30:]
+    s["ultimo_mod"] = voce.get("data")
+    _tg(token, "sendMessage", chat_id=chat,
+        text="✏️ Salvato: rifaccio il video con questa modifica al prossimo giro (arriva qui come \"Modifica\").\nVale anche per gli altri video?",
+        reply_markup={"inline_keyboard": [[{"text": "Solo questo video", "callback_data": "car:amb:solo"},
+                                           {"text": "📌 Anche per tutti i prossimi", "callback_data": "car:amb:tutti"}]]})
+
+
+def ambito(st, s, scelta):
+    """'tutti': la modifica diventa un'impostazione di default (feedback generale: la notte entra nelle regole)."""
+    data = s.pop("ultimo_mod", None)
+    voce = next((f for f in reversed(st.get("feedback") or []) if data and f.get("data") == data), None)
+    if not voce:
+        return "Gia' scelto"
+    if scelta != "tutti":
+        return "Ok, solo questo video"
+    voce["default"] = True
+    generale = {k: v for k, v in voce.items() if k in ("data", "chi", "chat", "audio")}
+    generale.update({"gruppo": None, "default": True,
+                     "testo": "[DEFAULT FOR ALL NEXT VIDEOS, firm rule] " + (voce.get("testo") or "see the voice note")})
+    st["feedback"].append(generale)
+    return "📌 Vale per tutti i prossimi video"
 
 
 def carica_e_cancella(token, chat, percorso, didascalia, invia_video):
