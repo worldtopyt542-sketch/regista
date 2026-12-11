@@ -1,0 +1,36 @@
+name: Copertine dei video gia' pubblicati
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  STATO_CHIAVE: ${{ secrets.STATO_CHIAVE }}
+
+jobs:
+  copertine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stato del bot (ramo stato)
+        run: .github/carica-stato.sh
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests
+      - env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          BUFFER_API_KEY_EN: ${{ secrets.BUFFER_API_KEY_EN }}
+          BUFFER_API_KEY_IT: ${{ secrets.BUFFER_API_KEY_IT }}
+          BUFFER_API_KEY_ES: ${{ secrets.BUFFER_API_KEY_ES }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN_EN: ${{ secrets.YT_REFRESH_TOKEN_EN }}
+          YT_REFRESH_TOKEN_IT: ${{ secrets.YT_REFRESH_TOKEN_IT }}
+          YT_REFRESH_TOKEN_ES: ${{ secrets.YT_REFRESH_TOKEN_ES }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python src/copertine_pubblicati.py
