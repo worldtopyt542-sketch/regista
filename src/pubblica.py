@@ -486,6 +486,67 @@ def report(token, st, chat):
     tg(token, "sendMessage", chat_id=chat, text="\n".join(testo))
 
 
+NOMI_SERVIZI = {"youtube": "YouTube", "tiktok": "TikTok", "instagram": "Instagram"}
+
+
+def piattaforme_lingua(lingua, cfg, cache):
+    """Dove esce un video di quella lingua: canali Buffer collegati (+ YouTube diretto), nell'ordine di config."""
+    if lingua in cache:
+        return cache[lingua]
+    servizi = cfg.get("piattaforme", ["tiktok", "instagram", "youtube"])
+    out = list(servizi)
+    try:
+        import buffer
+        chiave = buffer.chiave_lingua(lingua) or (os.environ.get("BUFFER_API_KEY") or "").strip()
+        if chiave:
+            prima, buffer.CHIAVE = buffer.CHIAVE, chiave
+            try:
+                attivi = {c["service"] for c in buffer.canali() if not c.get("isDisconnected")}
+            finally:
+                buffer.CHIAVE = prima
+            out = [x for x in servizi if x in attivi]
+        if "youtube" in servizi and "youtube" in cfg.get("diretto", []) and "youtube" not in out:
+            import youtube_diretto
+            if youtube_diretto.attivo(lingua):
+                out.append("youtube")
+    except Exception as e:
+        print("   piattaforme", lingua, e)
+    cache[lingua] = out
+    return out
+
+
+def testo_scaletta(st, tutti, cfg, adesso=None, cache=None, massimo=25):
+    """/scaletta: i prossimi post programmati, ora italiana, lingua, titolo e piattaforme."""
+    fuso = ZoneInfo((cfg.get("proposta_giornaliera") or {}).get("fuso", "Europe/Rome"))
+    adesso = adesso or dt.datetime.now(dt.timezone.utc)
+    prossimi = sorted((p for p in st.get("programmati") or [] if dt.datetime.fromisoformat(p["quando"]) > adesso),
+                      key=lambda p: p["quando"])
+    if not prossimi:
+        return "🗓 Niente in programma. Approva i video con ✅ dal carosello (/revisiona)."
+    cache = {} if cache is None else cache
+    giorni = ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"]
+    righe = [f"🗓 SCALETTA: {len(prossimi)} post in programma (ora italiana)"]
+    giorno = None
+    for p in prossimi[:massimo]:
+        t = dt.datetime.fromisoformat(p["quando"]).astimezone(fuso)
+        if t.date() != giorno:
+            giorno = t.date()
+            righe.append(f"\n{giorni[t.weekday()]} {t:%d/%m}")
+        g = tutti.get(p.get("gruppo")) or {}
+        titolo = ((g.get("versioni") or {}).get(p["lingua"]) or {}).get("titolo") or g.get("titolo") \
+            or (p.get("caption") or "").split("\n")[0] or "video"
+        dove = ", ".join(NOMI_SERVIZI.get(x, x) for x in piattaforme_lingua(p["lingua"], cfg, cache)) or "nessun canale"
+        righe.append(f"{t:%H:%M} {p['lingua'].upper()} · {titolo[:60]} → {dove}")
+    if len(prossimi) > massimo:
+        righe.append(f"\n...e altri {len(prossimi) - massimo}")
+    return "\n".join(righe)[:4000]
+
+
+COMANDI = [{"command": "revisiona", "description": "Tutti i video ancora da decidere, uno alla volta"},
+           {"command": "scaletta", "description": "Prossimi post: quando e su quali piattaforme"},
+           {"command": "vota", "description": "Carosello dei video non ancora votati"}]
+
+
 def testi_gruppo(g, lingua):
     """(titolo, descrizione, hashtag, credito, lingua) dal file del gruppo: niente piu' parsing della didascalia."""
     v = g["versioni"][lingua]
@@ -558,6 +619,12 @@ def main(attesa=0):
     tutti = comune.gruppi()
     membri = [c for c in [chat, *[int(m) for m in st["membri"]]] if c]  # proprietario + autorizzati
     indice = None
+    if st.get("comandi") != COMANDI:  # menu "/" di Telegram con i comandi nuovi (una volta sola)
+        try:
+            tg(token, "setMyCommands", commands=COMANDI)
+            st["comandi"] = COMANDI
+        except Exception as e:
+            print("   comandi:", e)
     global RIORDINA
     if cfg.get("riordina") and st.get("riordinato") != cfg["riordina"]:  # una volta sola per data, anche senza lancio a mano
         st["riordinato"] = cfg["riordina"]
@@ -610,6 +677,11 @@ def main(attesa=0):
                    text=f"📥 {len(nuovi)} link in coda per il clipper (licenza verificata prima di clippare).")
             elif testo.startswith("/proponi"):
                 proponi(token, st, tutti, membri, min(int((re.findall(r"\d+", testo) or ["5"])[0]), 20))
+            elif testo.startswith("/revisiona") or testo.startswith("/da_revisionare") \
+                    or testo.strip().lower() in ("da revisionare", "revisiona"):
+                carosello.revisiona(token, st, m["chat"]["id"], tutti, membri, [g["id"] for g in reversed(in_sospeso(st, tutti))])
+            elif testo.startswith("/scaletta") or testo.strip().lower() == "scaletta":
+                tg(token, "sendMessage", chat_id=m["chat"]["id"], text=testo_scaletta(st, tutti, cfg))
             elif testo.startswith("/vota"):
                 carosello.avvia(token, st, m["chat"]["id"], tutti, membri)
             elif testo.startswith("/rimanda"):
