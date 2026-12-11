@@ -486,7 +486,9 @@ def main():
                       "versioni": {cod: {"titolo": t["titolo"],
                                          "descrizione": con_fonti(t.get("descrizione", ""),
                                                                   [it.get("verifica") for it in s["items"]], cod),
-                                         "hashtags": comune.hashtag(t, cfg)} for cod, (t, _, _) in versioni.items()}}
+                                         "hashtags": comune.hashtag(t, cfg),
+                                         "copertina": os.path.basename(v).replace(".mp4", ".jpg")}  # nella Release anteprime
+                                   for cod, (t, v, _) in versioni.items()}}
             if rif:
                 gruppo.update({"modifica": rif["modifica"], "base": rif["base"], "correzioni": rif["correzioni"],
                                "scaletta": (rif["gruppo"].get("scaletta") or (voce and voce["n"]))})

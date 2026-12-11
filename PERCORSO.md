@@ -98,6 +98,7 @@ Aggiornato: 10 dicembre 2026
 | Carosello: pulsante ⚙️ Modifiche (testo o vocale, solo questo video o default per tutti i prossimi) al posto di 👍 + commento | ✅ | carosello.modifica_salvata, fatti.trascrivi_modifiche |
 | Bot: /revisiona (tutti i video ancora da decidere nel carosello) e /scaletta (prossimi post, ora e piattaforme) | ✅ | carosello.revisiona, pubblica.testo_scaletta |
 | Zona sicura comune a TikTok, Reels e Shorts: bollino, titolo, fonte, navicella e chiusura fuori da barre e pulsanti delle app | ✅ | editor.SICURA_SU/GIU/DX, chiusura |
+| Copertina come primi 2 fotogrammi di ogni video pubblicato (Buffer non ha un campo copertina; thumbnailOffset 0) | ✅ | pubblica.con_copertina |
 | Video con 👍 + commento rifatti come "Modifica 1, 2, 3..." con tutte le correzioni (max 3 per giro) | ✅ | src/fatti.py rifiniture |
 | Pubblicatore che si rilancia da solo a fine giro: il carosello non resta mai senza risposta | ✅ | pubblica.yml |
 | Classifica laterale: solo il numero finché non si svela (niente "???"); via i fotogrammi neri dalle clip | ✅ | src/editor.py, src/fonti.py |
