@@ -192,6 +192,83 @@ def scarica_da_tg(token, file_id):
     return dest
 
 
+_ASSET_ANTEPRIME = None
+
+
+def nome_copertina(g, lingua, tiktok=False, nomi=None):
+    """Nome della copertina (.jpg nella Release 'anteprime') del video di quella lingua. I gruppi nuovi lo hanno
+    salvato; per i vecchi si cerca per numero della scaletta (e Modifica), preferendo il giorno in cui e' stato creato."""
+    v = (g.get("versioni") or {}).get(lingua) or {}
+    nome = v.get("copertina")
+    if not nome and g.get("scaletta"):
+        coda = f"_n{int(g['scaletta']):03d}" + (f"_m{g['modifica']}" if g.get("modifica") else "") + f"_{lingua}.jpg"
+        trovati = sorted(n for n in (nomi or []) if n.endswith(coda) and n[:10] <= (g.get("creato") or "9")[:10])
+        nome = trovati[-1] if trovati else None
+    if nome and tiktok:
+        nome = nome.replace(".jpg", "_tiktok.jpg")
+    return nome
+
+
+def scarica_copertina(nome):
+    """La copertina dalla Release 'anteprime' (repo pubblico). None se non c'e' piu'."""
+    if not nome:
+        return None
+    repo = os.environ.get("GITHUB_REPOSITORY", "")
+    r = requests.get(f"https://github.com/{repo}/releases/download/anteprime/{nome}", timeout=120)
+    if r.status_code != 200 or len(r.content) < 1000:
+        return None
+    dest = tempfile.mktemp(suffix=".jpg")
+    with open(dest, "wb") as f:
+        f.write(r.content)
+    return dest
+
+
+def nomi_anteprime():
+    """Nomi dei file nella Release 'anteprime' (una volta per giro)."""
+    global _ASSET_ANTEPRIME
+    if _ASSET_ANTEPRIME is None:
+        _ASSET_ANTEPRIME = []
+        try:
+            repo = os.environ["GITHUB_REPOSITORY"]
+            h = {"Authorization": "Bearer " + os.environ["GITHUB_TOKEN"], "Accept": "application/vnd.github+json"}
+            rel = requests.get(f"https://api.github.com/repos/{repo}/releases/tags/anteprime", headers=h, timeout=60).json()
+            for p in range(1, 12):
+                pag = requests.get(f"https://api.github.com/repos/{repo}/releases/{rel['id']}/assets",
+                                   params={"per_page": 100, "page": p}, headers=h, timeout=60).json()
+                _ASSET_ANTEPRIME += [a["name"] for a in pag]
+                if len(pag) < 100:
+                    break
+        except Exception as e:
+            print("   anteprime non lette:", e)
+    return _ASSET_ANTEPRIME
+
+
+FOTOGRAMMI_COPERTINA = 2  # la copertina come primi fotogrammi (~0,07 s): le app la usano come anteprima del video
+
+
+def con_copertina(video, jpg):
+    """Mette la copertina come primi fotogrammi del video (YouTube, Instagram e TikTok prendono il primo fotogramma;
+    Buffer non ha un campo per la copertina, solo thumbnailOffset). Se qualcosa va storto resta il video com'e'."""
+    if not jpg:
+        return video
+    import subprocess
+    out = video.replace(".mp4", "_cop.mp4")
+    durata = FOTOGRAMMI_COPERTINA / 30
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-framerate", "30", "-t", f"{durata:.4f}", "-i", jpg,
+           "-i", video, "-f", "lavfi", "-t", f"{durata:.4f}", "-i", "anullsrc=r=44100:cl=stereo", "-filter_complex",
+           "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,fps=30,format=yuv420p[c];"
+           "[1:v]scale=1080:1920,setsar=1,fps=30,format=yuv420p[v];[1:a]aresample=44100,"
+           "aformat=channel_layouts=stereo[a];[c][2:a][v][a]concat=n=2:v=1:a=1[ov][oa]",
+           "-map", "[ov]", "-map", "[oa]", "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
+           "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out]
+    try:
+        subprocess.run(cmd, check=True, timeout=600)
+        return out
+    except Exception as e:
+        print("   copertina non messa:", e)
+        return video
+
+
 def segna(token, chat, msg_id, testo):
     try:
         tg(token, "editMessageReplyMarkup", chat_id=chat, message_id=msg_id,
@@ -816,6 +893,9 @@ def main(attesa=0):
         chat_id, msg_id = (p.get("msg") or ":").split(":")
         try:
             video = scarica_da_tg(token, p["file_id"])
+            g_pub = tutti.get(p.get("gruppo"))
+            if g_pub and cfg.get("copertina_primo_fotogramma", True):
+                video = con_copertina(video, scarica_copertina(nome_copertina(g_pub, p["lingua"], nomi=nomi_anteprime())))
             if p.get("gruppo") in tutti:
                 testi = testi_gruppo(tutti[p["gruppo"]], p["lingua"])
             else:
@@ -824,6 +904,9 @@ def main(attesa=0):
             if p.get("file_id_tiktok") and not cfg.get("prova"):
                 try:  # versione lunga per TikTok; se non si scarica, su TikTok va la corta
                     lungo = scarica_da_tg(token, p["file_id_tiktok"])
+                    if g_pub and cfg.get("copertina_primo_fotogramma", True):
+                        lungo = con_copertina(lungo, scarica_copertina(
+                            nome_copertina(g_pub, p["lingua"], tiktok=True, nomi=nomi_anteprime())))
                 except Exception as e:
                     print("   versione lunga TikTok non scaricata:", e)
             risposta = pubblica(video, *testi, cfg, lungo=lungo)

@@ -94,7 +94,7 @@ def pubblica(url_video, titolo, testo, servizi=("tiktok", "instagram", "youtube"
             continue
         t_titolo, t_testo = testo.get(c["service"], (titolo, "")) if isinstance(testo, dict) else (titolo, testo)
         inp = {"channelId": c["id"], "text": t_testo, "mode": "shareNow", "schedulingType": "automatic",
-               "assets": [{"video": {"url": url_video, "metadata": {"title": t_titolo[:100]}}}],
+               "assets": [{"video": {"url": url_video, "metadata": {"title": t_titolo[:100], "thumbnailOffset": 0}}}],  # 0 = la copertina
                "metadata": metadati(c["service"], t_titolo, privacy)}
         try:
             r = gql(CREA, {"i": inp})["createPost"]
