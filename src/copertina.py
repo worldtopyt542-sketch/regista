@@ -14,7 +14,7 @@ def _sfumatura(path, pulita=False):
     y = np.linspace(0, 1, H)[:, None]
     # alto scuro fino al 30% (copre testata e numero dei video gia' montati), basso scuro dal 55%
     # fotogramma pulito (clip grezza): basta un velo in alto per il logo. Video gia' montato: copre fino al 35%
-    fine = 0.12 if pulita else 0.35
+    fine = (LOGO_Y + 150) / H if pulita else 0.35  # il velo copre tutto il logo
     a = np.clip(np.maximum(0.97 - np.maximum(y - fine, 0) / 0.08, (y - 0.55) / 0.3 * 0.9), 0, 0.97)
     rgba = np.zeros((H, W, 4), np.uint8)
     rgba[..., 3] = (np.repeat(a, W, 1) * 255).astype(np.uint8)
@@ -47,6 +47,10 @@ def _dim(path):
     return int(w), int(h)
 
 
+# Instagram mostra nella griglia del profilo solo il centro 3:4 (1080x1440, y 240-1680): logo e titolo stanno li'
+# dentro, con margine (vale anche per la zona sicura di TikTok/Reels/Shorts, che coprono i primi ~230 px).
+GRIGLIA_Y0, GRIGLIA_Y1 = (H - W * 4 // 3) // 2, (H + W * 4 // 3) // 2
+LOGO_Y = GRIGLIA_Y0 + 80  # bordo alto del logo
 CENTRO_Y = 1345       # centro verticale del titolo
 LARGO_MAX = W - 200   # riga piu' lunga del titolo: lascia 100 px per lato
 MARGINE_X, MARGINE_Y = 56, 46  # aria fra testo e bordo del pannello
@@ -99,6 +103,10 @@ def _ass(path, titolo, accento, box, font):
         if x1 - x0 <= LARGO_MAX or dim <= 64:
             break
         dim -= 8
+    sopra = max(0, y1 + MARGINE_Y - (GRIGLIA_Y1 - 40))  # il pannello non esce dalla griglia 3:4 di Instagram
+    if sopra:
+        riga_t = riga_t.replace(f",{CENTRO_Y})}}", f",{CENTRO_Y - sopra})}}")
+        y0, y1 = y0 - sopra, y1 - sopra
     px0, px1 = max(x0 - MARGINE_X, 30), min(x1 + MARGINE_X, W - 30)
     py0, py1 = y0 - MARGINE_Y, y1 + MARGINE_Y
     cx = (px0 + px1) // 2
@@ -134,7 +142,7 @@ def crea(sorgente, titolo, out, palette=None, secondo=None, cartella=None, pulit
     editor.run(["ffmpeg", "-y", *ingresso, "-i", sf, "-i", logo, "-filter_complex",
                 f"[0:v]crop=iw-40:ih-40,scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"  # via la vecchia cornice
                 f"eq=saturation=1.15:contrast=1.05[b];"
-                f"[b][1:v]overlay=0:0[c];[2:v]crop={lx1 - lx0}:{ly1 - ly0}:{lx0}:{ly0},scale=520:-1[l];[c][l]overlay=x=(W-w)/2:y=170,"
+                f"[b][1:v]overlay=0:0[c];[2:v]crop={lx1 - lx0}:{ly1 - ly0}:{lx0}:{ly0},scale=520:-1[l];[c][l]overlay=x=(W-w)/2:y={LOGO_Y},"
                 f"{editor.ass_filtro(ass)}[v]", "-map", "[v]", "-frames:v", "1", "-q:v", "2", out])
     return out
 
