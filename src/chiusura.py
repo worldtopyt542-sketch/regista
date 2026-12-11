@@ -32,8 +32,9 @@ SS = 2  # gli sprite si disegnano al doppio e si riducono: bordi lisci
 
 # tempi dell'animazione (secondi dall'inizio della chiusura)
 T_LIKE, T_FOLLOW = 1.05, 1.95
-CX, AV_Y, AV_D = W // 2, 640, 400  # foto profilo: centro e diametro
-NOME_Y, DOMANDA_Y, PULS_Y, PULS_H, SOC_Y = 935, 1110, 1230, 140, 1480
+CX, AV_Y, AV_D = W // 2, 560, 380  # foto profilo: centro e diametro
+# tutto fra y=228 e y=1500 (zona sicura di TikTok, Reels e Shorts: sotto e sopra ci sono i pulsanti delle app)
+NOME_Y, DOMANDA_Y, PULS_Y, PULS_H, SOC_Y = 845, 1010, 1120, 140, 1320
 
 
 def _rgb(c, a=255):

@@ -10,6 +10,7 @@
   - Chiusura animata (`src/chiusura.py`): video sfocato, foto profilo col "+", tocco su LIKE (cuoricini) e su FOLLOW (-> FOLLOWING). Niente pagina statica.
   - Barra di avanzamento: stellina e razzo a video alterni (`variante()["testa"]`); il razzo punta dove va.
   - Fonte: UN solo riquadro "SOURCE: NASA" (`editor.righe_fonte`), mai due box sovrapposti.
+  - Zona sicura (Fra 11/12): niente grafica sopra y=228, sotto y=1500 o a destra di x=940 da y=700 (le app di TikTok, Reels e Shorts la coprono): `editor.SICURA_*`.
   - Testo del post su misura per piattaforma (`src/testi_post.py`): emoji del soggetto, hashtag diversi per YouTube/TikTok/Instagram, #shorts solo su YouTube, invito a salvare su Instagram.
   - Top 5: nella classifica laterale solo il numero per le posizioni non svelate, mai "???".
   - Su Telegram solo video col look di oggi (Fra, 10/12): `pubblica.look_dal` (UTC). Se il look cambia di nuovo, spostala alla data del primo video col look nuovo.
