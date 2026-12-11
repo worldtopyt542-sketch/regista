@@ -202,6 +202,21 @@ def avvia(token, st, chat, tutti, membri):
     disegna(token, st, chat, tutti, membri, in_fondo=True)
 
 
+def revisiona(token, st, chat, tutti, membri, gids):
+    """/revisiona: nel carosello tutti i video ancora da decidere (anche quelli gia' votati), non pubblicati ne' scartati."""
+    vecchi = sostituiti(tutti)
+    s = stato_di(st, chat)
+    s["coda"] = [g for g in gids if g in tutti and g not in vecchi and votabile(tutti[g])]
+    s["storia"] = []
+    if not s["coda"]:
+        _tg(token, "sendMessage", chat_id=chat, text="🎉 Nessun video da revisionare: tutti pubblicati o scartati.")
+        return 0
+    _tg(token, "sendMessage", chat_id=chat, text=f"🔎 {len(s['coda'])} video da revisionare (non pubblicati ne' scartati), "
+        "uno alla volta qui sotto.")
+    disegna(token, st, chat, tutti, membri, in_fondo=True)
+    return len(s["coda"])
+
+
 def gid_mostrato(st, chat, msg_id):
     """A quale video si riferisce un vocale/testo in risposta al messaggio del carosello."""
     s = (st.get("carosello") or {}).get(str(chat)) or {}

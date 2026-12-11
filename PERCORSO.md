@@ -96,6 +96,7 @@ Aggiornato: 10 dicembre 2026
 | Riordina Telegram: via i video rimandati in tutte le lingue, si vota solo dal carosello (un video alla volta), una volta per data pubblica.riordina | ✅ | Pubblicatore input riordina, pubblica.ritira_extra |
 | Pausa sui video nuovi (Fra 10/12): si rifanno solo i video gia fatti col look nuovo, finche non ne pubblichiamo diversi | ✅ | config fatti.pausa_nuovi |
 | Carosello: pulsante ⚙️ Modifiche (testo o vocale, solo questo video o default per tutti i prossimi) al posto di 👍 + commento | ✅ | carosello.modifica_salvata, fatti.trascrivi_modifiche |
+| Bot: /revisiona (tutti i video ancora da decidere nel carosello) e /scaletta (prossimi post, ora e piattaforme) | ✅ | carosello.revisiona, pubblica.testo_scaletta |
 | Video con 👍 + commento rifatti come "Modifica 1, 2, 3..." con tutte le correzioni (max 3 per giro) | ✅ | src/fatti.py rifiniture |
 | Pubblicatore che si rilancia da solo a fine giro: il carosello non resta mai senza risposta | ✅ | pubblica.yml |
 | Classifica laterale: solo il numero finché non si svela (niente "???"); via i fotogrammi neri dalle clip | ✅ | src/editor.py, src/fonti.py |
