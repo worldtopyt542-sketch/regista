@@ -23,7 +23,7 @@ Aggiornato: 11 dicembre 2026
 | Feedback del 09/12: chiusura animata (foto profilo, tocco su like e follow), razzo sulla barra a video alterni, fonte in un solo riquadro "SOURCE: NASA" | ⬜ | src/chiusura.py, editor.razzo_path, editor.righe_fonte |
 | Logo nuovo (09/12): filigrana, copertine, avatar, foto profilo nella chiusura; un colore del logo per canale (EN giallo, IT turchese, ES arancio) | ⬜ | brand.logo_icona, brand.colori_lingua, assets/profilo_*.png |
 | Testo del post su misura per YouTube, TikTok e Instagram (emoji, hashtag, invito a salvare) | ⬜ | src/testi_post.py, da vedere sui primi post pubblici |
-| Video n001-n070 rifatti col look nuovo (stessi soggetti della scaletta), a blocchi da 6 che si rilanciano da soli (limite 270 min a giro, i numeri rimasti passano al giro dopo); le versioni vecchie escono dalla Release | ⬜ | fatti.yml input poi/blocco, TEMPO_MAX_MIN; n001-n012 fatti |
+| Video n001-n070 rifatti col look nuovo (stessi soggetti della scaletta), a blocchi da 6 che si rilanciano da soli (limite 270 min a giro, i numeri rimasti passano al giro dopo); le versioni vecchie escono dalla Release | ⬜ | fatti.yml input poi/blocco, TEMPO_MAX_MIN; con quota Gemini finita aspetta il reset o passa i numeri al giro dopo (fatti.quota_finita); mancano n060-n064, n066-n070 |
 | Titolo in un solo rettangolo centrato, loghi veri dei social nel finale, sigla IT/ES accanto al logo | ⬜ | editor.righe_testata, assets/social, logo.sigla |
 | Giro vero su Actions dopo il merge, video controllati a occhio | ⬜ | |
 | Anteprima con un video CC vero nella CI | ⬜ | |

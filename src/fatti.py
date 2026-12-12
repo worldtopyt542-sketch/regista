@@ -383,6 +383,24 @@ def rimasti(lavori, scaletta, da):
     return [scaletta[lav]["n"] for tipo, lav in lavori[da:] if tipo == "new"]
 
 
+def quota_finita(e):
+    """True se lo Sceneggiatore e' fallito solo per quota Gemini esaurita (HTTP 429/404 su tutti i modelli)."""
+    testo = str(e)
+    if "nessun modello ha funzionato" not in testo:
+        return False
+    problemi = [p.strip() for p in testo.split(". ", 1)[-1].split("|")]
+    return "HTTP 429" in testo and all(p.endswith(("HTTP 429", "HTTP 404")) for p in problemi)
+
+
+def minuti_al_reset(adesso=None):
+    """Minuti alla mezzanotte del Pacifico, quando la quota gratuita di Gemini riparte (+5 min di margine)."""
+    from zoneinfo import ZoneInfo
+    pt = ZoneInfo("America/Los_Angeles")
+    adesso = (adesso or datetime.datetime.now(datetime.timezone.utc)).astimezone(pt)
+    domani = (adesso + datetime.timedelta(days=1)).replace(hour=0, minute=5, second=0, microsecond=0)
+    return (domani - adesso).total_seconds() / 60
+
+
 def main():
     inizio = datetime.datetime.now()
     limite = float(os.environ.get("TEMPO_MAX_MIN") or 0)  # oltre: niente video nuovi, il job non va in timeout
@@ -516,6 +534,25 @@ def main():
             fatti += 1
         except Exception as e:
             traceback.print_exc()
+            if quota_finita(e) and tipo == "new":
+                # quota Gemini finita: si aspetta la mezzanotte del Pacifico se c'e' tempo nel giro (e si riprova
+                # questo numero), altrimenti i numeri non fatti passano al giro dopo invece di andare persi
+                import time
+                attesa = minuti_al_reset()
+                avanzo = (limite * 60 - (datetime.datetime.now() - inizio).total_seconds()) / 60 if limite else 0
+                if 0 < attesa < avanzo - 40:
+                    print(f"Quota Gemini finita: aspetto {int(attesa)} min che riparta")
+                    time.sleep(attesa * 60)
+                    lavori.insert(i + 1, (tipo, lav))
+                    continue
+                resto = rimasti(lavori, scaletta, i)
+                print(f"Quota Gemini finita: rimandati al giro dopo {resto}")
+                if avanzo > 10:
+                    time.sleep(min(attesa, avanzo - 10) * 60)  # niente giri a vuoto ogni 2 minuti fino al reset
+                os.makedirs(os.path.join(RADICE, "output"), exist_ok=True)
+                with open(os.path.join(RADICE, "output", "rimasti.txt"), "w") as f:
+                    f.write(",".join(map(str, resto)))
+                break
             try:
                 telegram.messaggio(chiavi["telegram"], chat_id, f"❌ Facts {i + 1} non riuscito ({tema}): {e}")
             except Exception:
@@ -529,8 +566,8 @@ def main():
         invia(chiavi, chat_id, da_inviare)
     for c in cartelle:
         shutil.rmtree(c, ignore_errors=True)
-    if fatti == 0 and lavori:
-        sys.exit(1)
+    if fatti == 0 and lavori and not os.path.exists(os.path.join(RADICE, "output", "rimasti.txt")):
+        sys.exit(1)  # con rimasti.txt la catena continua col giro dopo
 
 
 if __name__ == "__main__":
