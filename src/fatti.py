@@ -490,7 +490,8 @@ def main():
         cartella = os.path.join(RADICE, "lavoro", str(i))
         cartelle.append(cartella)
         try:
-            s = scrittore.scrivi(chiavi["gemini"], tema, arch["titoli"], cfg.get("modello_gemini", "auto"),
+            # solo il canale di punta (lingue=hi): e' lo stesso video gia' uscito nelle altre lingue, il titolo si ripete
+            s = scrittore.scrivi(chiavi["gemini"], tema, [] if solo else arch["titoli"], cfg.get("modello_gemini", "auto"),
                                  spunti=spunti.get(tema), brand=brand, regole=comune.regole_prompt(),
                                  lungo=fcfg.get("tiktok_lungo", True))
             print("  Titolo:", s["titolo"])

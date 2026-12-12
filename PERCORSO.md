@@ -78,7 +78,7 @@ Aggiornato: 12 dicembre 2026
 | Agent revisore: titoli, descrizioni e hashtag riscritti (meno "da AI", piu' virali), punteggio 0-100 da un giudice separato; sopra 80 esce da solo dopo 3 ore se nessuno mette 👎 | ✅ | src/revisore.py, giri su Actions 10-12/12 (giudice separato dal 12/12) |
 | Descrizioni dei profili adattate al contenuto (spazio, fatti veri, fonti), EN/IT/ES | ⬜ | brand.bio in config.json, da incollare a mano |
 | Canale Hindi, canale di punta: lingua hi nella pipeline (traduzione in hindi parlato, voce hi-IN-MadhurNeural, font Mukta per la devanagari, copertine per social, orari India, hashtag hindi + inglesi, colore zafferano) | ⬜ | config lingue.hi, PR canale Hindi; da vedere al primo giro su Actions |
-| I video migliori prima sul canale Hindi (views vere, poi classifiche estreme: piu' caldi, mortali, freddi, veloci) | ⬜ | src/ammiraglia.py, workflow Off Scale Facts numero=ammiraglia lingue=hi |
+| I video migliori prima sul canale Hindi (prima quelli gia' usciti in IT/EN/ES, i piu' visti davanti; poi classifiche estreme) | ⬜ | src/ammiraglia.py, workflow Off Scale Facts numero=ammiraglia lingue=hi |
 | Pagine HI su TikTok, Instagram, YouTube collegate a Buffer | ⬜ | account Buffer gratuito HI, secret BUFFER_API_KEY_HI gia' su GitHub (scade 12/12/2027, in config scadenze); scaletta n105-n108 con soggetti per l'India |
 
 ## Target 5 — Crescita misurata · **0%**

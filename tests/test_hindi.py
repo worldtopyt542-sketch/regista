@@ -54,7 +54,13 @@ class TestHindi(unittest.TestCase):
                 {"n": 10, "titolo": "5 Hottest Places", "formato": "top5"},
                 {"n": 12, "titolo": "5 Loudest Events", "formato": "top5"}]
         stat = {"post": {"a": {"scaletta": 3, "views": 9000}, "b": {"scaletta": 12, "views": 40}}}
-        self.assertEqual([v["n"] for v in ammiraglia.scelta({}, 3, self.cfg, stat=stat, voci=voci)], [3, 10, 12])
+        self.assertEqual([v["n"] for v in ammiraglia.scelta({}, 3, self.cfg, stat=stat, voci=voci)], [3, 12, 10])
+
+    def test_prima_i_video_gia_pubblicati(self):
+        voci = [{"n": 3, "titolo": "Earth at Night", "formato": "storia"},
+                {"n": 10, "titolo": "5 Hottest Places", "formato": "top5"}]
+        stat = {"post": {"a": {"scaletta": 3}}}  # uscito, views non ancora lette
+        self.assertEqual([v["n"] for v in ammiraglia.scelta({}, 2, self.cfg, stat=stat, voci=voci)], [3, 10])
 
     def test_lingua_di_punta_per_prima(self):
         self.assertEqual(ammiraglia.ordina_lingue(["en", "it", "es", "hi"], self.cfg), ["hi", "en", "it", "es"])
