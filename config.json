@@ -329,6 +329,8 @@
   "carosello": true,
   "_look_dal": "solo i video creati da qui in poi (UTC) hanno la grafica di oggi: gli altri non si votano, non si propongono e non escono finche' non sono rifatti",
   "look_dal": "2026-12-09T19:23",
+  "_copertine_centrate_dal": "Fra 12/12: i video creati prima di questa data (UTC) hanno la copertina vecchia (non centrata nel 3:4): il Pubblicatore la rifa' dal video al momento di pubblicare. Se il generatore delle copertine cambia di nuovo, spostala all'ora del merge.",
+  "copertine_centrate_dal": "2026-12-11T21:05",
   "_riordina": "cambia questa data per far ripartire una volta sola il riordino su Telegram (via i video rimandati, solo carosello)",
   "riordina": "2026-12-10",
   "_proposta_giornaliera": "ogni giorno a quest'ora (fuso) il bot propone N video da pubblicare: prima quelli con 👍 (ne basta uno), poi i piu' recenti mai votati. Nessuno esce senza ✅. Togli 'ora' per spegnerla.",

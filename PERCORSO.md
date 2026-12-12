@@ -4,7 +4,7 @@ La strada del canale, a target. Le percentuali contano solo cio' che e' **verifi
 Actions o pubblicato davvero). Formato rigido: `## Target N — nome · **X%**` e righe con ✅ o ⬜, perche' la
 mappa di Fra (Egghead) lo legge con uno script. Lo aggiornate tutti e due, nella stessa PR del lavoro.
 
-Aggiornato: 11 dicembre 2026
+Aggiornato: 12 dicembre 2026
 
 ---
 
@@ -99,6 +99,7 @@ Aggiornato: 11 dicembre 2026
 | Bot: /revisiona (tutti i video ancora da decidere nel carosello) e /scaletta (prossimi post, ora e piattaforme) | ✅ | carosello.revisiona, pubblica.testo_scaletta |
 | Copertina come primi 2 fotogrammi di ogni video pubblicato (Buffer non ha un campo copertina; thumbnailOffset 0) | ✅ | pubblica.con_copertina |
 | Copertine leggibili sia nei Reel (9:16) sia nella griglia del profilo Instagram (centro 3:4): logo e titolo dentro y 240-1680 | ⬜ | copertina.LOGO_Y, GRIGLIA_Y0/Y1 |
+| Video creati prima delle copertine centrate: la copertina si rifa' dal video al momento di pubblicare | ⬜ | pubblica.copertina_per, config pubblica.copertine_centrate_dal |
 | Copertine dei video gia pubblicati: YouTube via thumbnails.set, Instagram/TikTok lista da cambiare a mano su Telegram | ⬜ | workflow "Copertine dei video gia pubblicati" |
 | Video con 👍 + commento rifatti come "Modifica 1, 2, 3..." con tutte le correzioni (max 3 per giro) | ✅ | src/fatti.py rifiniture |
 | Pubblicatore che si rilancia da solo a fine giro: il carosello non resta mai senza risposta | ✅ | pubblica.yml |

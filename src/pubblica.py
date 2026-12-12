@@ -246,6 +246,29 @@ def nomi_anteprime():
 FOTOGRAMMI_COPERTINA = 2  # la copertina come primi fotogrammi (~0,07 s): le app la usano come anteprima del video
 
 
+def copertina_per(g, lingua, video, cfg, tiktok=False, nomi=None):
+    """Copertina da mettere in testa al video. I gruppi creati prima di pubblica.copertine_centrate_dal hanno nella
+    Release la copertina vecchia (logo e titolo fuori dal centro 3:4): la rifaccio adesso dal video stesso col
+    generatore di oggi (src/copertina.py), cosi' esce centrata. Se qualcosa va storto uso quella della Release."""
+    dal = cfg.get("copertine_centrate_dal")
+    if dal and (g.get("creato") or "")[:16] < dal:
+        try:
+            import copertina, editor
+            titolo = ((g.get("versioni") or {}).get(lingua) or {}).get("titolo") or g.get("titolo", "")
+            out = video.replace(".mp4", "_nuova_cop.jpg")
+            prima, editor.LINGUA = editor.LINGUA, lingua
+            try:
+                copertina.crea(video, titolo, out, (g.get("variante") or {}).get("palette"),
+                               cartella=tempfile.mkdtemp(), pulita=False)
+            finally:
+                editor.LINGUA = prima
+            if os.path.exists(out) and os.path.getsize(out) > 1000:
+                return out
+        except Exception as e:
+            print("   copertina non rifatta, uso quella vecchia:", str(e)[:160])
+    return scarica_copertina(nome_copertina(g, lingua, tiktok=tiktok, nomi=nomi))
+
+
 def con_copertina(video, jpg):
     """Mette la copertina come primi fotogrammi del video (YouTube, Instagram e TikTok prendono il primo fotogramma;
     Buffer non ha un campo per la copertina, solo thumbnailOffset). Se qualcosa va storto resta il video com'e'."""
@@ -895,7 +918,7 @@ def main(attesa=0):
             video = scarica_da_tg(token, p["file_id"])
             g_pub = tutti.get(p.get("gruppo"))
             if g_pub and cfg.get("copertina_primo_fotogramma", True):
-                video = con_copertina(video, scarica_copertina(nome_copertina(g_pub, p["lingua"], nomi=nomi_anteprime())))
+                video = con_copertina(video, copertina_per(g_pub, p["lingua"], video, cfg, nomi=nomi_anteprime()))
             if p.get("gruppo") in tutti:
                 testi = testi_gruppo(tutti[p["gruppo"]], p["lingua"])
             else:
@@ -905,8 +928,8 @@ def main(attesa=0):
                 try:  # versione lunga per TikTok; se non si scarica, su TikTok va la corta
                     lungo = scarica_da_tg(token, p["file_id_tiktok"])
                     if g_pub and cfg.get("copertina_primo_fotogramma", True):
-                        lungo = con_copertina(lungo, scarica_copertina(
-                            nome_copertina(g_pub, p["lingua"], tiktok=True, nomi=nomi_anteprime())))
+                        lungo = con_copertina(lungo, copertina_per(g_pub, p["lingua"], lungo, cfg, tiktok=True,
+                                                                   nomi=nomi_anteprime()))
                 except Exception as e:
                     print("   versione lunga TikTok non scaricata:", e)
             risposta = pubblica(video, *testi, cfg, lungo=lungo)
