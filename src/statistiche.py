@@ -153,7 +153,7 @@ def aggiorna_metriche(stat, adesso=None):
     adesso = adesso or dt.datetime.now(dt.timezone.utc)
     limite = (adesso - dt.timedelta(days=GIORNI_AGGIORNA)).isoformat()
     vivi = [p for p in stat["post"].values() if p["data"] >= limite]
-    if os.environ.get("BUFFER_API_KEY") or any(os.environ.get(f"BUFFER_API_KEY_{l.upper()}") for l in ("en", "it", "es")):
+    if os.environ.get("BUFFER_API_KEY") or any(os.environ.get(f"BUFFER_API_KEY_{l.upper()}") for l in comune.lingue(comune.carica(CONFIG, {}))):
         for p in vivi:
             for pid in p.get("buffer") or []:
                 m, link = metriche_buffer(pid, p["lingua"])

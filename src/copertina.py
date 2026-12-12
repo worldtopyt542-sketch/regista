@@ -106,7 +106,8 @@ def _ass(path, titolo, accento, box, font):
     testo = testo.replace(chiave, "{\\c" + acc + "&}" + chiave + "{\\c&H00FFFFFF&}", 1)
     riga_t = f"Dialogue: 1,0:00:00.00,0:00:10.00,T,,0,0,0,,{{\\pos({W // 2},{CENTRO_Y})}}{testo}"
     n = len(_righe(titolo)[1])
-    dim = 132 if n <= 3 else 112 if n == 4 else 96
+    import comune
+    dim = round((132 if n <= 3 else 112 if n == 4 else 96) * comune.scala_font(font))  # Hindi: lettere come in Inter
     # a capo lo decide libass (righe bilanciate dentro LARGO_MAX); se una parola sola e' piu' larga, si rimpicciolisce
     while True:
         with open(path, "w", encoding="utf-8") as f:
@@ -150,7 +151,8 @@ def _crea(sorgente, titolo, out, palette, secondo, cartella, pulita):
     vecchio, editor.LOOK = editor.LOOK, palette
     try:
         accento, box = editor.colori()
-        font = editor._brand().get("font") or editor.FONT
+        import comune
+        font = comune.font_lingua(editor.LINGUA) if editor.LINGUA else editor._brand().get("font") or editor.FONT
         logo = editor.logo_copertina()
     finally:
         editor.LOOK = vecchio

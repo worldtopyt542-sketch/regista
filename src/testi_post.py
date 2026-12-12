@@ -6,31 +6,33 @@ hashtag, crediti): nessuna chiamata in piu' a Gemini, vale anche per i video gia
 
 # emoji del soggetto: la prima regola che trova una parola (in EN, IT o ES) nel titolo o nella descrizione
 EMOJI = [
-    (("black hole", "buco nero", "buchi neri", "agujero negro", "agujeros negros"), "🕳️"),
+    (("black hole", "buco nero", "buchi neri", "agujero negro", "agujeros negros", "ब्लैक होल", "कृष्ण विवर"), "🕳️"),
     (("sound", "suono", "suoni", "sonido", "sonidos", "listen", "ascolta", "escucha"), "🔊"),
     (("supernova", "explod", "esplod", "neutron", "neutroni", "neutrones", "magnetar", "pulsar"), "💥"),
-    (("galax", "galass", "nebul", "milky way", "via lattea", "vía láctea", "universe", "universo"), "🌌"),
+    (("galax", "galass", "nebul", "milky way", "via lattea", "vía láctea", "universe", "universo", "आकाशगंगा", "ब्रह्मांड"), "🌌"),
     (("rocket", "razzo", "razzi", "cohete", "launch", "lancio", "lanzamiento", "mission", "missione", "misión",
-      "starship", "spacex", "artemis", "apollo", "astronaut", "astronauta"), "🚀"),
+      "starship", "spacex", "artemis", "apollo", "astronaut", "astronauta", "रॉकेट", "मिशन", "अंतरिक्ष यात्री", "इसरो"), "🚀"),
     (("asteroid", "comet", "cometa", "meteor", "meteora", "meteorito"), "☄️"),
-    (("moon", "luna", "lune", "lunas"), "🌕"),
-    (("sun", "sole", " sol ", "solar flare", "brillamento", "llamarada"), "☀️"),
+    (("moon", "luna", "lune", "lunas", "चंद्रमा", "चाँद", "चांद"), "🌕"),
+    (("sun", "sole", " sol ", "solar flare", "brillamento", "llamarada", "सूरज", "सूर्य"), "☀️"),
     (("star", "stella", "stelle", "estrella", "estrellas"), "⭐"),
     (("earth", "terra", "tierra"), "🌍"),
     (("telescope", "telescopio", "webb", "hubble"), "🔭"),
     (("planet", "pianet", "planeta", "saturn", "jupiter", "giove", "júpiter", "mars", "marte", "venus", "venere",
-      "neptun", "nettuno", "uranus", "urano", "mercur", "exoplanet", "esopianet", "exoplaneta"), "🪐"),
+      "neptun", "nettuno", "uranus", "urano", "mercur", "exoplanet", "esopianet", "exoplaneta", "ग्रह", "मंगल", "शनि", "बृहस्पति"), "🪐"),
 ]
 INVITO_IG = {
     "en": "💾 Save it for later · 📤 Send it to someone who needs to see this",
     "it": "💾 Salvalo per dopo · 📤 Mandalo a chi deve assolutamente vederlo",
     "es": "💾 Guárdalo para después · 📤 Envíaselo a quien tiene que verlo",
+    "hi": "💾 बाद के लिए सेव करें · 📤 उस दोस्त को भेजें जिसे यह ज़रूर देखना चाहिए",
 }
 # domanda finale (Fra 12/12: 0 commenti su 21 post): i commenti spingono la distribuzione su tutti e tre i social
 DOMANDA = {
     "en": "💬 Which one surprised you the most? Tell me in the comments 👇",
     "it": "💬 Quale ti ha sorpreso di più? Scrivilo nei commenti 👇",
     "es": "💬 ¿Cuál te sorprendió más? Cuéntamelo en los comentarios 👇",
+    "hi": "💬 आपको सबसे ज़्यादा किसने चौंकाया? कमेंट में बताइए 👇",
 }
 FISSI = {"#shorts", "#short"}
 
@@ -46,6 +48,10 @@ def emoji(titolo, desc=""):
     for parole, e in EMOJI:
         for p in parole:
             p = p.strip()
+            if any("\u0900" <= ch <= "\u097f" for ch in p):  # devanagari: niente maiuscole ne' plurali in -s
+                if p in t:
+                    return e
+                continue
             fine = "" if p in RADICI else r"(?:s|es)?\b"
             if re.search(r"\b" + re.escape(p) + fine, t):
                 return e

@@ -20,11 +20,13 @@ TESTI = {  # (domanda, invito): sovrascrivibili da brand.chiusura
     "en": ("ENJOYED THIS?", "LIKE & FOLLOW FOR MORE"),
     "it": ("TI È PIACIUTO?", "LASCIA UN LIKE E SEGUICI"),
     "es": ("¿TE GUSTÓ?", "DALE LIKE Y SÍGUENOS"),
+    "hi": ("पसंद आया?", "लाइक करें और फॉलो करें"),
 }
 PULSANTI = {  # (like, follow, following): sovrascrivibili da brand.chiusura_pulsanti
     "en": ("LIKE", "FOLLOW", "FOLLOWING"),
     "it": ("LIKE", "SEGUI", "SEGUITO"),
     "es": ("LIKE", "SEGUIR", "SIGUIENDO"),
+    "hi": ("LIKE", "FOLLOW", "FOLLOWING"),  # in India i pulsanti delle app sono in inglese anche per chi parla hindi
 }
 INK = (20, 18, 31, 255)
 ROSSO = (254, 44, 85, 255)  # il rosso del cuore e del "+" (quello dei social)
@@ -42,8 +44,11 @@ def _rgb(c, a=255):
     return tuple(int(c[i:i + 2], 16) for i in (0, 2, 4)) + (a,)
 
 
+FONT_IN_USO = FONT  # cambia con la lingua della chiusura (Hindi: Mukta)
+
+
 def _font(size):
-    return ImageFont.truetype(FONT, size)
+    return ImageFont.truetype(FONT_IN_USO, size)
 
 
 # ---------- curve di animazione ----------
@@ -319,6 +324,9 @@ class _Scena:
 
 
 def _scena(logo_png, accento, lingua, handle, testi, pulsanti, profilo, nome):
+    global FONT_IN_USO
+    import comune
+    FONT_IN_USO = comune.file_font(comune.font_lingua(lingua))
     return _Scena(logo_png, accento, lingua, handle, testi, pulsanti, profilo, nome)
 
 
@@ -367,7 +375,7 @@ if __name__ == "__main__":  # anteprima: python src/chiusura.py [mov]
     os.makedirs("anteprima", exist_ok=True)
     editor.WORK = "anteprima"
     b = comune.brand()
-    for cod in ("it", "en", "es"):
+    for cod in ("it", "en", "es", "hi"):
         editor.LINGUA = cod
         args = (editor.logo_copertina(), editor.colori()[0], cod, b.get("handle", ""), b.get("chiusura"),
                 b.get("chiusura_pulsanti"), editor.foto_profilo(cod), b.get("nome", ""))

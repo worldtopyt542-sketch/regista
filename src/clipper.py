@@ -276,7 +276,7 @@ def lavora(url, cfg, chiavi, chat_id, arch, k):
                 ok = editor.critic(out, max_sec=40)
                 tutti_ok &= ok
                 gruppo["versioni"][cod] = {"titolo": t["titolo"], "descrizione": t.get("descrizione", ""),
-                                           "hashtags": comune.hashtag(t, tutta_cfg)}
+                                           "hashtags": comune.hashtag(t, tutta_cfg, cod)}
                 video[cod] = (out, didascalia(t, cod, src["canale"], f"{c['punteggio']}/100" + ("" if ok else " · critic ⚠️")))
             gruppo["critic_ok"] = tutti_ok
             gruppo["auto"] = bool(soglia and tutti_ok and gruppo["punteggio"] >= soglia)
@@ -323,7 +323,7 @@ def crea_top5(url, src, fonte, momenti, tutte, chiavi, chat_id, lavoro, L, cfg):
         out = os.path.join(RADICE, "output", f"{src['id'].replace(':', '_')}_top5_{cod}.mp4")
         shutil.copy(mp4, out)
         gruppo["versioni"][cod] = {"titolo": t["titolo"], "descrizione": t.get("descrizione", ""),
-                                   "hashtags": comune.hashtag(t, cfg)}
+                                   "hashtags": comune.hashtag(t, cfg, cod)}
         video[cod] = (out, didascalia(t, cod, src["canale"], "TOP 5" + ("" if ok else " · critic ⚠️")))
     gruppo["critic_ok"] = tutti_ok
     video, extra = revisore.applica_e_didascalie(gruppo, chiavi.get("gemini"), video, f"TOP 5 · {fonte['url']}")

@@ -4,7 +4,7 @@ import os
 import editor, scrittore, sorgenti
 
 # Credito tradotto: l'unica scritta fissa del Top 5 che non arriva da Gemini
-CLIP = {"en": "Clip", "it": "Video", "es": "Video"}
+CLIP = {"en": "Clip", "it": "Video", "es": "Video", "hi": "वीडियो"}
 
 SCELTA = """You make viral YouTube Shorts / TikToks ({nicchia}): "Top 5" countdowns of the most jaw-dropping moments of a video.
 Source (Creative Commons): "{titolo}" by {canale}.

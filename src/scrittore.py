@@ -224,6 +224,17 @@ def gemini(chiave, prompt, temp=0.5, immagini=None, audio=None):
     raise RuntimeError("Gemini non risponde: " + " | ".join(errori[-3:]))
 
 
+def note_lingue(lingue):
+    """Istruzioni in piu' per una lingua (config lingue.<cod>.traduzione), es. Hindi: devanagari, hindi parlato."""
+    try:
+        import comune
+        L = comune.lingue(comune.carica(comune.CONFIG, {}))
+    except Exception:
+        return ""
+    note = [f'\n"{k}": {L[k]["traduzione"]}' for k in lingue if (L.get(k) or {}).get("traduzione")]
+    return "\nNotes per language:" + "".join(note) if note else ""
+
+
 def traduci(chiave, dati, lingue):
     """dati: dict in inglese. lingue: {codice: nome}. Ritorna {codice: dict tradotto} (inglese se fallisce)."""
     if not lingue:
@@ -234,7 +245,7 @@ def traduci(chiave, dati, lingue):
               "locals use other units. Localize hashtags. Keep each string about as short as the original "
               "(subtitles must fit on screen). EXCEPTION: \"frasi_lunghe\" is the long TikTok cut, it must last over "
               "one minute: translate it in FULL, never shorter than the original, keep every number and detail.\n"
-              "Target languages: " + ", ".join(f'"{k}" = {v}' for k, v in lingue.items()) +
+              "Target languages: " + ", ".join(f'"{k}" = {v}' for k, v in lingue.items()) + note_lingue(lingue) +
               '\nReply JSON only: {"<code>": <translated JSON>, ...}\n\n' + json.dumps(dati, ensure_ascii=False))
     try:
         t = gemini(chiave, prompt, 0.4)

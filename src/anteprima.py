@@ -14,6 +14,7 @@ TESTI = {
     "en": ("THIS STAR IS OFF SCALE", ["THIS", "STAR", "COULD", "SWALLOW", "OUR", "WHOLE", "SOLAR", "SYSTEM"]),
     "it": ("QUESTA STELLA E' FUORI SCALA", ["QUESTA STELLA POTREBBE INGOIARE", "IL NOSTRO SISTEMA SOLARE"]),
     "es": ("ESTA ESTRELLA ES DESCOMUNAL", ["ESTA ESTRELLA PODRÍA TRAGARSE", "TODO NUESTRO SISTEMA SOLAR"]),
+    "hi": ("यह तारा बहुत विशाल है", ["यह तारा निगल सकता है", "हमारा पूरा सौर मंडल"]),
 }
 
 

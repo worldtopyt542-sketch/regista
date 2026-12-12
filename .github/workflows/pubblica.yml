@@ -58,6 +58,7 @@ jobs:
           BUFFER_API_KEY_EN: ${{ secrets.BUFFER_API_KEY_EN }}
           BUFFER_API_KEY_IT: ${{ secrets.BUFFER_API_KEY_IT }}
           BUFFER_API_KEY_ES: ${{ secrets.BUFFER_API_KEY_ES }}
+          BUFFER_API_KEY_HI: ${{ secrets.BUFFER_API_KEY_HI }}
           MEDIA_TOKEN: ${{ secrets.MEDIA_TOKEN }}
           MEDIA_REPO: ${{ vars.MEDIA_REPO }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
