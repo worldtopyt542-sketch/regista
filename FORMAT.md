@@ -14,6 +14,7 @@ template grafico. Per un canale nuovo si cambiano solo brand, ricerche, temi e `
 - **Invito a seguire** negli ultimi 2,5 s, tradotto per lingua (`brand.cta`).
 - Volume a -14 LUFS, controllato dal Critic.
 - Un avatar per lingua (`assets/avatar_<lingua>.png`, `python src/avatar.py`): stessa matrice, etichetta EN/IT/ES nel colore del canale.
+- Foto profilo dei social (YouTube, TikTok, Instagram) per lingua: `python src/profilo_social.py` -> `assets/profilo_social_<lingua>.png` 800x800, sfondo bianco, logo, bollino della lingua nel colore del canale, PLANET + pillola OFFSCALE (modello HI, Andrea 12/12: si parte da qui per ogni canale nuovo). Copertina YouTube: `python src/banner.py`.
 - Logo ufficiale (`brand.logo_icona`, 09/12): filigrana in alto a sinistra, copertine e foto profilo della chiusura (`python src/logo.py` rifà bollino, scritta e `assets/profilo_<lingua>.png`).
 - Un colore del logo per canale (`brand.colori_lingua`): EN giallo, IT turchese, ES arancio, su blu notte. Vince sulla palette a rotazione.
 - Rifare video gia' fatti: workflow "Off Scale Facts" con `numero` (es. 1-12) e `poi` (es. 13-70): a blocchi di `blocco`, si rilancia da solo; i file vecchi escono dalla Release solo quando c'e' quello nuovo.
