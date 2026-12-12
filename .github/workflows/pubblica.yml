@@ -41,7 +41,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -q requests
+      - run: pip install -q requests numpy pillow  # numpy/pillow: copertine rifatte al momento di pubblicare
       - name: ffmpeg (copertina come primo fotogramma)
         run: which ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
       - env:

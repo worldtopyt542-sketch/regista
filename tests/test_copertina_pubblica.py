@@ -24,5 +24,33 @@ class TestNomeCopertina(unittest.TestCase):
         self.assertEqual(pubblica.con_copertina("/x.mp4", None), "/x.mp4")
 
 
+class TestCopertinaRifatta(unittest.TestCase):
+    """Gruppi creati prima di pubblica.copertine_centrate_dal: la copertina si rifa' dal video (Fra 12/12)."""
+
+    def _prova(self, creato):
+        chiamate = []
+        import copertina
+        vero_crea, vero_scarica = copertina.crea, pubblica.scarica_copertina
+        copertina.crea = lambda src, titolo, out, *a, **k: (chiamate.append(titolo), open(out, "wb").write(b"x" * 2000))
+        pubblica.scarica_copertina = lambda nome: "release:" + str(nome)
+        try:
+            import tempfile
+            video = os.path.join(tempfile.mkdtemp(), "v.mp4")
+            g = {"creato": creato, "versioni": {"it": {"titolo": "Titolo IT", "copertina": "c_it.jpg"}}}
+            return pubblica.copertina_per(g, "it", video, {"copertine_centrate_dal": "2026-12-11T21:05"}), chiamate
+        finally:
+            copertina.crea, pubblica.scarica_copertina = vero_crea, vero_scarica
+
+    def test_vecchio_rifatto(self):
+        out, chiamate = self._prova("2026-12-10T08:00:00")
+        self.assertTrue(out.endswith("_nuova_cop.jpg"))
+        self.assertEqual(chiamate, ["Titolo IT"])
+
+    def test_nuovo_dalla_release(self):
+        out, chiamate = self._prova("2026-12-12T03:00:00")
+        self.assertEqual(out, "release:c_it.jpg")
+        self.assertEqual(chiamate, [])
+
+
 if __name__ == "__main__":
     unittest.main()
