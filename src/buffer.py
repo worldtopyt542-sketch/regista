@@ -103,7 +103,7 @@ def pubblica(url_video, titolo, testo, servizi=("tiktok", "instagram", "youtube"
             else:
                 esiti.append({"servizio": c["service"], "ok": False, "errore": f"{r['__typename']}: {r.get('message', '')}"})
         except Exception as e:
-            esiti.append({"servizio": c["service"], "ok": False, "errore": str(e)[:200]})
+            esiti.append({"servizio": c["service"], "ok": False, "errore": str(e)[:500]})
     if not esiti:
         raise RuntimeError("nessun canale Buffer collegato")
     return esiti
