@@ -1,6 +1,6 @@
 # ==== BANNER YOUTUBE PER LINGUA: copertina del canale 2560x1440 ====
 # Cielo stellato blu notte, logo ufficiale e scritte dentro l'area sicura centrale 1546x423 (quella che si vede
-# anche da telefono); il resto (TV, desktop) e' solo cielo. Slogan nella lingua del canale, col suo font e colore.
+# anche da telefono); il resto (TV, desktop) e' solo cielo. Bollino della lingua nel colore del canale.
 #   python src/banner.py        -> assets/banner_<lingua>.png per ogni lingua
 #   python src/banner.py hi     -> solo hindi
 import os, sys
@@ -11,6 +11,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import comune
 
 W, H = 2560, 1440
+GIALLO, TURCHESE = "#F4CC49", "#3CC2B4"
 SICURA = (W - 1546) // 2, (H - 423) // 2, (W + 1546) // 2, (H + 423) // 2  # x0, y0, x1, y1
 
 
@@ -22,9 +23,9 @@ def _hex(c):
 def cielo(accento, seme=7):
     """Blu notte con un alone del colore del canale dietro il logo, uno turchese a destra e stelle."""
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
-    img = np.ones((H, W, 3), np.float32) * _hex("#011933")
-    for cx, cy, r, col, forza in ((SICURA[0] + 260, H / 2, 900, "#0A4A6E", 0.9),
-                                  (SICURA[0] + 260, H / 2, 520, accento, 0.22),
+    img = np.ones((H, W, 3), np.float32) * _hex("#06101F")
+    for cx, cy, r, col, forza in ((SICURA[0] + 500, H / 2, 900, "#0A4A6E", 0.45),
+                                  (W * 0.6, H * 0.3, 700, accento, 0.18),
                                   (W * 0.78, H * 0.35, 1100, "#073B5A", 0.6)):
         t = np.clip(1 - np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2) / r, 0, 1)[..., None] ** 1.8 * forza
         img = img * (1 - t) + _hex(col) * t
@@ -46,48 +47,39 @@ def cielo(accento, seme=7):
 
 
 def crea(cod, dest, cfg=None):
+    """Modello del banner ES (Andrea 12/12): logo a sinistra, PLANET / OFF / SCALE su tre righe (giallo, turchese,
+    giallo) e il bollino della lingua nel colore del canale accanto a SCALE. Tutto dentro l'area sicura."""
     import editor
     cfg = comune.carica(comune.CONFIG, {}) if cfg is None else cfg
     b = comune.brand(cfg)
-    accento = editor.PALETTE.get((b.get("colori_lingua") or {}).get(cod), {}).get("accento") or b["colore"]
-    im = cielo(accento)
+    colore = editor.PALETTE.get((b.get("colori_lingua") or {}).get(cod), {}).get("accento") or b["colore"]
+    im = cielo("#1FA5A0")
     x0, y0, x1, y1 = SICURA
+    s = lambda v: round(v * 1546 / 992)  # misure prese dal banner ES visto da telefono (992 px di larghezza)
 
-    # logo ufficiale a sinistra, alto quanto l'area sicura
     ic = Image.open(os.path.join(comune.RADICE, b.get("logo_icona") or "assets/logo_pianeta.png")).convert("RGBA")
-    k = 423 / ic.height
-    ic = ic.resize((round(ic.width * k), round(ic.height * k)), Image.LANCZOS)
-    im.alpha_composite(ic, (x0, (H - ic.height) // 2))
+    k = s(330) / ic.width
+    ic = ic.resize((s(330), round(ic.height * k)), Image.LANCZOS)
+    im.alpha_composite(ic, (x0 + s(140), (H - ic.height) // 2))
 
     d = ImageDraw.Draw(im)
-    tx = x0 + ic.width + 50
-    largo = x1 - tx
-    nome = b["nome"].upper()
-    f_nome = ImageFont.truetype(comune.file_font("Inter Display Black"), 150)
-    while d.textlength(nome, font=f_nome) > largo and f_nome.size > 60:
-        f_nome = ImageFont.truetype(comune.file_font("Inter Display Black"), f_nome.size - 4)
-    slogan = (b.get("slogan") or {}).get(cod) or ""
-    f_lingua = comune.file_font(comune.font_lingua(cod, cfg))
-    f_sl = ImageFont.truetype(f_lingua, 82)
-    while slogan and d.textlength(slogan, font=f_sl) > largo and f_sl.size > 36:
-        f_sl = ImageFont.truetype(f_lingua, f_sl.size - 2)
-    f_fonti = ImageFont.truetype(comune.file_font("Inter Display Black"), 44)
-    fonti = "NASA  ·  ESA  ·  HUBBLE  ·  JAMES WEBB"
-
-    righe = [(nome, f_nome, "#FFFFFF"), (slogan, f_sl, accento), (fonti, f_fonti, "#9FD8E8")]
-    righe = [r for r in righe if r[0]]
-    alt = [d.textbbox((0, 0), t, font=f) for t, f, _ in righe]
-    spazio = 34
-    tot = sum(a[3] - a[1] for a in alt) + spazio * (len(righe) - 1)
-    y = (H - tot) // 2
-    for (t, f, col), a in zip(righe, alt):
-        if f is f_nome:  # ombra morbida sotto il nome
-            om = Image.new("RGBA", (W, H))
-            ImageDraw.Draw(om).text((tx - a[0] + 6, y - a[1] + 8), t, font=f, fill=(0, 0, 0, 170))
-            im.alpha_composite(om.filter(ImageFilter.GaussianBlur(10)))
-            d = ImageDraw.Draw(im)
-        d.text((tx - a[0], y - a[1]), t, font=f, fill=col)
-        y += (a[3] - a[1]) + spazio
+    font = comune.file_font("Inter Display Black")
+    f = ImageFont.truetype(font, s(72))
+    parole = b["nome"].upper().split()
+    colori = [GIALLO, TURCHESE] + [GIALLO] * (len(parole) - 2)
+    tx = x0 + s(515)
+    for i, (p, c) in enumerate(zip(parole, colori)):
+        l, t, r, bt = d.textbbox((0, 0), p, font=f)
+        cy = y0 + s(58 + 76 * i)
+        d.text((tx - l, cy - (t + bt) / 2), p, font=f, fill=c)
+        fine = tx - l + r
+    # bollino della lingua accanto all'ultima riga, nel colore del canale
+    fb = ImageFont.truetype(font, s(34))
+    l, t, r, bt = d.textbbox((0, 0), cod.upper(), font=fb)
+    bx0, by0 = fine + s(14), cy - s(8)
+    bx1, by1 = bx0 + (r - l) + s(36), by0 + s(48)
+    d.rounded_rectangle((bx0, by0, bx1, by1), radius=s(27), fill=colore)
+    d.text(((bx0 + bx1) / 2 - (l + r) / 2, (by0 + by1) / 2 - (t + bt) / 2), cod.upper(), font=fb, fill="#0B1A2E")
     im.convert("RGB").save(dest, optimize=True)
     return dest
 
