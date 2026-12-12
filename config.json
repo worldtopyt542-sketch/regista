@@ -331,6 +331,8 @@
   "look_dal": "2026-12-09T19:23",
   "_copertine_centrate_dal": "Fra 12/12: i video creati prima di questa data (UTC) hanno la copertina vecchia (non centrata nel 3:4): il Pubblicatore la rifa' dal video al momento di pubblicare. Se il generatore delle copertine cambia di nuovo, spostala all'ora del merge.",
   "copertine_centrate_dal": "2026-12-11T21:05",
+  "_recupera": "Canale collegato tardi: i video gia' usciti in quella lingua vanno SOLO sui social elencati, dal piu' vecchio, uno ogni ogni_ore. Parte una volta per id: cambia id per rifarlo (Fra 12/12: Instagram ES).",
+  "recupera": {"id": "instagram-es-2026-12-12", "lingue": {"es": ["instagram"]}, "ogni_ore": 3},
   "_riordina": "cambia questa data per far ripartire una volta sola il riordino su Telegram (via i video rimandati, solo carosello)",
   "riordina": "2026-12-10",
   "_proposta_giornaliera": "ogni giorno a quest'ora (fuso) il bot propone N video da pubblicare: prima quelli con 👍 (ne basta uno), poi i piu' recenti mai votati. Nessuno esce senza ✅. Togli 'ora' per spegnerla.",

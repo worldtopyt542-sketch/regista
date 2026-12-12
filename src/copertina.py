@@ -54,6 +54,18 @@ LOGO_Y = GRIGLIA_Y0 + 80  # bordo alto del logo
 CENTRO_Y = 1345       # centro verticale del titolo
 LARGO_MAX = W - 200   # riga piu' lunga del titolo: lascia 100 px per lato
 MARGINE_X, MARGINE_Y = 56, 46  # aria fra testo e bordo del pannello
+BASSO_MAX = GRIGLIA_Y1 - 40  # il pannello del titolo non scende oltre
+
+# Una copertina per social (Fra 12/12), ognuna per come quel social la mostra:
+# - instagram: griglia del profilo = centro 3:4 (y 240-1680), Reel 9:16 -> logo e titolo dentro il 3:4
+# - tiktok: griglia del profilo 3:4 e, nel feed, didascalia in basso (y > 1440) e icone a destra (x > 940 da y 700)
+#   -> titolo piu' in alto e piu' stretto, lontano dalle icone
+# - youtube: Shorts mostrati interi 9:16, il titolo di YouTube copre il fondo -> titolo al centro, logo in alto
+PIATTAFORME = {
+    "instagram": {"LOGO_Y": LOGO_Y, "CENTRO_Y": CENTRO_Y, "LARGO_MAX": LARGO_MAX, "BASSO_MAX": BASSO_MAX},
+    "tiktok": {"LOGO_Y": LOGO_Y, "CENTRO_Y": 1120, "LARGO_MAX": 760, "BASSO_MAX": 1400},
+    "youtube": {"LOGO_Y": 260, "CENTRO_Y": 980, "LARGO_MAX": W - 160, "BASSO_MAX": 1380},
+}
 
 
 def _righe(titolo, soglia=11):
@@ -103,7 +115,7 @@ def _ass(path, titolo, accento, box, font):
         if x1 - x0 <= LARGO_MAX or dim <= 64:
             break
         dim -= 8
-    sopra = max(0, y1 + MARGINE_Y - (GRIGLIA_Y1 - 40))  # il pannello non esce dalla griglia 3:4 di Instagram
+    sopra = max(0, y1 + MARGINE_Y - BASSO_MAX)  # il pannello non esce dalla zona visibile del social
     if sopra:
         riga_t = riga_t.replace(f",{CENTRO_Y})}}", f",{CENTRO_Y - sopra})}}")
         y0, y1 = y0 - sopra, y1 - sopra
@@ -120,9 +132,20 @@ def _ass(path, titolo, accento, box, font):
     return path
 
 
-def crea(sorgente, titolo, out, palette=None, secondo=None, cartella=None, pulita=False):
+def crea(sorgente, titolo, out, palette=None, secondo=None, cartella=None, pulita=False, piattaforma="instagram"):
     """sorgente: video (o immagine). secondo: istante del fotogramma (default: 70% della durata).
-    pulita=True: la sorgente e' una clip senza scritte (video nuovi); False: un video gia' montato."""
+    pulita=True: la sorgente e' una clip senza scritte (video nuovi); False: un video gia' montato.
+    piattaforma: instagram | tiktok | youtube (impaginazione di PIATTAFORME)."""
+    g = globals()
+    prima = {k: g[k] for k in PIATTAFORME["instagram"]}
+    g.update(PIATTAFORME.get(piattaforma) or PIATTAFORME["instagram"])
+    try:
+        return _crea(sorgente, titolo, out, palette, secondo, cartella, pulita)
+    finally:
+        g.update(prima)
+
+
+def _crea(sorgente, titolo, out, palette, secondo, cartella, pulita):
     cartella = cartella or os.path.dirname(os.path.abspath(out))
     vecchio, editor.LOOK = editor.LOOK, palette
     try:

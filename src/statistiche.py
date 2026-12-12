@@ -100,6 +100,55 @@ def metriche_buffer(pid, lingua):
     return ({servizio or "buffer": m} if m else {}), d.get("externalLink")
 
 
+def servizio_da_link(link):
+    link = link or ""
+    return ("youtube" if YT_ID.search(link) or "youtu" in link else "instagram" if "instagram" in link
+            else "tiktok" if "tiktok" in link else "")
+
+
+def canali_youtube(ids, chiave):
+    """{nome canale: {"iscritti", "views", "video"}} dei canali che hanno pubblicato quei video."""
+    canali = set()
+    for i in range(0, len(ids), 50):
+        r = requests.get("https://www.googleapis.com/youtube/v3/videos", timeout=60,
+                         params={"part": "snippet", "id": ",".join(ids[i:i + 50]), "key": chiave}).json()
+        canali |= {it["snippet"]["channelId"] for it in r.get("items", [])}
+    if not canali:
+        return {}
+    r = requests.get("https://www.googleapis.com/youtube/v3/channels", timeout=60,
+                     params={"part": "snippet,statistics", "id": ",".join(sorted(canali)), "key": chiave}).json()
+    return {it["snippet"]["title"]: {"iscritti": int(it["statistics"].get("subscriberCount", 0)),
+                                     "views": int(it["statistics"].get("viewCount", 0)),
+                                     "video": int(it["statistics"].get("videoCount", 0))} for it in r.get("items", [])}
+
+
+def insight(stat, canali=None, fuso="Europe/Rome"):
+    """Testo per i log: ogni post (ora italiana, lingua, formato, views per social) e i totali per lingua x social,
+    formato e fascia oraria. Serve all'analisi dei canali (Fra 12/12)."""
+    from zoneinfo import ZoneInfo
+    tz = ZoneInfo(fuso)
+    righe = ["==== INSIGHT POST (ora italiana) ===="]
+    posts = sorted(stat["post"].values(), key=lambda p: p["data"])
+    tot = {}
+    for p in posts:
+        ora = dt.datetime.fromisoformat(p["data"]).astimezone(tz)
+        social = " | ".join(f"{k} {m.get('views', 0)}v {m.get('like', 0)}l {m.get('commenti', 0)}c"
+                            for k, m in sorted((p.get("metriche") or {}).items())) or "nessuna metrica"
+        righe.append(f"{ora:%d/%m %H:%M} {p['lingua'].upper()} {p.get('formato') or '?':7} {p.get('titolo', '')[:50]:50} "
+                     f"{social} {' '.join(sorted((p.get('link') or {}).values()))}")
+        for k, m in (p.get("metriche") or {}).items():
+            for chiave in ((p["lingua"], k), ("formato", p.get("formato") or "?"), ("ora", f"{ora:%H}")):
+                t = tot.setdefault(chiave, [0, 0])
+                t[0] += m.get("views", 0)
+                t[1] += 1
+    righe.append("==== TOTALI (views, post) ====")
+    for k, (v, n) in sorted(tot.items(), key=lambda x: (x[0][0], -x[1][0])):
+        righe.append(f"{k[0]:8} {k[1]:10} {v:7} views in {n} post (media {v // max(n, 1)})")
+    for nome, c in (canali or {}).items():
+        righe.append(f"YouTube canale {nome}: {c['iscritti']} iscritti, {c['views']} views, {c['video']} video")
+    return "\n".join(righe)
+
+
 def aggiorna_metriche(stat, adesso=None):
     adesso = adesso or dt.datetime.now(dt.timezone.utc)
     limite = (adesso - dt.timedelta(days=GIORNI_AGGIORNA)).isoformat()
@@ -109,6 +158,8 @@ def aggiorna_metriche(stat, adesso=None):
             for pid in p.get("buffer") or []:
                 m, link = metriche_buffer(pid, p["lingua"])
                 p["metriche"].update(m)
+                if link:  # per l'insight: dove e' uscito davvero (youtube/instagram/tiktok)
+                    p.setdefault("link", {})[servizio_da_link(link) or next(iter(m), "buffer")] = link
                 for yid in YT_ID.findall(link or ""):
                     if yid not in p["yt"]:
                         p["yt"].append(yid)
@@ -316,6 +367,12 @@ def main():
             stat["lezioni_ai"], stat["riassunto_ai"] = regole, riassunto
     stat["aggiornato"] = dt.datetime.now(dt.timezone.utc).isoformat()
     print(json.dumps({"lezioni": lezioni_from(stat), "stile": stat["stile"]}, ensure_ascii=False, indent=1))
+    try:
+        ids = sorted({i for p in stat["post"].values() for i in p.get("yt") or []})
+        chiave = os.environ.get("YOUTUBE_API_KEY")
+        print(insight(stat, canali_youtube(ids, chiave) if chiave and ids else None))
+    except Exception as e:
+        print("   insight non riuscito:", str(e)[:200])
     token = os.environ.get("TELEGRAM_BOT_TOKEN")
     if token and (settimanale or os.environ.get("RESOCONTO") == "1"):
         import feedback
