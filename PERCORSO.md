@@ -4,7 +4,7 @@ La strada del canale, a target. Le percentuali contano solo cio' che e' **verifi
 Actions o pubblicato davvero). Formato rigido: `## Target N — nome · **X%**` e righe con ✅ o ⬜, perche' la
 mappa di Fra (Egghead) lo legge con uno script. Lo aggiornate tutti e due, nella stessa PR del lavoro.
 
-Aggiornato: 11 dicembre 2026
+Aggiornato: 12 dicembre 2026
 
 ---
 
@@ -109,5 +109,18 @@ Aggiornato: 11 dicembre 2026
 | Feedback di entrambi analizzati ogni notte (consenso) -> regole per i video dopo | ⬜ | src/feedback.py, linee_guida.json |
 | Modifiche di codice proposte su Telegram: un ✅ di uno dei due -> Issue a entrambi | ⬜ | team.github |
 | Prima settimana con almeno 10 video al giorno pubblicati | ⬜ | |
+
+## Target 6 — Pubblicatore nostro, senza Buffer · **0%**
+
+Milestone decisa da Fra il 12/12: per ora si resta su Buffer, poi software nostro per pubblicare e leggere gli insight (Issue #71).
+
+| Task | Stato | Nota |
+|---|---|---|
+| App sviluppatore Google, Meta e TikTok create e collegate ai canali delle 3 lingue | ⬜ | guida-app-pubblicazione.md, lo fa l'amico |
+| YouTube diretto attivo (codice pronto) | ⬜ | src/youtube_diretto.py, secret YT_*, pubblica.diretto |
+| Instagram diretto (Graph API, account Business, app in modalita' sviluppo) | ⬜ | |
+| Insight veri per post (views, salvataggi, reach) da YouTube e Instagram dentro statistiche.json | ⬜ | src/statistiche.py |
+| TikTok diretto dopo l'audit di TikTok (senza audit i post escono solo privati) | ⬜ | serve sito + privacy policy |
+| Buffer spento: tutte le lingue e piattaforme pubblicate dal nostro codice | ⬜ | |
 
 **Il prossimo passo:** primi post pubblici (bio incollate, PR via pubblico unita), poi visualizzazioni vere nell'analisi (Target 5).
