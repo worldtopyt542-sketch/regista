@@ -13,6 +13,7 @@
   - Testo del post su misura per piattaforma (`src/testi_post.py`): emoji del soggetto, hashtag diversi per YouTube/TikTok/Instagram, #shorts solo su YouTube, invito a salvare su Instagram.
   - Top 5: nella classifica laterale solo il numero per le posizioni non svelate, mai "???".
   - Copertine (`src/copertina.py`, Fra 11/12): logo e titolo dentro il centro 3:4 (y 240-1680), cosi' si leggono sia nei Reel sia nella griglia del profilo Instagram.
+  - Una copertina per social (Fra 12/12), mai la stessa ovunque: `copertina.PIATTAFORME` (instagram / tiktok / youtube) e il Pubblicatore carica un file per social con la sua copertina in testa (`pubblica.copertina_per`).
   - Su Telegram solo video col look di oggi (Fra, 10/12): `pubblica.look_dal` (UTC). Se il look cambia di nuovo, spostala alla data del primo video col look nuovo.
 - Rifare video vecchi: si rifanno per numero della scaletta (stessi soggetti, look nuovo), workflow "Off Scale Facts" con `numero` + `poi` + `blocco` (si rilancia da solo); i file vecchi escono dalla Release solo se c'e' il nuovo. I contenuti dei video vecchi piacevano: si cambia solo la grafica.
 - Ogni video prodotto = un **gruppo** (tutte le lingue) in `pronte/<id>.json` + un messaggio Telegram con un solo ✅. `auto_pubblica_sopra` programma da solo sopra quel punteggio.

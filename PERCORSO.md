@@ -100,6 +100,9 @@ Aggiornato: 12 dicembre 2026
 | Copertina come primi 2 fotogrammi di ogni video pubblicato (Buffer non ha un campo copertina; thumbnailOffset 0) | ✅ | pubblica.con_copertina |
 | Copertine leggibili sia nei Reel (9:16) sia nella griglia del profilo Instagram (centro 3:4): logo e titolo dentro y 240-1680 | ⬜ | copertina.LOGO_Y, GRIGLIA_Y0/Y1 |
 | Video creati prima delle copertine centrate: la copertina si rifa' dal video al momento di pubblicare | ⬜ | pubblica.copertina_per, config pubblica.copertine_centrate_dal |
+| Una copertina per social (Instagram 3:4, TikTok lontano da didascalia e icone, YouTube Shorts intero) | ⬜ | copertina.PIATTAFORME, pubblica.copertina_per |
+| Instagram ES collegato tardi: i video ES gia' usciti vanno solo su Instagram, uno ogni 3 ore | ⬜ | config pubblica.recupera, pubblica.recupera |
+| Insight nei log: views di ogni post per social, totali per lingua/formato/ora, canali YouTube | ✅ | statistiche.insight |
 | Copertine dei video gia pubblicati: YouTube via thumbnails.set, Instagram/TikTok lista da cambiare a mano su Telegram | ⬜ | workflow "Copertine dei video gia pubblicati" |
 | Video con 👍 + commento rifatti come "Modifica 1, 2, 3..." con tutte le correzioni (max 3 per giro) | ✅ | src/fatti.py rifiniture |
 | Pubblicatore che si rilancia da solo a fine giro: il carosello non resta mai senza risposta | ✅ | pubblica.yml |

@@ -43,8 +43,23 @@ class TestCopertinaRifatta(unittest.TestCase):
 
     def test_vecchio_rifatto(self):
         out, chiamate = self._prova("2026-12-10T08:00:00")
-        self.assertTrue(out.endswith("_nuova_cop.jpg"))
+        self.assertTrue(out.endswith("_cop_instagram.jpg"))
         self.assertEqual(chiamate, ["Titolo IT"])
+
+    def test_tiktok_youtube_sempre_rifatte(self):
+        for srv in ("tiktok", "youtube"):
+            import copertina
+            vero, pubblica.scarica_copertina = pubblica.scarica_copertina, lambda nome: "release"
+            vero_crea = copertina.crea
+            copertina.crea = lambda src, titolo, out, *a, **k: open(out, "wb").write(b"x" * 2000)
+            try:
+                import tempfile
+                v = os.path.join(tempfile.mkdtemp(), "v.mp4")
+                g = {"creato": "2026-12-12T03:00:00", "versioni": {"it": {"titolo": "T"}}}
+                out = pubblica.copertina_per(g, "it", v, {"copertine_centrate_dal": "2026-12-11T21:05"}, piattaforma=srv)
+                self.assertTrue(out.endswith(f"_cop_{srv}.jpg"))
+            finally:
+                pubblica.scarica_copertina, copertina.crea = vero, vero_crea
 
     def test_nuovo_dalla_release(self):
         out, chiamate = self._prova("2026-12-12T03:00:00")

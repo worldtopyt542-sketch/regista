@@ -78,7 +78,7 @@ def url_pubblico(percorso, nome):
     repo = os.environ.get("MEDIA_REPO") or os.environ["GITHUB_REPOSITORY"]
     token = os.environ.get("MEDIA_TOKEN") or os.environ["GITHUB_TOKEN"]
     h = {"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json"}
-    tag = "clip-" + dt.date.today().strftime("%Y%m")
+    tag = "clip-" + dt.date.today().strftime("%Gw%V")  # una a settimana: un file per social, max 1000 per Release
     r = requests.get(f"https://api.github.com/repos/{repo}/releases/tags/{tag}", headers=h, timeout=60)
     if r.status_code == 404:
         r = requests.post(f"https://api.github.com/repos/{repo}/releases", headers=h, timeout=60,
@@ -116,7 +116,7 @@ def testo_post(titolo, desc, tags, credito):
     return f"{titolo}\n\n{desc}\n\n{tags}" + (f"\n\n{credito}" if credito else "")
 
 
-def pubblica_buffer(percorso, titolo, desc, tags, canale, lingua, cfg, lungo=None):
+def pubblica_buffer(percorso, titolo, desc, tags, canale, lingua, cfg, lungo=None, per_social=None):
     """lungo: versione da oltre 60 s, solo per TikTok (paga solo da 1 minuto); gli altri canali hanno la corta."""
     import buffer
     credito = canale if "\n" in canale or canale.startswith("🎥") else (f"Credit: {canale}" if canale else "")
@@ -128,7 +128,7 @@ def pubblica_buffer(percorso, titolo, desc, tags, canale, lingua, cfg, lungo=Non
         if youtube_diretto.attivo(lingua):
             servizi = [s for s in servizi if s != "youtube"]
             try:
-                vid = youtube_diretto.carica(percorso, titolo, testo_post(titolo, desc, tags, credito), tags.split(),
+                vid = youtube_diretto.carica((per_social or {}).get("youtube", percorso), titolo, testo_post(titolo, desc, tags, credito), tags.split(),
                                              lingua, "private" if prova else "public")
                 esiti.append({"servizio": "youtube", "ok": True, "id": vid, "diretto": True})
             except Exception as e:
@@ -139,11 +139,18 @@ def pubblica_buffer(percorso, titolo, desc, tags, canale, lingua, cfg, lungo=Non
     tiktok_lungo = bool(lungo) and "tiktok" in servizi
     if tiktok_lungo:
         servizi = [s for s in servizi if s != "tiktok"]
-    if servizi:
-        url = url_pubblico(percorso, f"{dt.datetime.now():%Y%m%d%H%M%S}_{lingua}.mp4")
+    file_social = {}  # stesso file = un solo caricamento; con la copertina di ogni social sono file diversi
+    for srv in servizi:
+        file_social.setdefault((per_social or {}).get(srv, percorso), []).append(srv)
+    for f_video, srvs in file_social.items():
+        url = url_pubblico(f_video, f"{dt.datetime.now():%Y%m%d%H%M%S}_{lingua}_{'-'.join(srvs)}.mp4")
         buffer.CHIAVE = buffer.chiave_lingua(lingua)  # account Buffer della lingua (se c'e'), altrimenti quello principale
-        esiti += buffer.pubblica(url, titolo, testi(servizi), servizi,
-                                 canali_lingua(lingua, cfg), "private" if prova else "public")
+        try:
+            esiti += buffer.pubblica(url, titolo, testi(srvs), srvs,
+                                     canali_lingua(lingua, cfg), "private" if prova else "public")
+        except RuntimeError as e:
+            if "nessun canale" not in str(e):  # social non collegato per questa lingua: si salta e basta
+                esiti += [{"servizio": x, "ok": False, "errore": str(e)[:500]} for x in srvs]
     if tiktok_lungo:
         url = url_pubblico(lungo, f"{dt.datetime.now():%Y%m%d%H%M%S}_{lingua}_tiktok.mp4")
         buffer.CHIAVE = buffer.chiave_lingua(lingua)
@@ -152,15 +159,17 @@ def pubblica_buffer(percorso, titolo, desc, tags, canale, lingua, cfg, lungo=Non
                                      canali_lingua(lingua, cfg), "private" if prova else "public")
         except Exception as e:  # es. nessun TikTok per questa lingua: gli altri canali restano pubblicati
             esiti.append({"servizio": "tiktok", "ok": False, "errore": str(e)[:500]})
+    if not esiti:
+        raise RuntimeError("nessun canale Buffer collegato")
     falliti = [f"{e['servizio']}: {e['errore']}" for e in esiti if not e["ok"]]
     if falliti and len(falliti) == len(esiti):
         raise RuntimeError("Buffer: " + " | ".join(falliti))
     return json.dumps(esiti)
 
 
-def pubblica(percorso, titolo, desc, tags, canale, lingua, cfg, lungo=None):
+def pubblica(percorso, titolo, desc, tags, canale, lingua, cfg, lungo=None, per_social=None):
     if cfg.get("servizio", "buffer") == "buffer":
-        return pubblica_buffer(percorso, titolo, desc, tags, canale, lingua, cfg, lungo)
+        return pubblica_buffer(percorso, titolo, desc, tags, canale, lingua, cfg, lungo, per_social)
     return pubblica_uploadpost(percorso, titolo, desc, tags, canale, lingua, cfg)
 
 
@@ -246,20 +255,21 @@ def nomi_anteprime():
 FOTOGRAMMI_COPERTINA = 2  # la copertina come primi fotogrammi (~0,07 s): le app la usano come anteprima del video
 
 
-def copertina_per(g, lingua, video, cfg, tiktok=False, nomi=None):
-    """Copertina da mettere in testa al video. I gruppi creati prima di pubblica.copertine_centrate_dal hanno nella
-    Release la copertina vecchia (logo e titolo fuori dal centro 3:4): la rifaccio adesso dal video stesso col
-    generatore di oggi (src/copertina.py), cosi' esce centrata. Se qualcosa va storto uso quella della Release."""
+def copertina_per(g, lingua, video, cfg, tiktok=False, nomi=None, piattaforma="instagram"):
+    """Copertina da mettere in testa al video, una per social (Fra 12/12: impaginata per come quel social la mostra,
+    src/copertina.PIATTAFORME). Instagram dei video nuovi: quella della Release (fatta dalla clip pulita). TikTok,
+    YouTube e i video creati prima di pubblica.copertine_centrate_dal: la rifaccio adesso dal video stesso.
+    Se qualcosa va storto uso quella della Release."""
     dal = cfg.get("copertine_centrate_dal")
-    if dal and (g.get("creato") or "")[:16] < dal:
+    if piattaforma != "instagram" or (dal and (g.get("creato") or "")[:16] < dal):
         try:
             import copertina, editor
             titolo = ((g.get("versioni") or {}).get(lingua) or {}).get("titolo") or g.get("titolo", "")
-            out = video.replace(".mp4", "_nuova_cop.jpg")
+            out = video.replace(".mp4", f"_cop_{piattaforma}.jpg")
             prima, editor.LINGUA = editor.LINGUA, lingua
             try:
                 copertina.crea(video, titolo, out, (g.get("variante") or {}).get("palette"),
-                               cartella=tempfile.mkdtemp(), pulita=False)
+                               cartella=tempfile.mkdtemp(), pulita=False, piattaforma=piattaforma)
             finally:
                 editor.LINGUA = prima
             if os.path.exists(out) and os.path.getsize(out) > 1000:
@@ -275,7 +285,7 @@ def con_copertina(video, jpg):
     if not jpg:
         return video
     import subprocess
-    out = video.replace(".mp4", "_cop.mp4")
+    out = tempfile.mktemp(suffix="_cop.mp4", dir=os.path.dirname(video) or None)  # uno per social
     durata = FOTOGRAMMI_COPERTINA / 30
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-framerate", "30", "-t", f"{durata:.4f}", "-i", jpg,
            "-i", video, "-f", "lavfi", "-t", f"{durata:.4f}", "-i", "anullsrc=r=44100:cl=stereo", "-filter_complex",
@@ -674,6 +684,33 @@ def programma_gruppo(token, st, g, cfg, avvisi, chi=""):
     segna_gruppo(token, g, "🕒 " + (" · ".join(righe) or "nessun canale configurato") + (f" · da {chi}" if chi else ""))
 
 
+def recupera(st, tutti, cfg, adesso=None):
+    """Canale collegato tardi (Fra 12/12: Instagram ES): rimette in programma, SOLO su quei social, i video gia'
+    pubblicati in quella lingua sugli altri canali, dal piu' vecchio, uno ogni 'ogni_ore'. Una volta sola per 'id'.
+    config pubblica.recupera = {"id": "...", "lingue": {"es": ["instagram"]}, "ogni_ore": 3}. Ritorna quanti."""
+    r = cfg.get("recupera") or {}
+    if not r.get("id") or r["id"] in st.setdefault("recuperi_fatti", []):
+        return 0
+    st["recuperi_fatti"].append(r["id"])
+    adesso = adesso or dt.datetime.now(dt.timezone.utc)
+    passo = dt.timedelta(hours=float(r.get("ogni_ore", 3)))
+    n = 0
+    for lingua, servizi in (r.get("lingue") or {}).items():
+        visti, quando = set(), adesso + dt.timedelta(minutes=5)
+        for x in sorted(st.get("log") or [], key=lambda x: x.get("data", "")):
+            g = tutti.get(x.get("gruppo"))
+            v = ((g or {}).get("versioni") or {}).get(lingua) or {}
+            if x.get("lingua") != lingua or x.get("esito") != "ok" or not v.get("file_id") or x["gruppo"] in visti:
+                continue
+            visti.add(x["gruppo"])
+            st["programmati"].append({"gruppo": x["gruppo"], "lingua": lingua, "file_id": v["file_id"], "msg": "",
+                                      "copie": [], "solo": list(servizi), "slot": f"{lingua}|recupero|{quando.isoformat()}",
+                                      "quando": quando.isoformat()})
+            quando += passo
+            n += 1
+    return n
+
+
 RIMANDA = int(os.environ.get("RIMANDA") or 0)
 PROPONI = int(os.environ.get("PROPONI") or 0)
 SCARTA_PRIMA = (os.environ.get("SCARTA_PRIMA") or "").strip()
@@ -737,6 +774,8 @@ def main(attesa=0):
                 carosello.avvia(token, st, c, tutti, membri)
             except Exception as e:
                 print("   carosello:", c, e)
+    if cfg.get("recupera"):
+        print("Recupero: rimessi in programma", recupera(st, tutti, cfg), "video")
     st["extra"] = {k: v for k, v in st["extra"].items() if k in tutti}  # i gruppi vecchi spariscono dopo 21 giorni
     for g in tutti.values():
         unisci_extra(st, g)
@@ -917,8 +956,11 @@ def main(attesa=0):
         try:
             video = scarica_da_tg(token, p["file_id"])
             g_pub = tutti.get(p.get("gruppo"))
-            if g_pub and cfg.get("copertina_primo_fotogramma", True):
-                video = con_copertina(video, copertina_per(g_pub, p["lingua"], video, cfg, nomi=nomi_anteprime()))
+            per_social = None
+            if g_pub and cfg.get("copertina_primo_fotogramma", True):  # una copertina per social (Fra 12/12)
+                per_social = {srv: con_copertina(video, copertina_per(g_pub, p["lingua"], video, cfg, nomi=nomi_anteprime(),
+                                                                      piattaforma=srv))
+                              for srv in (p.get("solo") or cfg.get("piattaforme", ["tiktok", "instagram", "youtube"]))}
             if p.get("gruppo") in tutti:
                 testi = testi_gruppo(tutti[p["gruppo"]], p["lingua"])
             else:
@@ -929,10 +971,11 @@ def main(attesa=0):
                     lungo = scarica_da_tg(token, p["file_id_tiktok"])
                     if g_pub and cfg.get("copertina_primo_fotogramma", True):
                         lungo = con_copertina(lungo, copertina_per(g_pub, p["lingua"], lungo, cfg, tiktok=True,
-                                                                   nomi=nomi_anteprime()))
+                                                                   nomi=nomi_anteprime(), piattaforma="tiktok"))
                 except Exception as e:
                     print("   versione lunga TikTok non scaricata:", e)
-            risposta = pubblica(video, *testi, cfg, lungo=lungo)
+            cfg_p = dict(cfg, piattaforme=p["solo"]) if p.get("solo") else cfg  # recupero: solo i social nuovi
+            risposta = pubblica(video, *testi, cfg_p, lungo=lungo, per_social=per_social)
             voce["yt"] = list(dict.fromkeys(YT_RE.findall(risposta)))
             try:
                 esiti = json.loads(risposta)
