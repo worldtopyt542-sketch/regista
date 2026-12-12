@@ -62,6 +62,15 @@ def gruppi_parole(parole, testo, dur, n=3):
         w = testo.split()
         passo = dur / max(1, len(w))
         parole = [(i * passo, (i + 1) * passo, x) for i, x in enumerate(w)]
+    # la voce a volte stacca la punteggiatura ("A" + "*"): la riattacco alla parola prima ("A*", non "A *")
+    unite = []
+    for a, b, w in parole:
+        if unite and w.strip() and not any(c.isalnum() for c in w):
+            pa, _, pw = unite[-1]
+            unite[-1] = (pa, b, pw + w.strip())
+        else:
+            unite.append((a, b, w))
+    parole = unite
     # gruppi di 3 parole; ogni parola resta visibile fino all'inizio della successiva
     tempi = [(a, parole[k + 1][0] if k + 1 < len(parole) else dur, w)
              for k, (a, b, w) in enumerate(parole)]

@@ -25,7 +25,7 @@ Aggiornato: 12 dicembre 2026
 | Testo del post su misura per YouTube, TikTok e Instagram (emoji, hashtag, invito a salvare) | ⬜ | src/testi_post.py, da vedere sui primi post pubblici |
 | Video n001-n070 rifatti col look nuovo (stessi soggetti della scaletta), a blocchi da 6 che si rilanciano da soli; le versioni vecchie escono dalla Release | ✅ | finito il 12/12; con quota Gemini finita aspetta il reset o passa i numeri al giro dopo (fatti.quota_finita) |
 | Titolo in un solo rettangolo centrato, loghi veri dei social nel finale, sigla IT/ES accanto al logo | ⬜ | editor.righe_testata, assets/social, logo.sigla |
-| Giro vero su Actions dopo il merge, video controllati a occhio | ⬜ | |
+| Giro vero su Actions dopo il merge, video controllati a occhio | ⬜ | n001 ok il 09/12 (Issue #111); sottotitoli: punteggiatura staccata riattaccata ("A*", non "A *") |
 | Anteprima con un video CC vero nella CI | ⬜ | |
 
 ## Target 2 — I format · **55%**
