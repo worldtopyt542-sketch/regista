@@ -654,7 +654,8 @@ def testo_scaletta(st, tutti, cfg, adesso=None, cache=None, massimo=25):
 
 COMANDI = [{"command": "revisiona", "description": "Tutti i video ancora da decidere, uno alla volta"},
            {"command": "scaletta", "description": "Prossimi post: quando e su quali piattaforme"},
-           {"command": "vota", "description": "Carosello dei video non ancora votati"}]
+           {"command": "vota", "description": "Carosello dei video non ancora votati"},
+           {"command": "soglie", "description": "Quanto manca alla monetizzazione, per lingua e social"}]
 
 
 def testi_gruppo(g, lingua):
@@ -821,6 +822,10 @@ def main(attesa=0):
                 carosello.revisiona(token, st, m["chat"]["id"], tutti, membri, [g["id"] for g in reversed(in_sospeso(st, tutti))])
             elif testo.startswith("/scaletta") or testo.strip().lower() == "scaletta":
                 tg(token, "sendMessage", chat_id=m["chat"]["id"], text=testo_scaletta(st, tutti, cfg))
+            elif testo.startswith("/soglie") or testo.strip().lower() == "soglie":
+                import statistiche
+                tg(token, "sendMessage", chat_id=m["chat"]["id"],
+                   text=statistiche.soglie(statistiche.carica_stato(), carica(CONFIG, {}).get("soglie")))
             elif testo.startswith("/vota"):
                 carosello.avvia(token, st, m["chat"]["id"], tutti, membri)
             elif testo.startswith("/rimanda"):
