@@ -18,6 +18,7 @@ template grafico. Per un canale nuovo si cambiano solo brand, ricerche, temi e `
 - Un colore del logo per canale (`brand.colori_lingua`): EN giallo, IT turchese, ES arancio, su blu notte. Vince sulla palette a rotazione.
 - Rifare video gia' fatti: workflow "Off Scale Facts" con `numero` (es. 1-12) e `poi` (es. 13-70): a blocchi di `blocco`, si rilancia da solo; i file vecchi escono dalla Release solo quando c'e' quello nuovo.
 - Canale di punta (Hindi, Fra 12/12): workflow "Off Scale Facts" con `numero` = `ammiraglia` e `lingue` = `hi` rifa' in sola versione Hindi i video migliori ancora da fare (prima le views vere, poi le classifiche estreme), a blocchi di `blocco`, fino a `pubblica.ammiraglia.massimo`. Nei gruppi con tutte le lingue l'Hindi esce per primo.
+- What If (Fra 12/12): `formato` = `whatif` (scaletta n109-n118): scenario ipotetico con fisica vera in 5 passi, timbro "WHAT IF?" nel gancio, il testo lungo (60-90 s) e' il video su tutti i social. Prova: `numero` = `109`.
 
 ## Format attivi
 | Format | Da dove | Cosa | Quanti | Dove nel codice |

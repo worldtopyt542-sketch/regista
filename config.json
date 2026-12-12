@@ -380,7 +380,8 @@
   "_ammiraglia": "Fra 12/12: canale di punta. I video migliori (views vere da statistiche.json, poi le classifiche estreme: piu' caldi, mortali, freddi, veloci) si fanno PRIMA in questa lingua (workflow Off Scale Facts: numero=ammiraglia, lingue=hi) e, nei gruppi con tutte le lingue, questa lingua esce per prima: le altre mai prima del suo orario. 'massimo' = quanti video della scaletta rifare nella catena.",
   "ammiraglia": {
    "lingua": "hi",
-   "massimo": 30,
+   "massimo": 12,
+   "_massimo": "Fra 12/12 sera: i video gia' usciti sono rifatti in hindi (12): la catena si ferma qui per lasciare posto alle prove dei format nuovi (What If). Alzalo per ripartire.",
    "parole_forti": ["hottest", "deadliest", "coldest", "fastest", "biggest", "largest", "loudest", "most powerful", "most dangerous", "most hostile", "terrifying", "scariest", "strangest", "shocking", "insane"],
    "parole_top": ["hottest", "deadliest", "coldest", "fastest"]
   },
