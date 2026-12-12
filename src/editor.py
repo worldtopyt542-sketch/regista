@@ -160,7 +160,11 @@ def colori():
     return _brand()["colore"], "#000000"
 
 
-LOGO_LATO, LOGO_X, LOGO_Y = 170, 24, 60  # bollino in alto a sinistra, dentro la cornice
+# ZONA SICURA comune a TikTok, Reels e Shorts (Fra 11/12): le app coprono il video sopra y=220 (barra in alto),
+# sotto y=1500 (descrizione, nome, musica) e a destra di x=940 da y=700 (like, commenti, condividi).
+SICURA_SU, SICURA_GIU, SICURA_DX = 228, 1500, 940
+MASCOTTE_H = 170  # navicella: piu' piccola, in basso a destra ma dentro la zona sicura (sotto i sottotitoli)
+LOGO_LATO, LOGO_X, LOGO_Y = 140, 28, SICURA_SU + 8  # bollino in alto a sinistra, sotto la barra delle app
 
 
 STELLA = 74  # lato della stella che fa da testa alla barra-cornice
@@ -314,7 +318,7 @@ def marchia(video, out, chiusura=0.0):
 FONTE_DETTA = {"en": "SOURCE", "it": "FONTE", "es": "FUENTE"}
 
 
-FONTE_FS, FONTE_PAD_X, FONTE_PAD_Y, FONTE_X, FONTE_BASSO = 30, 20, 12, 44, 70
+FONTE_FS, FONTE_PAD_X, FONTE_PAD_Y, FONTE_X, FONTE_BASSO = 30, 20, 12, 44, H - SICURA_GIU + 10  # sopra la descrizione dell'app
 
 
 def righe_fonte(testo, dur, acc):
@@ -376,13 +380,13 @@ def a_capo(testo, font_path, size, larghezza):
     return [(r, misura(r)) for r in righe]
 
 
-TESTA_Y, TESTA_FS, TESTA_PAD = 196, 54, 22
+TESTA_Y, TESTA_FS, TESTA_PAD, TESTA_LARGA = SICURA_SU + 12, 54, 22, 680  # stretto: non tocca il bollino
 
 
 def righe_testata(titolo, dur, box_ass, font):
     """Titolo in alto in UN solo rettangolo colorato, largo quanto la riga piu' lunga e centrato (come in copertina)."""
     fp = os.path.join(ASSETS, "fonts", "InterDisplay-Black.otf")
-    righe = a_capo(titolo, fp, TESTA_FS, 860)
+    righe = a_capo(titolo, fp, TESTA_FS, TESTA_LARGA)
     passo = round(TESTA_FS * 1.18)
     w = round(max(l for _, l in righe) + 2 * TESTA_PAD + 8)
     h = passo * len(righe) + 2 * TESTA_PAD - 8
@@ -415,15 +419,15 @@ def scrivi_ass(path, gruppi, etichetta, dur, credito, hook="", font=None, cap=84
         "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, "
         "Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
         # tutto centrato (margini uguali a destra e a sinistra); niente testo nel 10% alto e nel 15% basso
-        f"Style: Cap,{font},{cap},&H00FFFFFF,&H000000FF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,7,3,2,100,100,540,1",
-        f"Style: Rank,{font},190,{acc},&H000000FF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,9,4,8,100,100,330,1",
-        f"Style: Hook,{font},70,&H00000000,&H000000FF,{acc},&H00000000,-1,0,0,0,100,100,0,0,3,18,0,8,100,100,200,1",
-        f"Style: Cred,{font},34,&H00FFFFFF,&H000000FF,&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,2,1,2,100,100,310,1",
+        f"Style: Cap,{font},{cap},&H00FFFFFF,&H000000FF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,7,3,2,140,140,600,1",
+        f"Style: Rank,{font},190,{acc},&H000000FF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,9,4,8,100,100,374,1",
+        f"Style: Hook,{font},70,&H00000000,&H000000FF,{acc},&H00000000,-1,0,0,0,100,100,0,0,3,18,0,8,100,100,244,1",
+        f"Style: Cred,{font},34,&H00FFFFFF,&H000000FF,&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,2,1,2,140,140,440,1",
         # testata fissa per tutto il video (come gli Shorts di riferimento): chi scorre senza audio capisce subito
         f"Style: Testa,{font},54,&H00FFFFFF,&H000000FF,{box_ass},&H00000000,-1,0,0,0,100,100,0,0,3,16,0,8,100,100,215,1",
         # riquadro fonte: piccolo, in basso a sinistra, sopra la cornice; non ruba l'occhio ai sottotitoli
         f"Style: Fonte,{font},30,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1",
-        f"Style: Cta,{font},54,&H00000000,&H000000FF,{acc},&H00000000,-1,0,0,0,100,100,0,0,3,14,0,2,100,100,400,1",
+        f"Style: Cta,{font},54,&H00000000,&H000000FF,{acc},&H00000000,-1,0,0,0,100,100,0,0,3,14,0,2,140,140,440,1",
         # classifica laterale: righe piccole a sinistra, ognuna nel suo riquadro scuro semitrasparente
         f"Style: Lista,{font},36,&H00FFFFFF,&H000000FF,&H70000000,&H00000000,-1,0,0,0,100,100,0,0,3,8,0,4,0,0,0,1",
         f"Style: Timbro,{font},230,{acc},&H000000FF,&H00000000,&HA0000000,-1,0,0,0,100,100,0,0,1,12,6,5,0,0,0,1",
@@ -496,8 +500,8 @@ def monta_segmento(clip, audio, parole, testo, etichetta, credito, out, n, hook=
         lista = av.traccia(audio, dur, os.path.join(WORK, f"avatar{n}"), colori()[0])
         tmp = out + ".av.mp4"
         run(["ffmpeg", "-y", "-i", out, "-f", "concat", "-safe", "0", "-i", lista, "-filter_complex",
-             f"[1:v]format=rgba,scale={av.LATO_W * 300 // av.LATO_H}:300:flags=neighbor[a];"
-             f"[0:v][a]overlay=x={W - 36 - av.LATO_W * 300 // av.LATO_H}:y={H - 300 - 40}:shortest=1[v]",
+             f"[1:v]format=rgba,scale={av.LATO_W * MASCOTTE_H // av.LATO_H}:{MASCOTTE_H}:flags=neighbor[a];"
+             f"[0:v][a]overlay=x={SICURA_DX - 10 - av.LATO_W * MASCOTTE_H // av.LATO_H}:y={SICURA_GIU - 6 - MASCOTTE_H}:shortest=1[v]",
              "-map", "[v]", "-map", "0:a", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
              "-pix_fmt", "yuv420p", "-c:a", "copy", tmp])
         os.replace(tmp, out)
