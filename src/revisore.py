@@ -63,6 +63,57 @@ Return ONLY JSON:
  "consigli_video": ["in Italian, short: ideas for the NEXT videos (hook, topic angle) if any"]}}"""
 
 
+GIUDICE = """You are a harsh judge for "{brand}", a Shorts/TikTok/Reels space channel. You did NOT write these posts.
+Score the post texts below as a real viewer scrolling a feed full of space videos would react.
+Calibration (be strict, most posts are average):
+- 50-65 = typical decent post; 66-79 = good; 80-89 = would clearly stop the scroll and get comments;
+  90+ = top 5% of space Shorts, very rare. Never give 90+ to a post that just follows a formula.
+- Penalize: generic or vague wording, AI-sounding phrasing, clickbait without a concrete payoff, emoji spam,
+  the same title pattern as the channel's recent titles (sameness kills reach), questions nobody would answer.
+- Reward: one concrete, surprising real number or comparison, a clear subject, a natural human voice.
+Channel's recent titles (do not reward repeating their pattern): {recenti}
+Titles that got the MOST real views so far (the bar to beat): {migliori}
+
+VIDEO: format "{formato}"
+{testi}
+
+Return ONLY JSON:
+{{"voti": {{"gancio": 0, "naturalezza": 0, "chiarezza": 0, "seo": 0, "pertinenza": 0}},
+ "motivo": "in Italian, one short line: the main weakness or why it is strong"}}"""
+
+
+def contesto_giudice(g):
+    """(titoli recenti del canale, titoli con piu' views) per il giudice."""
+    try:
+        recenti = [x.get("titolo", "") for gid, x in sorted(comune.gruppi().items(), reverse=True) if gid != g.get("id")][:12]
+    except Exception:
+        recenti = []
+    try:
+        import statistiche
+        migliori = statistiche.migliori_titoli(5)
+    except Exception:
+        migliori = []
+    return "; ".join(recenti) or "none", "; ".join(migliori) or "no data yet"
+
+
+def giudica(g, chiave, cfg, gemini):
+    """Secondo parere, separato dalla riscrittura: chi riscrive tende a promuoversi da solo. None se non riesce."""
+    brand = comune.brand(cfg)
+    recenti, migliori = contesto_giudice(g)
+    testi = "\n".join(f"[{c}] title: {v.get('titolo', '')}\n[{c}] description: {corpo_e_fonti(v.get('descrizione'))[0]}"
+                      for c, v in (g.get("versioni") or {}).items())
+    try:
+        out = gemini(chiave, GIUDICE.format(brand=brand.get("nome", ""), recenti=recenti, migliori=migliori,
+                                            formato=g.get("formato", "?"), testi=testi), 0.2) or {}
+    except Exception as e:
+        print("   Revisore: giudice non disponibile:", str(e)[:120])
+        return None
+    voti = out.get("voti") or {}
+    if not all(k in voti for k in PESI):
+        return None
+    return {"voti": {k: max(0, min(100, int(voti[k] or 0))) for k in PESI}, "motivo": str(out.get("motivo") or "")[:200]}
+
+
 def cfg_revisore(cfg=None):
     cfg = carica(CONFIG, {}) if cfg is None else cfg
     return {"attivo": True, "auto_pubblica_sopra": 80, "attesa_ore": 3, "max_auto_al_giorno": 6,
@@ -182,9 +233,13 @@ def rivedi(g, chiave, cfg=None, gemini=None):
     for c in list(versioni):
         versioni[c] = nuova_versione(versioni[c], proposte.get(c), c, fissi, rc["max_titolo"])
     dopo = {c: controlli(v, c, fissi, rc["max_titolo"]) for c, v in versioni.items()}
-    voti = out.get("voti") or {}
-    if not voti:  # senza AI: punteggio dai soli controlli, mai abbastanza alto per l'auto-pubblicazione
-        voti = {k: 70 for k in PESI}
+    voti_riscrittura = out.get("voti") or {}
+    giudizio = None
+    if out:
+        import scrittore
+        giudizio = giudica(g, chiave, cfg, gemini or scrittore.gemini)
+    # il voto che conta e' quello del giudice; senza giudice si resta sotto la soglia dell'auto-pubblicazione
+    voti = (giudizio or {}).get("voti") or {k: min(70, int(voti_riscrittura.get(k) or 70)) for k in PESI}
     blocchi = [f"{c.upper()} non tradotta" for c in non_tradotte(versioni)]
     if g.get("critic_ok") is False:
         blocchi.append("controllo tecnico del video non superato")
@@ -192,9 +247,12 @@ def rivedi(g, chiave, cfg=None, gemini=None):
         blocchi.append("tema fuori dallo spazio")
     if not out:
         blocchi.append("revisione AI non riuscita")
+    elif not giudizio:
+        blocchi.append("giudizio AI non riuscito")
     n_dopo = sum(len(p) for p in dopo.values())
     rev = {"versione": VERSIONE, "data": dt.datetime.now(dt.timezone.utc).isoformat(),
            "punteggio": punteggio(voti, n_dopo, len(versioni)), "voti": voti,
+           "voti_riscrittura": voti_riscrittura, "giudizio": (giudizio or {}).get("motivo", ""),
            "problemi": [str(x) for x in out.get("problemi") or []][:6] or sorted({p for ps in prima.values() for p in ps})[:6],
            "migliorie": [str(x) for x in out.get("migliorie") or []][:6],
            "consigli_video": [str(x) for x in out.get("consigli_video") or []][:3],
@@ -229,6 +287,8 @@ def nota(rev):
     stato = "🤖 passa gli standard: esce da solo (un 👎 lo ferma)" if rev.get("auto") else \
         ("⛔ " + "; ".join(rev["blocchi"]) if rev.get("blocchi") else "✋ serve il vostro ✅")
     righe = [f"🧐 Revisore {rev.get('punteggio', 0)}/100 · {stato}"]
+    if rev.get("giudizio"):
+        righe.append("⚖️ " + rev["giudizio"])
     if rev.get("migliorie"):
         righe.append("✍️ " + " · ".join(rev["migliorie"][:3]))
     return "\n".join(righe)
@@ -259,7 +319,8 @@ def applica(g, chiave, cfg=None, tutti=None):
     try:
         rev = rivedi(g, chiave, cfg)
         decidi_auto(g, cfg, comune.gruppi() if tutti is None else tutti)
-        print(f"   Revisore: {rev['punteggio']}/100, auto={rev.get('auto')}, {'; '.join(rev.get('blocchi') or []) or 'nessun blocco'}")
+        print(f"   Revisore: {rev['punteggio']}/100, auto={rev.get('auto')}, {'; '.join(rev.get('blocchi') or []) or 'nessun blocco'}"
+              f" · giudice: {rev.get('giudizio', '-')}")
         return nota(rev)
     except Exception as e:
         print("   Revisore non riuscito (il video va avanti lo stesso):", e)
@@ -294,7 +355,7 @@ def main():
         auto += decidi_auto(g, cfg, tutti, pub.get("feedback") or [])
         comune.salva_gruppo(g)
         righe.append(f"{'🤖' if rev.get('auto') else '✋'} {rev['punteggio']}/100 {g['titolo'][:60]}")
-        print(righe[-1], "|", "; ".join(rev.get("migliorie") or []))
+        print(righe[-1], "|", rev.get("giudizio", ""), "|", "; ".join(rev.get("migliorie") or []))
     token = os.environ.get("TELEGRAM_BOT_TOKEN")
     if token:
         import feedback

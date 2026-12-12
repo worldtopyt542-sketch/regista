@@ -35,7 +35,7 @@ class Revisore(unittest.TestCase):
 
     def test_riscrittura_tiene_le_fonti_e_passa(self):
         g = gruppo()
-        with mock.patch.object(revisore, "lezioni_testo", return_value="-"):
+        with mock.patch.object(revisore, "lezioni_testo", return_value="-"), mock.patch.object(revisore, "contesto_giudice", return_value=("-", "-")):
             rev = revisore.rivedi(g, "k", CFG, gemini_finto({k: 90 for k in revisore.PESI}))
         en = g["versioni"]["en"]
         self.assertEqual(en["titolo"], "5 Biggest Stars Ever Measured")
@@ -48,18 +48,48 @@ class Revisore(unittest.TestCase):
 
     def test_numeri_inventati_rifiutati(self):
         g = gruppo()
-        with mock.patch.object(revisore, "lezioni_testo", return_value="-"):
+        with mock.patch.object(revisore, "lezioni_testo", return_value="-"), mock.patch.object(revisore, "contesto_giudice", return_value=("-", "-")):
             revisore.rivedi(g, "k", CFG, gemini_finto({k: 90 for k in revisore.PESI}, "5 Stars 1,700 Times the Sun"))
         self.assertIn("delve", g["versioni"]["en"]["titolo"])
 
     def test_niente_auto_con_un_pollice_giu_o_senza_ai(self):
         g = gruppo()
-        with mock.patch.object(revisore, "lezioni_testo", return_value="-"):
+        with mock.patch.object(revisore, "lezioni_testo", return_value="-"), mock.patch.object(revisore, "contesto_giudice", return_value=("-", "-")):
             revisore.rivedi(g, "k", CFG, gemini_finto({k: 95 for k in revisore.PESI}))
         self.assertFalse(revisore.decidi_auto(g, CFG, {}, [{"gruppo": "g1", "voto": "giu", "chi": "Fra"}]))
         g2 = gruppo()
         revisore.rivedi(g2, None, CFG)  # senza Gemini: mai auto
         self.assertFalse(revisore.decidi_auto(g2, CFG, {}, []))
+
+    def test_giudice_separato_decide_il_voto(self):
+        g = gruppo()
+        chiamate = []
+
+        def finto(chiave, prompt, temp=0.5):
+            chiamate.append(prompt)
+            if "harsh judge" in prompt:  # il giudice e' severo anche se la riscrittura si da' 99
+                return {"voti": {k: 60 for k in revisore.PESI}, "motivo": "titolo generico"}
+            return gemini_finto({k: 99 for k in revisore.PESI})(chiave, prompt, temp)
+        with mock.patch.object(revisore, "lezioni_testo", return_value="-"), \
+                mock.patch.object(revisore, "contesto_giudice", return_value=("-", "-")):
+            rev = revisore.rivedi(g, "k", CFG, finto)
+        self.assertEqual(len(chiamate), 2)
+        self.assertLess(rev["punteggio"], 80)
+        self.assertEqual(rev["giudizio"], "titolo generico")
+        self.assertFalse(revisore.decidi_auto(g, CFG, {}, []))
+
+    def test_senza_giudice_niente_auto(self):
+        g = gruppo()
+
+        def finto(chiave, prompt, temp=0.5):
+            if "harsh judge" in prompt:
+                raise RuntimeError("429")
+            return gemini_finto({k: 99 for k in revisore.PESI})(chiave, prompt, temp)
+        with mock.patch.object(revisore, "lezioni_testo", return_value="-"), \
+                mock.patch.object(revisore, "contesto_giudice", return_value=("-", "-")):
+            rev = revisore.rivedi(g, "k", CFG, finto)
+        self.assertIn("giudizio AI non riuscito", rev["blocchi"])
+        self.assertFalse(revisore.decidi_auto(g, CFG, {}, []))
 
     def test_tetto_giornaliero(self):
         oggi = dt.datetime.now(dt.timezone.utc).isoformat()
@@ -102,6 +132,16 @@ class Statistiche(unittest.TestCase):
         lezioni = statistiche.scrivi_lezioni(conf)
         self.assertTrue(any("WITH a number" in l for l in lezioni))
         self.assertIn("blu", statistiche.stile_da_views(conf)["palette_preferite"])
+
+    def test_diagnosi_dice_perche_mancano_le_views(self):
+        vecchio = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=5)).isoformat()
+        stat = {"post": {str(i): {"data": vecchio, "yt": [], "buffer": ["b"], "metriche": {}, "aggiornato": vecchio}
+                         for i in range(4)}}
+        d = statistiche.diagnosi(stat)
+        self.assertEqual(d["con_views"], 0)
+        self.assertTrue(any("Buffer non restituisce" in x for x in d["problemi"]))
+        stat["diagnosi"] = d
+        self.assertIn("con views: 0", statistiche.resoconto(stat, statistiche.maturi(stat)))
 
     def test_stile_unito_vince_il_team(self):
         with mock.patch.object(comune, "linee_guida", return_value={"stile": {"palette_evitare": ["blu"]}}), \
