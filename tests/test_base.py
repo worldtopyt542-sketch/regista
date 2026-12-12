@@ -140,7 +140,7 @@ class Scaletta(unittest.TestCase):
         voci = comune.carica(fatti.SCALETTA, {})["video"]
         self.assertGreaterEqual(len(voci), 100)
         self.assertEqual([v["n"] for v in voci], list(range(1, len(voci) + 1)))
-        self.assertTrue(all(len(v["voci"]) == 5 and v["formato"] in ("top5", "storia", "suoni", "scala") for v in voci))
+        self.assertTrue(all(len(v["voci"]) == 5 and v["formato"] in ("top5", "storia", "suoni", "scala", "whatif") for v in voci))
         self.assertEqual([v["n"] for v in fatti.prossime({"scaletta_fatte": [1, 2]}, 2)], [3, 4])
         self.assertTrue(all(v["formato"] == "storia" for v in fatti.prossime({}, 3, "storia")))
         self.assertEqual(fatti.prossime({}, 1, numero=42)[0]["n"], 42)
