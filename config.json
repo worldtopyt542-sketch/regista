@@ -9,7 +9,7 @@
   "logo_icona": "assets/logo_pianeta.png",
   "_logo_icona": "Logo ufficiale (09/12, lo stesso delle foto profilo): filigrana in alto a sinistra, copertine, chiusura. Toglilo per tornare al pianeta disegnato da src/logo.py.",
   "foto_profilo": "assets/profilo_{lingua}.png",
-  "colori_lingua": {"en": "giallo", "it": "turchese", "es": "arancio", "hi": "rosa"},
+  "colori_lingua": {"en": "giallo", "it": "turchese", "es": "arancio", "hi": "zafferano"},
   "_colori_lingua": "Un colore del logo per canale (Jaja, 09/12): accento di scritte, barra, titolo e chiusura. Palette in editor.PALETTE.",
   "font": "Inter Display Black",
   "nicchia": "Planet Off Scale: mind-blowing facts about the universe and deep space: black holes, galaxies, stars, planets, moons, rocket launches and space missions, with real NASA, ESA, Hubble and James Webb footage",
@@ -43,9 +43,9 @@
       "youtube": "🌌 El universo es más grande, más extraño y más aterrador de lo que crees. Datos del espacio profundo, agujeros negros, galaxias, exoplanetas y mundos alienígenas, explicados en menos de un minuto con imágenes reales de NASA, ESA, Hubble y el telescopio James Webb.\n\n🕳️ Agujeros negros, estrellas de neutrones y supernovas\n🪐 Planetas donde llueven diamantes\n🔭 Descubrimientos de James Webb y Hubble\n🚀 Lanzamientos de cohetes y misiones espaciales\n🔊 Sonidos reales grabados en el espacio\n\nCada número está comprobado con NASA, ESA y ESO. Imágenes: NASA (dominio público), ESA/Hubble, ESA/Webb y ESO (CC BY 4.0), créditos completos en cada descripción.\n\n🔔 Suscríbete: un dato del espacio cada día. Comenta el que TODAVÍA no te crees.\n\n#espacio #universo #astronomia #agujeronegro #nasa #jameswebb"
     },
     "hi": {
-      "tiktok": "🌌 अंतरिक्ष के वो सच जो झूठ लगते हैं 🕳️ ब्लैक होल, आकाशगंगा, NASA",
-      "instagram": "🌌 ब्रह्मांड के वो सच जो झूठ लगते हैं\n🕳️ ब्लैक होल · आकाशगंगा · ग्रह\n🔭 NASA, ESA और James Webb के असली वीडियो\n👇 रोज़ एक नया",
-      "youtube": "🌌 ब्रह्मांड आपकी सोच से कहीं बड़ा, अजीब और डरावना है। अंतरिक्ष के हैरान कर देने वाले तथ्य, ब्लैक होल, आकाशगंगाएँ, दूसरे ग्रह और एलियन दुनिया, एक मिनट से कम में, NASA, ESA, Hubble और James Webb टेलीस्कोप के असली वीडियो के साथ, हिंदी में।\n\n🕳️ ब्लैक होल, न्यूट्रॉन तारे और सुपरनोवा\n🪐 ऐसे ग्रह जहाँ हीरों की बारिश होती है\n🔭 James Webb और Hubble की खोजें\n🚀 रॉकेट लॉन्च और अंतरिक्ष मिशन\n🔊 अंतरिक्ष में रिकॉर्ड हुई असली आवाज़ें\n\nहर आंकड़ा NASA, ESA और ESO से जाँचा गया है। वीडियो: NASA (पब्लिक डोमेन), ESA/Hubble, ESA/Webb और ESO (CC BY 4.0), पूरा क्रेडिट हर डिस्क्रिप्शन में।\n\n🔔 सब्सक्राइब करें: हर दिन अंतरिक्ष का एक नया तथ्य। कमेंट में बताइए कौन सा तथ्य आपको अब भी सच नहीं लगता।\n\n#space #अंतरिक्ष #ब्रह्मांड #blackhole #nasa #hindifacts"
+     "tiktok": "🌌 अंतरिक्ष के ऐसे फैक्ट्स जो झूठ लगते हैं 🕳️ ब्लैक होल, आकाशगंगा, NASA",
+     "instagram": "🌌 ब्रह्मांड के फैक्ट्स जो झूठ लगते हैं\n🕳️ ब्लैक होल · आकाशगंगा · ग्रह\n🔭 असली NASA, ESA और James Webb वीडियो\n👇 हर दिन एक नया फैक्ट",
+     "youtube": "🌌 ब्रह्मांड आपकी सोच से कहीं ज़्यादा बड़ा, अजीब और डरावना है। ब्लैक होल, आकाशगंगा, दूसरे ग्रह और अंतरिक्ष के सबसे चौंकाने वाले फैक्ट्स, एक मिनट से भी कम में, हिंदी में, असली NASA, ESA, Hubble और James Webb टेलीस्कोप के वीडियो के साथ।\n\n🔥 ब्रह्मांड की सबसे गर्म, सबसे ठंडी और सबसे खतरनाक जगहें\n🕳️ ब्लैक होल, न्यूट्रॉन तारे और सुपरनोवा\n🪐 ऐसे ग्रह जहाँ हीरों की बारिश होती है\n🚀 रॉकेट लॉन्च और अंतरिक्ष मिशन\n🔊 अंतरिक्ष की असली आवाज़ें\n\nहर नंबर NASA, ESA और ESO से जाँचा गया है। वीडियो: NASA (पब्लिक डोमेन), ESA/Hubble, ESA/Webb और ESO (CC BY 4.0), पूरे क्रेडिट हर डिस्क्रिप्शन में।\n\n🔔 सब्सक्राइब करें: हर दिन अंतरिक्ष का एक नया फैक्ट। कमेंट में बताइए कौन सा फैक्ट आपको अब भी सच नहीं लगता।\n\n#space #universe #अंतरिक्ष #ब्रह्मांड #hindifacts #nasa"
     }
   }
  },
@@ -65,9 +65,12 @@
    "voce": "es-MX-JorgeNeural"
   },
   "hi": {
+   "_nota": "Fra 12/12: canale di punta (pubblica.ammiraglia). Inter non ha la devanagari: scritte in Mukta ExtraBold (assets/fonts, OFL: devanagari e latino nello stesso font).",
    "nome": "Hindi",
    "voce": "hi-IN-MadhurNeural",
-   "font": "Mukta ExtraBold"
+   "font": "Mukta ExtraBold",
+   "traduzione": "everyday spoken Hindi in Devanagari, as top Indian YouTube Shorts creators talk (Hindustani, not formal Sanskritised Hindi). Write common English science words the way Indians say them, in Devanagari (ब्लैक होल, गैलेक्सी is fine, सौर मंडल ok); keep NASA, ISRO, ESA, James Webb, Hubble in Latin letters. Numbers in Western digits, metric units and °C. Use lakh/crore only when it sounds more natural. Hashtags: half Hindi, half English (#space #universe #अंतरिक्ष).",
+   "hashtag": ["#hindifacts", "#अंतरिक्ष", "#spacefacts"]
   }
  },
  "lingue_future": {
@@ -143,10 +146,6 @@
     "es-MX-JorgeNeural",
     "es-ES-AlvaroNeural",
     "es-ES-ElviraNeural"
-   ],
-   "hi": [
-    "hi-IN-MadhurNeural",
-    "hi-IN-SwaraNeural"
    ]
   },
   "avatar_ogni": 1
@@ -167,8 +166,7 @@
       "nome": {
        "en": "Spiral galaxy",
        "it": "Galassia a spirale",
-       "es": "Galaxia espiral",
-       "hi": "सर्पिल आकाशगंगा"
+       "es": "Galaxia espiral"
       }
      },
      {
@@ -177,8 +175,7 @@
       "nome": {
        "en": "Carina Nebula",
        "it": "Nebulosa della Carena",
-       "es": "Nebulosa de Carina",
-       "hi": "कैरिना नेबुला"
+       "es": "Nebulosa de Carina"
       }
      },
      {
@@ -187,8 +184,7 @@
       "nome": {
        "en": "Saturn",
        "it": "Saturno",
-       "es": "Saturno",
-       "hi": "शनि"
+       "es": "Saturno"
       }
      },
      {
@@ -196,8 +192,7 @@
       "nome": {
        "en": "Deep space",
        "it": "Spazio profondo",
-       "es": "Espacio profundo",
-       "hi": "गहरा अंतरिक्ष"
+       "es": "Espacio profundo"
       }
      }
     ]
@@ -211,8 +206,7 @@
       "nome": {
        "en": "Nebula",
        "it": "Nebulosa",
-       "es": "Nebulosa",
-       "hi": "नेबुला"
+       "es": "Nebulosa"
       }
      },
      {
@@ -221,8 +215,7 @@
       "nome": {
        "en": "Jupiter",
        "it": "Giove",
-       "es": "Júpiter",
-       "hi": "बृहस्पति"
+       "es": "Júpiter"
       }
      },
      {
@@ -231,8 +224,7 @@
       "nome": {
        "en": "Pillars of Creation",
        "it": "Pilastri della Creazione",
-       "es": "Pilares de la Creación",
-       "hi": "सृष्टि के स्तंभ"
+       "es": "Pilares de la Creación"
       }
      },
      {
@@ -240,8 +232,7 @@
       "nome": {
        "en": "Spiral galaxy",
        "it": "Galassia a spirale",
-       "es": "Galaxia espiral",
-       "hi": "सर्पिल आकाशगंगा"
+       "es": "Galaxia espiral"
       }
      }
     ]
@@ -256,8 +247,7 @@
       "nome": {
        "en": "Southern Ring Nebula",
        "it": "Nebulosa Anello del Sud",
-       "es": "Nebulosa del Anillo Sur",
-       "hi": "सदर्न रिंग नेबुला"
+       "es": "Nebulosa del Anillo Sur"
       }
      },
      {
@@ -266,8 +256,7 @@
       "nome": {
        "en": "Neptune",
        "it": "Nettuno",
-       "es": "Neptuno",
-       "hi": "नेपच्यून"
+       "es": "Neptuno"
       }
      },
      {
@@ -275,8 +264,7 @@
       "nome": {
        "en": "Spiral galaxy",
        "it": "Galassia a spirale",
-       "es": "Galaxia espiral",
-       "hi": "सर्पिल आकाशगंगा"
+       "es": "Galaxia espiral"
       }
      },
      {
@@ -285,8 +273,7 @@
       "nome": {
        "en": "Thousands of galaxies",
        "it": "Migliaia di galassie",
-       "es": "Miles de galaxias",
-       "hi": "हज़ारों आकाशगंगाएँ"
+       "es": "Miles de galaxias"
       }
      }
     ]
@@ -301,8 +288,7 @@
       "nome": {
        "en": "Earth at night",
        "it": "La Terra di notte",
-       "es": "La Tierra de noche",
-       "hi": "रात में पृथ्वी"
+       "es": "La Tierra de noche"
       }
      },
      {
@@ -311,8 +297,7 @@
       "nome": {
        "en": "The Moon",
        "it": "La Luna",
-       "es": "La Luna",
-       "hi": "चंद्रमा"
+       "es": "La Luna"
       }
      },
      {
@@ -320,8 +305,7 @@
       "nome": {
        "en": "Nebula",
        "it": "Nebulosa",
-       "es": "Nebulosa",
-       "hi": "नेबुला"
+       "es": "Nebulosa"
       }
      },
      {
@@ -330,8 +314,7 @@
       "nome": {
        "en": "Uranus",
        "it": "Urano",
-       "es": "Urano",
-       "hi": "यूरेनस"
+       "es": "Urano"
       }
      }
     ]
@@ -391,9 +374,15 @@
    "en": {"tz": "America/New_York", "ore": ["12:15", "17:30", "20:30"]},
    "it": {"tz": "Europe/Rome", "ore": ["13:15", "18:30", "21:15"]},
    "es": {"tz": "America/Mexico_City", "ore": ["13:30", "19:00", "21:30"]},
-   "hi": {"tz": "Asia/Kolkata", "ore": ["13:00", "19:30", "21:45"]}
+   "hi": {"tz": "Asia/Kolkata", "ore": ["19:30"], "_ore": "account nuovo: 1 al giorno la prima settimana, poi 13:00, 19:30, 21:45"}
   },
-  "_hi": "Canale HI spento finche' non c'e' il secret BUFFER_API_KEY_HI (account Buffer HI con TikTok, Instagram e YouTube in hindi): senza chiave i video HI si producono ma non escono da nessuna parte.",
+  "_ammiraglia": "Fra 12/12: canale di punta. I video migliori (views vere da statistiche.json, poi le classifiche estreme: piu' caldi, mortali, freddi, veloci) si fanno PRIMA in questa lingua (workflow Off Scale Facts: numero=ammiraglia, lingue=hi) e, nei gruppi con tutte le lingue, questa lingua esce per prima: le altre mai prima del suo orario. 'massimo' = quanti video della scaletta rifare nella catena.",
+  "ammiraglia": {
+   "lingua": "hi",
+   "massimo": 30,
+   "parole_forti": ["hottest", "deadliest", "coldest", "fastest", "biggest", "largest", "loudest", "most powerful", "most dangerous", "most hostile", "terrifying", "scariest", "strangest", "shocking", "insane"],
+   "parole_top": ["hottest", "deadliest", "coldest", "fastest"]
+  },
   "prova": false,
   "_prova": "true = ogni ✅ pubblica entro 15 min SOLO su YouTube come video PRIVATO (test tecnico). false = pubblico su tutti i social negli orari migliori."
  },

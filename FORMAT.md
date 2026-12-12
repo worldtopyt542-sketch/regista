@@ -17,6 +17,7 @@ template grafico. Per un canale nuovo si cambiano solo brand, ricerche, temi e `
 - Logo ufficiale (`brand.logo_icona`, 09/12): filigrana in alto a sinistra, copertine e foto profilo della chiusura (`python src/logo.py` rifà bollino, scritta e `assets/profilo_<lingua>.png`).
 - Un colore del logo per canale (`brand.colori_lingua`): EN giallo, IT turchese, ES arancio, su blu notte. Vince sulla palette a rotazione.
 - Rifare video gia' fatti: workflow "Off Scale Facts" con `numero` (es. 1-12) e `poi` (es. 13-70): a blocchi di `blocco`, si rilancia da solo; i file vecchi escono dalla Release solo quando c'e' quello nuovo.
+- Canale di punta (Hindi, Fra 12/12): workflow "Off Scale Facts" con `numero` = `ammiraglia` e `lingue` = `hi` rifa' in sola versione Hindi i video migliori ancora da fare (prima le views vere, poi le classifiche estreme), a blocchi di `blocco`, fino a `pubblica.ammiraglia.massimo`. Nei gruppi con tutte le lingue l'Hindi esce per primo.
 
 ## Format attivi
 | Format | Da dove | Cosa | Quanti | Dove nel codice |

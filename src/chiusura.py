@@ -14,7 +14,7 @@ W, H = 1080, 1920
 FPS = 30
 DURATA = 3.2  # secondi dell'animazione (poi resta fermo l'ultimo fotogramma)
 RADICE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FONT = INTER = os.path.join(RADICE, "assets", "fonts", "InterDisplay-Black.otf")
+FONT = os.path.join(RADICE, "assets", "fonts", "InterDisplay-Black.otf")
 SOCIAL = os.path.join(RADICE, "assets", "social")
 TESTI = {  # (domanda, invito): sovrascrivibili da brand.chiusura
     "en": ("ENJOYED THIS?", "LIKE & FOLLOW FOR MORE"),
@@ -26,7 +26,7 @@ PULSANTI = {  # (like, follow, following): sovrascrivibili da brand.chiusura_pul
     "en": ("LIKE", "FOLLOW", "FOLLOWING"),
     "it": ("LIKE", "SEGUI", "SEGUITO"),
     "es": ("LIKE", "SEGUIR", "SIGUIENDO"),
-    "hi": ("LIKE", "FOLLOW", "FOLLOWING"),
+    "hi": ("LIKE", "FOLLOW", "FOLLOWING"),  # in India i pulsanti delle app sono in inglese anche per chi parla hindi
 }
 INK = (20, 18, 31, 255)
 ROSSO = (254, 44, 85, 255)  # il rosso del cuore e del "+" (quello dei social)
@@ -44,11 +44,11 @@ def _rgb(c, a=255):
     return tuple(int(c[i:i + 2], 16) for i in (0, 2, 4)) + (a,)
 
 
-def _font(size, testo=""):
-    """Il font della lingua (FONT) solo per le scritte nel suo alfabeto: nome, handle e pulsanti in caratteri latini
-    restano in Inter (il font devanagari non ha le lettere latine)."""
-    latino = all(ord(c) < 0x250 or not c.isalpha() for c in testo)
-    return ImageFont.truetype(INTER if latino and testo else FONT, size)
+FONT_IN_USO = FONT  # cambia con la lingua della chiusura (Hindi: Mukta)
+
+
+def _font(size):
+    return ImageFont.truetype(FONT_IN_USO, size)
 
 
 # ---------- curve di animazione ----------
@@ -78,7 +78,7 @@ def _pressione(t, t0):  # il pulsante si schiaccia al tocco e torna su con un ri
 
 # ---------- sprite ----------
 def _testo(testo, size, fill, stroke=0):
-    f = _font(size * SS, testo)
+    f = _font(size * SS)
     x0, y0, x1, y1 = f.getbbox(testo, stroke_width=stroke * SS)
     im = Image.new("RGBA", (x1 - x0 + 4, y1 - y0 + 4), (0, 0, 0, 0))
     ImageDraw.Draw(im).text((2 - x0, 2 - y0), testo, font=f, fill=fill, stroke_width=stroke * SS, stroke_fill=INK)
@@ -233,9 +233,6 @@ def _metti(base, sprite, cx, cy, scala=1.0, opacita=1.0):
 
 class _Scena:
     def __init__(self, logo_png, accento, lingua, handle, testi, pulsanti, profilo, nome):
-        global FONT
-        import editor
-        FONT = editor.file_font(editor.font_lingua(lingua))  # hindi: font devanagari
         domanda, _ = (testi or {}).get(lingua) or TESTI.get(lingua) or TESTI["en"]
         like, follow, following = (pulsanti or {}).get(lingua) or PULSANTI.get(lingua) or PULSANTI["en"]
         self.acc = _rgb(accento)
@@ -327,6 +324,9 @@ class _Scena:
 
 
 def _scena(logo_png, accento, lingua, handle, testi, pulsanti, profilo, nome):
+    global FONT_IN_USO
+    import comune
+    FONT_IN_USO = comune.file_font(comune.font_lingua(lingua))
     return _Scena(logo_png, accento, lingua, handle, testi, pulsanti, profilo, nome)
 
 
@@ -375,7 +375,7 @@ if __name__ == "__main__":  # anteprima: python src/chiusura.py [mov]
     os.makedirs("anteprima", exist_ok=True)
     editor.WORK = "anteprima"
     b = comune.brand()
-    for cod in ("it", "en", "es"):
+    for cod in ("it", "en", "es", "hi"):
         editor.LINGUA = cod
         args = (editor.logo_copertina(), editor.colori()[0], cod, b.get("handle", ""), b.get("chiusura"),
                 b.get("chiusura_pulsanti"), editor.foto_profilo(cod), b.get("nome", ""))

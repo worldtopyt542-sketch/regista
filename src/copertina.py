@@ -83,13 +83,12 @@ def _righe(titolo, soglia=11):
 def _intesta(font, dim, colori_box=None):
     """Intestazione .ass. WrapStyle 0: libass manda a capo con righe di lunghezza simile."""
     bx, acc = colori_box or ("&H00000000", "&H00000000")
-    sc = editor.SCALA_FONT.get(font, 100)  # hindi: lettere piu' grandi (come in editor)
     return [
         "[Script Info]", "ScriptType: v4.00+", "WrapStyle: 0", f"PlayResX: {W}", f"PlayResY: {H}", "", "[V4+ Styles]",
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, "
         "Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, "
         "MarginR, MarginV, Encoding",
-        f"Style: T,{font},{dim},&H00FFFFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,{sc},{sc},0,0,1,0,0,5,{(W - LARGO_MAX) // 2},{(W - LARGO_MAX) // 2},0,1",
+        f"Style: T,{font},{dim},&H00FFFFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,0,0,5,{(W - LARGO_MAX) // 2},{(W - LARGO_MAX) // 2},0,1",
         f"Style: P,{font},10,{bx},&H000000FF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1",
         f"Style: B,{font},10,{acc},&H000000FF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1",
         "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"]
@@ -107,7 +106,8 @@ def _ass(path, titolo, accento, box, font):
     testo = testo.replace(chiave, "{\\c" + acc + "&}" + chiave + "{\\c&H00FFFFFF&}", 1)
     riga_t = f"Dialogue: 1,0:00:00.00,0:00:10.00,T,,0,0,0,,{{\\pos({W // 2},{CENTRO_Y})}}{testo}"
     n = len(_righe(titolo)[1])
-    dim = 132 if n <= 3 else 112 if n == 4 else 96
+    import comune
+    dim = round((132 if n <= 3 else 112 if n == 4 else 96) * comune.scala_font(font))  # Hindi: lettere come in Inter
     # a capo lo decide libass (righe bilanciate dentro LARGO_MAX); se una parola sola e' piu' larga, si rimpicciolisce
     while True:
         with open(path, "w", encoding="utf-8") as f:
@@ -151,7 +151,8 @@ def _crea(sorgente, titolo, out, palette, secondo, cartella, pulita):
     vecchio, editor.LOOK = editor.LOOK, palette
     try:
         accento, box = editor.colori()
-        font = editor.font_lingua()  # lingua del video in corso (hindi: devanagari)
+        import comune
+        font = comune.font_lingua(editor.LINGUA) if editor.LINGUA else editor._brand().get("font") or editor.FONT
         logo = editor.logo_copertina()
     finally:
         editor.LOOK = vecchio

@@ -12,7 +12,10 @@ on:
         description: "Solo un formato della scaletta: top5, storia, suoni; ambient = Cosmic Drift (vuoto = in ordine)"
         default: ""
       numero:
-        description: "Numeri della scaletta da (ri)fare: 12, 39,40 o 39-48 (vuoto = i prossimi). Con ambient: numero del viaggio"
+        description: "Numeri della scaletta da (ri)fare: 12, 39,40 o 39-48 (vuoto = i prossimi); ammiraglia = i migliori ancora da fare nel canale di punta. Con ambient: numero del viaggio"
+        default: ""
+      lingue:
+        description: "Solo queste lingue (es. hi = canale di punta); vuoto = tutte"
         default: ""
       poi:
         description: "Rifacimento a blocchi: numeri da rifare DOPO questo giro (es. 13-70); il workflow si rilancia da solo"
@@ -87,6 +90,7 @@ jobs:
           QUANTI: ${{ github.event.inputs.quanti }}
           FORMATO: ${{ github.event.inputs.formato }}
           NUMERO: ${{ github.event.inputs.numero }}
+          LINGUE: ${{ github.event.inputs.lingue }}
         run: python src/fatti.py
       - name: Salva l'archivio (anti-doppioni) e i video pronti
         if: always()
@@ -121,7 +125,7 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
       - name: Via dalla Release le versioni vecchie dei video rifatti (solo se c'e' gia' quella nuova)
-        if: always() && github.event.inputs.numero != '' && github.event.inputs.formato != 'ambient'
+        if: always() && github.event.inputs.numero != '' && github.event.inputs.formato != 'ambient' && github.event.inputs.lingue == ''
         env:
           GH_TOKEN: ${{ github.token }}
           NUMERO: ${{ github.event.inputs.numero }}
@@ -136,12 +140,20 @@ jobs:
             done
           done
       - name: Rifacimento a blocchi, lancia il giro successivo
-        if: ${{ !cancelled() && steps.agent.outcome == 'success' && github.event_name == 'workflow_dispatch' && (github.event.inputs.poi != '' || hashFiles('output/rimasti.txt') != '') }}
+        if: ${{ !cancelled() && steps.agent.outcome == 'success' && github.event_name == 'workflow_dispatch' && (github.event.inputs.poi != '' || hashFiles('output/rimasti.txt') != '' || hashFiles('output/ammiraglia.txt') != '') }}
         env:
           GH_TOKEN: ${{ github.token }}
           POI: ${{ github.event.inputs.poi }}
           BLOCCO: ${{ github.event.inputs.blocco }}
+          LINGUE: ${{ github.event.inputs.lingue }}
+          NUMERO_IN: ${{ github.event.inputs.numero }}
         run: |
+          if [ "$NUMERO_IN" = "ammiraglia" ]; then   # i non finiti restano "da fare": li riprende la scelta del giro dopo
+            [ -s output/ammiraglia.txt ] || [ -s output/rimasti.txt ] || exit 0
+            echo "Canale di punta: altri video migliori da fare, prossimo giro"   # si ferma a pubblica.ammiraglia.massimo
+            gh workflow run fatti.yml --ref "$GITHUB_REF_NAME" -f numero=ammiraglia -f lingue="$LINGUE" -f blocco="${BLOCCO:-6}" -f quanti="${BLOCCO:-6}"
+            exit 0
+          fi
           [ -s output/rimasti.txt ] && POI="$(cat output/rimasti.txt)${POI:+,$POI}"   # finiti fuori tempo: si riprendono subito
           read -r numero resto < <(python3 -c "
           import os
@@ -156,4 +168,4 @@ jobs:
           [ "$numero" = "-" ] && exit 0
           [ "$resto" = "-" ] && resto=""
           echo "Prossimo giro: $numero (poi: ${resto:-nessuno})"
-          gh workflow run fatti.yml --ref "$GITHUB_REF_NAME" -f numero="$numero" -f poi="$resto" -f blocco="${BLOCCO:-6}" -f quanti=1
+          gh workflow run fatti.yml --ref "$GITHUB_REF_NAME" -f numero="$numero" -f poi="$resto" -f blocco="${BLOCCO:-6}" -f quanti=1 -f lingue="$LINGUE"

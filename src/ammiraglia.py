@@ -1,0 +1,76 @@
+# ==== CANALE DI PUNTA (Fra 12/12: Hindi) ====
+# I contenuti migliori passano PRIMA da questo canale:
+# - scelta(): quali video della scaletta fare per primi nella lingua di punta. Prima quelli con piu' views vere
+#   (statistiche.json, tutte le lingue), poi le classifiche estreme (piu' caldi, mortali, freddi, veloci), poi i Top 5.
+#   Workflow "Off Scale Facts" con numero=ammiraglia e lingue=hi: fa solo la versione Hindi (le altre lingue sono gia'
+#   uscite) e la catena prosegue da sola fino a config pubblica.ammiraglia.massimo.
+# - ordina_lingue() / dopo(): nei gruppi con tutte le lingue la lingua di punta va in programma per prima e le altre
+#   non escono prima di lei (pubblica.programma_gruppo).
+import os, re, statistics, sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+import comune
+from comune import CONFIG, RADICE, carica
+
+SCALETTA = os.path.join(RADICE, "scaletta.json")
+STATISTICHE = os.path.join(RADICE, "statistiche.json")
+
+
+def conf(cfg=None):
+    cfg = carica(CONFIG, {}) if cfg is None else cfg
+    return (cfg.get("pubblica") or {}).get("ammiraglia") or {}
+
+
+def views_per_numero(stat=None):
+    """{numero scaletta: views mediane dei suoi post} (tutte le lingue, YouTube + Buffer)."""
+    stat = carica(STATISTICHE, {}) if stat is None else stat
+    per_n = {}
+    for p in (stat or {}).get("post", {}).values():
+        v = p.get("views") or (p.get("metriche") or {}).get("views")
+        if p.get("scaletta") and isinstance(v, (int, float)):
+            per_n.setdefault(int(p["scaletta"]), []).append(v)
+    return {n: statistics.median(v) for n, v in per_n.items()}
+
+
+def punteggio(voce, views, a):
+    """Prima i video che hanno fatto piu' views della mediana del canale, poi quelli mai misurati, in fondo quelli
+    andati peggio; a parita' le classifiche estreme, poi i Top 5, poi l'ordine della scaletta."""
+    mediana = statistics.median(views.values()) if views else 0
+    v = views.get(voce["n"])
+    fascia = 0 if v is None else 1 if v > mediana or len(views) == 1 else -1
+    t = (voce.get("titolo") or "").lower()
+    forti = [w for w in a.get("parole_forti") or [] if re.search(r"\b" + re.escape(w) + r"\b", t)]
+    top = [w for w in a.get("parole_top") or [] if re.search(r"\b" + re.escape(w) + r"\b", t)]
+    return (fascia, v or 0, 2 * bool(top) + bool(forti), voce.get("formato", "top5") == "top5", -voce["n"])
+
+
+def fatte(arch, lingua):
+    return set(((arch or {}).get("fatte_lingua") or {}).get(lingua) or [])
+
+
+def scelta(arch, quanti, cfg=None, stat=None, voci=None):
+    """Le prossime voci della scaletta da fare nella lingua di punta, dalla migliore. Mai oltre 'massimo'."""
+    a = conf(cfg)
+    lingua = a.get("lingua")
+    if not lingua:
+        return []
+    voci = (carica(SCALETTA, {}).get("video") or []) if voci is None else voci
+    gia = fatte(arch, lingua)
+    resto = max(0, int(a.get("massimo") or 30) - len(gia))
+    views = views_per_numero(stat)
+    candidati = [v for v in voci if v["n"] not in gia and v.get("formato", "top5") in ("top5", "storia", "suoni", "scala")]
+    candidati.sort(key=lambda v: punteggio(v, views, a), reverse=True)
+    return candidati[:min(quanti, resto)]
+
+
+def ordina_lingue(codici, cfg=None):
+    """La lingua di punta per prima, le altre nell'ordine di prima."""
+    lingua = conf(cfg).get("lingua")
+    codici = list(codici)
+    return ([lingua] if lingua in codici else []) + [c for c in codici if c != lingua]
+
+
+if __name__ == "__main__":
+    arch = carica(os.path.join(RADICE, "archivio.json"), {})
+    for v in scelta(arch, int(sys.argv[1]) if len(sys.argv) > 1 else 10):
+        print(v["n"], v.get("formato"), v["titolo"])

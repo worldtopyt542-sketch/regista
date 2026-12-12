@@ -81,31 +81,6 @@ FONT = "Inter Display Black"  # font del marchio (assets/fonts, licenza OFL)
 ASSETS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets")
 
 
-# file dei font in assets/fonts: per un alfabeto diverso (hindi = devanagari, Mukta: OFL, ha anche il latino)
-# la lingua ha il suo (config lingue.<cod>.font)
-FILE_FONT = {"Inter Display Black": "InterDisplay-Black.otf", "Mukta ExtraBold": "Mukta-ExtraBold.ttf"}
-
-
-# scala (%) dei testi per font il cui corpo sembra piu' piccolo a parita' di dimensione (devanagari: riga alta,
-# lettere basse): cosi' l'hindi si legge grande quanto l'inglese
-SCALA_FONT = {"Mukta ExtraBold": 137}
-# altezza di riga di libass (usWinAscent + usWinDescent) in em: in ASS la dimensione e' questa, non l'em
-ALTEZZA_RIGA = {"Inter Display Black": 2478 / 2048, "Mukta ExtraBold": 1.662}
-
-
-def font_lingua(lingua=None):
-    """Nome del font per la lingua (config lingue.<cod>.font, anche lingue_future), altrimenti quello del brand."""
-    import comune
-    cfg = comune.carica(comune.CONFIG, {})
-    lg = {**(cfg.get("lingue_future") or {}), **comune.lingue(cfg)}.get(lingua or LINGUA) or {}
-    return lg.get("font") or _brand().get("font") or FONT
-
-
-def file_font(nome=None):
-    """Percorso del file del font (per misurare con PIL); font sconosciuto -> quello del brand."""
-    return os.path.join(ASSETS, "fonts", FILE_FONT.get(nome or FONT, FILE_FONT[FONT]))
-
-
 def ass_filtro(path):
     return f"ass={path}:fontsdir={os.path.join(ASSETS, 'fonts')}"
 
@@ -179,8 +154,8 @@ PALETTE = {
     "giallo":   {"accento": "#FFD401", "box": "#011933"},
     "turchese": {"accento": "#04EFD3", "box": "#011933"},
     "arancio":  {"accento": "#FF9F1C", "box": "#011933"},
-    # quarto canale (HI, 12/12): il logo ha solo tre colori, il rosa della nebulosa sullo stesso blu notte
-    "rosa":     {"accento": "#FF4FD8", "box": "#011933"},
+    # Hindi (Fra 12/12, canale di punta): l'arancio scuro del bordo degli anelli del logo, zafferano come l'India
+    "zafferano": {"accento": "#FF7A00", "box": "#011933"},
 }
 LOOK = None  # nome della palette del video in corso; None = colore del brand
 
@@ -357,23 +332,32 @@ FONTE_DETTA = {"en": "SOURCE", "it": "FONTE", "es": "FUENTE", "hi": "स्र�
 FONTE_FS, FONTE_PAD_X, FONTE_PAD_Y, FONTE_X, FONTE_BASSO = 30, 20, 12, 44, H - SICURA_GIU + 10  # sopra la descrizione dell'app
 
 
+def percorso_font(font=None):
+    """File del font (Pillow misura col file): Inter per le lingue latine, Mukta per l'Hindi."""
+    import comune
+    return comune.file_font(font)
+
+
 def righe_fonte(testo, dur, acc, font=None):
     """'SOURCE: NASA' in UN solo riquadro scuro arrotondato (un'unica forma vettoriale, poi il testo sopra senza box):
     con BorderStyle 3 libass disegnava un box per pezzo di colore e i due rettangoli si sovrapponevano."""
     from PIL import ImageFont
-    fp = file_font(font)
-    f = ImageFont.truetype(fp, round(FONTE_FS * SCALA_FONT.get(font, 100) / 100 / ALTEZZA_RIGA.get(font, ALTEZZA_RIGA[FONT])))
+    fp = percorso_font(font)
+    import comune
+    fs = round(FONTE_FS * comune.scala_font(font))
+    a, d = ImageFont.truetype(fp, 100).getmetrics()  # in ASS la dimensione e' l'altezza di riga, non l'em
+    f = ImageFont.truetype(fp, round(fs * 100 / (a + d)))
     w = round(f.getlength(testo) + 2 * FONTE_PAD_X)
-    h = round(FONTE_FS * 1.15 * SCALA_FONT.get(font, 100) / 100 + 2 * FONTE_PAD_Y)
+    h = round(FONTE_FS * 1.15 + 2 * FONTE_PAD_Y)
     x0, y0, r = FONTE_X, H - FONTE_BASSO - h, h // 2
     k = round(r * 0.45)  # pillola: angoli tondi con curve di Bezier
     forma = (f"m {r} 0 l {w - r} 0 b {w - k} 0 {w} {r - k} {w} {r} b {w} {h - r + k} {w - k} {h} {w - r} {h} "
              f"l {r} {h} b {k} {h} 0 {h - r + k} 0 {r} b 0 {r - k} {k} 0 {r} 0")
     parola, _, resto = testo.partition(":")
     return [f"Dialogue: 0,{t_ass(0)},{t_ass(dur)},Fonte,,0,0,0,,{{\\an7\\pos({x0},{y0})\\bord0\\shad0"
-            f"\\1c&H1A0E0B&\\1a&H30&\\fscx100\\fscy100\\p1}}{forma}{{\\p0}}",
+            f"\\1c&H1A0E0B&\\1a&H30&\\p1}}{forma}{{\\p0}}",
             f"Dialogue: 1,{t_ass(0)},{t_ass(dur)},Fonte,,0,0,0,,{{\\an4\\pos({x0 + FONTE_PAD_X},{y0 + h // 2})"
-            f"\\bord0\\shad0\\fs{FONTE_FS}\\c{acc}&}}{parola}:{{\\c&H00FFFFFF&}}{resto}"]
+            f"\\bord0\\shad0\\fs{fs}\\c{acc}&}}{parola}:{{\\c&H00FFFFFF&}}{resto}"]
 
 
 def righe_classifica(classifica, attuale, dur, acc):
@@ -420,19 +404,16 @@ TESTA_Y, TESTA_FS, TESTA_PAD, TESTA_LARGA = SICURA_SU + 12, 54, 22, 680  # stret
 
 def righe_testata(titolo, dur, box_ass, font):
     """Titolo in alto in UN solo rettangolo colorato, largo quanto la riga piu' lunga e centrato (come in copertina)."""
-    fp = file_font(font)
-    sc = SCALA_FONT.get(font, 100) / 100
-    # stessa misura di libass: in ASS la dimensione e' l'altezza di riga, che cambia da font a font
-    riga = ALTEZZA_RIGA[FONT] / ALTEZZA_RIGA.get(font, ALTEZZA_RIGA[FONT])
-    righe = a_capo(titolo, fp, round(TESTA_FS * sc * riga), TESTA_LARGA)
-    passo = round(TESTA_FS * 1.18 * sc)
+    fp = percorso_font(font)
+    righe = a_capo(titolo, fp, TESTA_FS, TESTA_LARGA)
+    passo = round(TESTA_FS * 1.18)
     w = round(max(l for _, l in righe) + 2 * TESTA_PAD + 8)
     h = passo * len(righe) + 2 * TESTA_PAD - 8
     x0, y0 = round((W - w) / 2), TESTA_Y
     colore = box_ass.replace("&H", "").rstrip("&")
     alfa, bgr = colore[:2], colore[2:]
     out = [f"Dialogue: 0,{t_ass(0)},{t_ass(dur)},Testa,,0,0,0,,{{\\an7\\pos({x0},{y0})\\bord0\\shad0"
-           f"\\1c&H{bgr}&\\1a&H{alfa}&\\fscx100\\fscy100\\p1}}m 0 0 l {w} 0 {w} {h} 0 {h}{{\\p0}}"]
+           f"\\1c&H{bgr}&\\1a&H{alfa}&\\p1}}m 0 0 l {w} 0 {w} {h} 0 {h}{{\\p0}}"]
     for k, (r, _) in enumerate(righe):
         out.append(f"Dialogue: 1,{t_ass(0)},{t_ass(dur)},Testa,,0,0,0,,{{\\an8\\pos({W // 2},{y0 + TESTA_PAD - 4 + k * passo})"
                    f"\\bord0\\shad0}}{r}")
@@ -445,11 +426,14 @@ def scrivi_ass(path, gruppi, etichetta, dur, credito, hook="", font=None, cap=84
     classifica: [(numero, nome)] dei Top 5 per la lista laterale; attuale: indice in corso (-1 tutte svelate, -2 nessuna).
     timbro: scritta grande del gancio (es. 'TOP 5') che entra con uno scatto nei primi secondi."""
     b = _brand()
-    font = font or font_lingua(lingua)
+    import comune
+    if not font:
+        font = comune.font_lingua(lingua)
     accento, box = colori()
     acc = ass_colore(accento)
     box_ass = ass_colore(box, "30")  # box del titolo, leggermente trasparente
     pulisci = lambda s: s.replace("{", "(").replace("}", ")").replace("\n", " ")
+    k = comune.scala_font(font)  # Hindi (Mukta): lettere grandi come in Inter
     righe = [
         "[Script Info]", "ScriptType: v4.00+", f"PlayResX: {W}", f"PlayResY: {H}", "",
         "[V4+ Styles]",
@@ -457,28 +441,25 @@ def scrivi_ass(path, gruppi, etichetta, dur, credito, hook="", font=None, cap=84
         "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, "
         "Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
         # tutto centrato (margini uguali a destra e a sinistra); niente testo nel 10% alto e nel 15% basso
-        f"Style: Cap,{font},{cap},&H00FFFFFF,&H000000FF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,7,3,2,140,140,600,1",
-        f"Style: Rank,{font},190,{acc},&H000000FF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,9,4,8,100,100,374,1",
-        f"Style: Hook,{font},70,&H00000000,&H000000FF,{acc},&H00000000,-1,0,0,0,100,100,0,0,3,18,0,8,100,100,244,1",
-        f"Style: Cred,{font},34,&H00FFFFFF,&H000000FF,&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,2,1,2,140,140,440,1",
+        f"Style: Cap,{font},{round(cap * k)},&H00FFFFFF,&H000000FF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,7,3,2,140,140,600,1",
+        f"Style: Rank,{font},{round(190 * k)},{acc},&H000000FF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,9,4,8,100,100,374,1",
+        f"Style: Hook,{font},{round(70 * k)},&H00000000,&H000000FF,{acc},&H00000000,-1,0,0,0,100,100,0,0,3,18,0,8,100,100,244,1",
+        f"Style: Cred,{font},{round(34 * k)},&H00FFFFFF,&H000000FF,&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,2,1,2,140,140,440,1",
         # testata fissa per tutto il video (come gli Shorts di riferimento): chi scorre senza audio capisce subito
-        f"Style: Testa,{font},54,&H00FFFFFF,&H000000FF,{box_ass},&H00000000,-1,0,0,0,100,100,0,0,3,16,0,8,100,100,215,1",
+        f"Style: Testa,{font},{round(54 * k)},&H00FFFFFF,&H000000FF,{box_ass},&H00000000,-1,0,0,0,100,100,0,0,3,16,0,8,100,100,215,1",
         # riquadro fonte: piccolo, in basso a sinistra, sopra la cornice; non ruba l'occhio ai sottotitoli
-        f"Style: Fonte,{font},30,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1",
-        f"Style: Cta,{font},54,&H00000000,&H000000FF,{acc},&H00000000,-1,0,0,0,100,100,0,0,3,14,0,2,140,140,440,1",
+        f"Style: Fonte,{font},{round(30 * k)},&H00FFFFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1",
+        f"Style: Cta,{font},{round(54 * k)},&H00000000,&H000000FF,{acc},&H00000000,-1,0,0,0,100,100,0,0,3,14,0,2,140,140,440,1",
         # classifica laterale: righe piccole a sinistra, ognuna nel suo riquadro scuro semitrasparente
-        f"Style: Lista,{font},36,&H00FFFFFF,&H000000FF,&H70000000,&H00000000,-1,0,0,0,100,100,0,0,3,8,0,4,0,0,0,1",
-        f"Style: Timbro,{font},230,{acc},&H000000FF,&H00000000,&HA0000000,-1,0,0,0,100,100,0,0,1,12,6,5,0,0,0,1",
+        f"Style: Lista,{font},{round(36 * k)},&H00FFFFFF,&H000000FF,&H70000000,&H00000000,-1,0,0,0,100,100,0,0,3,8,0,4,0,0,0,1",
+        f"Style: Timbro,{font},{round(230 * k)},{acc},&H000000FF,&H00000000,&HA0000000,-1,0,0,0,100,100,0,0,1,12,6,5,0,0,0,1",
         "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
     ]
-    sc = SCALA_FONT.get(font, 100)
-    if sc != 100:  # ScaleX, ScaleY di ogni stile
-        righe = [r.replace(",0,0,0,100,100,", f",0,0,0,{sc},{sc},", 1) if r.startswith("Style:") else r for r in righe]
     if testata:
         righe += righe_testata(pulisci(testata).upper(), dur, box_ass, font)
     if etichetta:  # "#3 BOOTES VOID": numero grande, nome sotto piu' piccolo e bianco
         num, _, nome = pulisci(etichetta).partition(" ")
-        nome = ("\\N{\\fs72\\c&H00FFFFFF&}" + nome.upper()) if nome else ""
+        nome = ("\\N{\\fs" + str(round(72 * k)) + "\\c&H00FFFFFF&}" + nome.upper()) if nome else ""
         # il numero entra con uno scatto (grande -> giusto, con un piccolo rimbalzo)
         pop = "{\\fad(80,0)\\fscx175\\fscy175\\frz-8\\t(0,180,\\fscx92\\fscy92\\frz2)\\t(180,320,\\fscx100\\fscy100\\frz0)}"
         righe.append(f"Dialogue: 0,{t_ass(0)},{t_ass(dur)},Rank,,0,0,{410 if testata else 330},,{pop}{num}{nome}")

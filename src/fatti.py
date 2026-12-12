@@ -408,6 +408,10 @@ def main():
         import ambient
         return ambient.main()
     cfg = carica(CONFIG, {})
+    solo = [c.strip() for c in (os.environ.get("LINGUE") or "").split(",") if c.strip() in lingue(cfg)]
+    if solo:  # es. lingue=hi: solo il canale di punta (le altre lingue di quel numero sono gia' uscite)
+        cfg["lingue"] = {c: lingue(cfg)[c] for c in solo}
+        print("Solo le lingue:", ", ".join(solo))
     fcfg = cfg.get("fatti", {})
     arch = carica(ARCHIVIO, {"chat_id": None, "titoli": [], "clip_usate": [], "temi_recenti": [], "storico": []})
     chiavi = {"gemini": os.environ.get("GEMINI_API_KEY"), "pexels": os.environ.get("PEXELS_API_KEY"),
@@ -435,7 +439,12 @@ def main():
     if pausa:
         print("Pausa sui video nuovi (fatti.pausa_nuovi): solo Modifiche dei video votati")
         quanti = 0
-    scaletta = [] if pausa else prossime(arch, quanti, os.environ.get("FORMATO") or None, os.environ.get("NUMERO") or None)
+    if (os.environ.get("NUMERO") or "").strip() == "ammiraglia":  # i migliori, prima sul canale di punta
+        import ammiraglia
+        scaletta = ammiraglia.scelta(arch, quanti, cfg)
+        print("Canale di punta: i migliori ancora da fare ->", ", ".join(str(v["n"]) for v in scaletta) or "nessuno")
+    else:
+        scaletta = [] if pausa else prossime(arch, quanti, os.environ.get("FORMATO") or None, os.environ.get("NUMERO") or None)
     da_rifinire = []
     if fcfg.get("rifiniture_max", 3):
         try:
@@ -504,7 +513,7 @@ def main():
                       "versioni": {cod: {"titolo": t["titolo"],
                                          "descrizione": con_fonti(t.get("descrizione", ""),
                                                                   [it.get("verifica") for it in s["items"]], cod),
-                                         "hashtags": comune.hashtag(t, cfg),
+                                         "hashtags": comune.hashtag(t, cfg, cod),
                                          "copertina": os.path.basename(v).replace(".mp4", ".jpg")}  # nella Release anteprime
                                    for cod, (t, v, _) in versioni.items()}}
             if rif:
@@ -526,6 +535,10 @@ def main():
                 arch["feedback_rifiniti"] = (arch.get("feedback_rifiniti") or []) + rif["chiavi_fb"]
             elif voce:
                 arch["scaletta_fatte"] = sorted(set(arch.get("scaletta_fatte") or []) | {voce["n"]})
+            if voce and not rif:  # per lingua: il canale di punta sa quali numeri ha gia' (ammiraglia.scelta)
+                fl = arch.setdefault("fatte_lingua", {})
+                for cod in versioni:
+                    fl[cod] = sorted(set(fl.get(cod) or []) | {voce["n"]})
             else:
                 arch["temi_recenti"] = (arch["temi_recenti"] + [tema])[-50:]
             arch["clip_usate"] = sorted(usati)[-3000:]
@@ -566,6 +579,12 @@ def main():
         invia(chiavi, chat_id, da_inviare)
     for c in cartelle:
         shutil.rmtree(c, ignore_errors=True)
+    if (os.environ.get("NUMERO") or "").strip() == "ammiraglia" and fatti:
+        import ammiraglia  # ne restano altri da fare: la catena del workflow rilancia numero=ammiraglia
+        if ammiraglia.scelta(arch, 1, cfg):
+            os.makedirs(os.path.join(RADICE, "output"), exist_ok=True)
+            with open(os.path.join(RADICE, "output", "ammiraglia.txt"), "w") as f:
+                f.write("altri")
     if fatti == 0 and lavori and not os.path.exists(os.path.join(RADICE, "output", "rimasti.txt")):
         sys.exit(1)  # con rimasti.txt la catena continua col giro dopo
 

@@ -21,8 +21,9 @@ INTRO_SEC = 4
 MIN_CAPITOLI = 5        # sotto, il video e' troppo corto per fare ore di visione
 MAX_CAPITOLI = 10
 NOME_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})_n(\d{3})(?:_m(\d+))?_([a-z]{2})(_tiktok)?\.mp4$")
-CAPITOLO = {"en": "Chapter", "it": "Capitolo", "es": "Capitulo"}
-INTRO = {"en": "{n} off-scale facts about {cat}", "it": "{n} fatti fuori scala: {cat}", "es": "{n} datos fuera de escala: {cat}"}
+CAPITOLO = {"en": "Chapter", "it": "Capitolo", "es": "Capitulo", "hi": "अध्याय"}
+INTRO = {"en": "{n} off-scale facts about {cat}", "it": "{n} fatti fuori scala: {cat}", "es": "{n} datos fuera de escala: {cat}",
+         "hi": "{cat}: {n} अविश्वसनीय फैक्ट्स"}
 
 
 def cfg():
@@ -132,7 +133,7 @@ def titolo_video(lingua, cat, n, titoli):
         return base
     try:
         import scrittore
-        lingue = {"en": "English", "it": "Italian", "es": "Spanish"}
+        lingue = {k: v.get("nome", k) for k, v in comune.lingue(carica(CONFIG, {})).items()}
         out = scrittore.gemini(chiave, "Write a YouTube title (max 70 characters) in " + lingue.get(lingua, "English")
                                + f" for a {n}-chapter space compilation about '{cat}'. Chapters: " + "; ".join(titoli)
                                + '. Curious, concrete, no clickbait lies, no emoji. Return ONLY JSON: {"titolo": "..."}', 0.6)
@@ -145,11 +146,17 @@ def titolo_video(lingua, cat, n, titoli):
 
 def font(px):
     from PIL import ImageFont
-    p = os.path.join(RADICE, "assets", "fonts", "InterDisplay-Black.otf")
+    import comune  # Hindi: Mukta (devanagari), le altre lingue Inter
+    p = comune.file_font(comune.font_lingua(_LINGUA)) if _LINGUA else os.path.join(RADICE, "assets", "fonts", "InterDisplay-Black.otf")
     return ImageFont.truetype(p, px) if os.path.exists(p) else ImageFont.load_default()
 
 
+_LINGUA = None  # lingua del lungo in corso (la fissa accento): sceglie il font
+
+
 def accento(lingua):
+    global _LINGUA
+    _LINGUA = lingua
     import editor
     editor.LINGUA = lingua
     return editor.colori()[0]
