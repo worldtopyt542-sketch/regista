@@ -148,7 +148,7 @@ def canali():
 if __name__ == "__main__":
     if len(sys.argv) > 1:
         mostra(sys.argv[1:])
-        for nome in ["BUFFER_API_KEY"] + [f"BUFFER_API_KEY_{l}" for l in ("EN", "IT", "ES")]:
+        for nome in ["BUFFER_API_KEY"] + [f"BUFFER_API_KEY_{l}" for l in ("EN", "IT", "ES", "HI")]:
             if not (os.environ.get(nome) or "").strip():
                 continue
             CHIAVE = os.environ[nome].strip()
