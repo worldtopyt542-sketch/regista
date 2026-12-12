@@ -18,4 +18,5 @@ jobs:
           BUFFER_API_KEY_EN: ${{ secrets.BUFFER_API_KEY_EN }}
           BUFFER_API_KEY_IT: ${{ secrets.BUFFER_API_KEY_IT }}
           BUFFER_API_KEY_ES: ${{ secrets.BUFFER_API_KEY_ES }}
+          BUFFER_API_KEY_HI: ${{ secrets.BUFFER_API_KEY_HI }}
         run: python src/buffer.py PostType TikTokPostMetadataInput YoutubePrivacy VideoMetadataInput LimitReachedError InvalidInputError

@@ -154,6 +154,8 @@ PALETTE = {
     "giallo":   {"accento": "#FFD401", "box": "#011933"},
     "turchese": {"accento": "#04EFD3", "box": "#011933"},
     "arancio":  {"accento": "#FF9F1C", "box": "#011933"},
+    # Hindi (Fra 12/12, canale di punta): l'arancio scuro del bordo degli anelli del logo, zafferano come l'India
+    "zafferano": {"accento": "#FF7A00", "box": "#011933"},
 }
 LOOK = None  # nome della palette del video in corso; None = colore del brand
 
@@ -324,19 +326,27 @@ def marchia(video, out, chiusura=0.0):
     return out
 
 
-FONTE_DETTA = {"en": "SOURCE", "it": "FONTE", "es": "FUENTE"}
+FONTE_DETTA = {"en": "SOURCE", "it": "FONTE", "es": "FUENTE", "hi": "स्रोत"}
 
 
 FONTE_FS, FONTE_PAD_X, FONTE_PAD_Y, FONTE_X, FONTE_BASSO = 30, 20, 12, 44, H - SICURA_GIU + 10  # sopra la descrizione dell'app
 
 
-def righe_fonte(testo, dur, acc):
+def percorso_font(font=None):
+    """File del font (Pillow misura col file): Inter per le lingue latine, Mukta per l'Hindi."""
+    import comune
+    return comune.file_font(font)
+
+
+def righe_fonte(testo, dur, acc, font=None):
     """'SOURCE: NASA' in UN solo riquadro scuro arrotondato (un'unica forma vettoriale, poi il testo sopra senza box):
     con BorderStyle 3 libass disegnava un box per pezzo di colore e i due rettangoli si sovrapponevano."""
     from PIL import ImageFont
-    fp = os.path.join(ASSETS, "fonts", "InterDisplay-Black.otf")
+    fp = percorso_font(font)
+    import comune
+    fs = round(FONTE_FS * comune.scala_font(font))
     a, d = ImageFont.truetype(fp, 100).getmetrics()  # in ASS la dimensione e' l'altezza di riga, non l'em
-    f = ImageFont.truetype(fp, round(FONTE_FS * 100 / (a + d)))
+    f = ImageFont.truetype(fp, round(fs * 100 / (a + d)))
     w = round(f.getlength(testo) + 2 * FONTE_PAD_X)
     h = round(FONTE_FS * 1.15 + 2 * FONTE_PAD_Y)
     x0, y0, r = FONTE_X, H - FONTE_BASSO - h, h // 2
@@ -347,7 +357,7 @@ def righe_fonte(testo, dur, acc):
     return [f"Dialogue: 0,{t_ass(0)},{t_ass(dur)},Fonte,,0,0,0,,{{\\an7\\pos({x0},{y0})\\bord0\\shad0"
             f"\\1c&H1A0E0B&\\1a&H30&\\p1}}{forma}{{\\p0}}",
             f"Dialogue: 1,{t_ass(0)},{t_ass(dur)},Fonte,,0,0,0,,{{\\an4\\pos({x0 + FONTE_PAD_X},{y0 + h // 2})"
-            f"\\bord0\\shad0\\fs{FONTE_FS}\\c{acc}&}}{parola}:{{\\c&H00FFFFFF&}}{resto}"]
+            f"\\bord0\\shad0\\fs{fs}\\c{acc}&}}{parola}:{{\\c&H00FFFFFF&}}{resto}"]
 
 
 def righe_classifica(classifica, attuale, dur, acc):
@@ -394,7 +404,7 @@ TESTA_Y, TESTA_FS, TESTA_PAD, TESTA_LARGA = SICURA_SU + 12, 54, 22, 680  # stret
 
 def righe_testata(titolo, dur, box_ass, font):
     """Titolo in alto in UN solo rettangolo colorato, largo quanto la riga piu' lunga e centrato (come in copertina)."""
-    fp = os.path.join(ASSETS, "fonts", "InterDisplay-Black.otf")
+    fp = percorso_font(font)
     righe = a_capo(titolo, fp, TESTA_FS, TESTA_LARGA)
     passo = round(TESTA_FS * 1.18)
     w = round(max(l for _, l in righe) + 2 * TESTA_PAD + 8)
@@ -416,11 +426,14 @@ def scrivi_ass(path, gruppi, etichetta, dur, credito, hook="", font=None, cap=84
     classifica: [(numero, nome)] dei Top 5 per la lista laterale; attuale: indice in corso (-1 tutte svelate, -2 nessuna).
     timbro: scritta grande del gancio (es. 'TOP 5') che entra con uno scatto nei primi secondi."""
     b = _brand()
-    font = font or b.get("font") or FONT
+    import comune
+    if not font:
+        font = comune.font_lingua(lingua)
     accento, box = colori()
     acc = ass_colore(accento)
     box_ass = ass_colore(box, "30")  # box del titolo, leggermente trasparente
     pulisci = lambda s: s.replace("{", "(").replace("}", ")").replace("\n", " ")
+    k = comune.scala_font(font)  # Hindi (Mukta): lettere grandi come in Inter
     righe = [
         "[Script Info]", "ScriptType: v4.00+", f"PlayResX: {W}", f"PlayResY: {H}", "",
         "[V4+ Styles]",
@@ -428,25 +441,25 @@ def scrivi_ass(path, gruppi, etichetta, dur, credito, hook="", font=None, cap=84
         "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, "
         "Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
         # tutto centrato (margini uguali a destra e a sinistra); niente testo nel 10% alto e nel 15% basso
-        f"Style: Cap,{font},{cap},&H00FFFFFF,&H000000FF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,7,3,2,140,140,600,1",
-        f"Style: Rank,{font},190,{acc},&H000000FF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,9,4,8,100,100,374,1",
-        f"Style: Hook,{font},70,&H00000000,&H000000FF,{acc},&H00000000,-1,0,0,0,100,100,0,0,3,18,0,8,100,100,244,1",
-        f"Style: Cred,{font},34,&H00FFFFFF,&H000000FF,&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,2,1,2,140,140,440,1",
+        f"Style: Cap,{font},{round(cap * k)},&H00FFFFFF,&H000000FF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,7,3,2,140,140,600,1",
+        f"Style: Rank,{font},{round(190 * k)},{acc},&H000000FF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,9,4,8,100,100,374,1",
+        f"Style: Hook,{font},{round(70 * k)},&H00000000,&H000000FF,{acc},&H00000000,-1,0,0,0,100,100,0,0,3,18,0,8,100,100,244,1",
+        f"Style: Cred,{font},{round(34 * k)},&H00FFFFFF,&H000000FF,&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,2,1,2,140,140,440,1",
         # testata fissa per tutto il video (come gli Shorts di riferimento): chi scorre senza audio capisce subito
-        f"Style: Testa,{font},54,&H00FFFFFF,&H000000FF,{box_ass},&H00000000,-1,0,0,0,100,100,0,0,3,16,0,8,100,100,215,1",
+        f"Style: Testa,{font},{round(54 * k)},&H00FFFFFF,&H000000FF,{box_ass},&H00000000,-1,0,0,0,100,100,0,0,3,16,0,8,100,100,215,1",
         # riquadro fonte: piccolo, in basso a sinistra, sopra la cornice; non ruba l'occhio ai sottotitoli
-        f"Style: Fonte,{font},30,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1",
-        f"Style: Cta,{font},54,&H00000000,&H000000FF,{acc},&H00000000,-1,0,0,0,100,100,0,0,3,14,0,2,140,140,440,1",
+        f"Style: Fonte,{font},{round(30 * k)},&H00FFFFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1",
+        f"Style: Cta,{font},{round(54 * k)},&H00000000,&H000000FF,{acc},&H00000000,-1,0,0,0,100,100,0,0,3,14,0,2,140,140,440,1",
         # classifica laterale: righe piccole a sinistra, ognuna nel suo riquadro scuro semitrasparente
-        f"Style: Lista,{font},36,&H00FFFFFF,&H000000FF,&H70000000,&H00000000,-1,0,0,0,100,100,0,0,3,8,0,4,0,0,0,1",
-        f"Style: Timbro,{font},230,{acc},&H000000FF,&H00000000,&HA0000000,-1,0,0,0,100,100,0,0,1,12,6,5,0,0,0,1",
+        f"Style: Lista,{font},{round(36 * k)},&H00FFFFFF,&H000000FF,&H70000000,&H00000000,-1,0,0,0,100,100,0,0,3,8,0,4,0,0,0,1",
+        f"Style: Timbro,{font},{round(230 * k)},{acc},&H000000FF,&H00000000,&HA0000000,-1,0,0,0,100,100,0,0,1,12,6,5,0,0,0,1",
         "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
     ]
     if testata:
         righe += righe_testata(pulisci(testata).upper(), dur, box_ass, font)
     if etichetta:  # "#3 BOOTES VOID": numero grande, nome sotto piu' piccolo e bianco
         num, _, nome = pulisci(etichetta).partition(" ")
-        nome = ("\\N{\\fs72\\c&H00FFFFFF&}" + nome.upper()) if nome else ""
+        nome = ("\\N{\\fs" + str(round(72 * k)) + "\\c&H00FFFFFF&}" + nome.upper()) if nome else ""
         # il numero entra con uno scatto (grande -> giusto, con un piccolo rimbalzo)
         pop = "{\\fad(80,0)\\fscx175\\fscy175\\frz-8\\t(0,180,\\fscx92\\fscy92\\frz2)\\t(180,320,\\fscx100\\fscy100\\frz0)}"
         righe.append(f"Dialogue: 0,{t_ass(0)},{t_ass(dur)},Rank,,0,0,{410 if testata else 330},,{pop}{num}{nome}")
@@ -468,7 +481,7 @@ def scrivi_ass(path, gruppi, etichetta, dur, credito, hook="", font=None, cap=84
             righe.append(f"Dialogue: 0,{t_ass(a)},{t_ass(b)},Cap,,0,0,0,,{txt}")
     if fonte:
         parola = FONTE_DETTA.get(lingua, "SOURCE")
-        righe += righe_fonte(f"{parola}: {pulisci(fonte).upper()}", dur, acc)
+        righe += righe_fonte(f"{parola}: {pulisci(fonte).upper()}", dur, acc, font)
     if credito:  # vuoto = credito solo nella descrizione del post
         righe.append(f"Dialogue: 0,{t_ass(0)},{t_ass(dur)},Cred,,0,0,0,,{pulisci(credito)}")
     if cta and dur > 2:  # invito a seguire/commentare negli ultimi 3 s, entra con uno scatto

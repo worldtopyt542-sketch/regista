@@ -25,11 +25,14 @@ FRASI_AI = {
     "es": ["sumérgete", "adéntrate", "descubre con nosotros", "fascinante viaje", "viaje fascinante", "prepárate para",
            "no vas a creer", "en este video", "exploremos juntos", "mundo fascinante", "misterios del cosmos",
            "déjate sorprender", "alguna vez te has preguntado"],
+    "hi": ["इस वीडियो में", "आइए जानते हैं", "तैयार हो जाइए", "अद्भुत यात्रा", "रहस्यमयी दुनिया", "आपको यकीन नहीं होगा",
+           "गोता लगाइए", "बने रहिए", "क्या आपने कभी सोचा है"],
 }
 TEMI_OK = re.compile(r"space|universe|galax|star|planet|moon|sun|black hole|nebula|comet|asteroid|rocket|nasa|esa|webb|"
                      r"hubble|orbit|mars|jupiter|saturn|venus|mercury|neptune|uranus|pluto|cosm|astro|launch|mission|"
                      r"spazi|univers|galass|stell|pianet|luna|sole|buco nero|razzo|missione|espacio|estrell|planeta|"
-                     r"agujero negro|cohete|misión|sol\b|luna\b", re.I)
+                     r"agujero negro|cohete|misión|sol\b|luna\b|"
+                     r"अंतरिक्ष|ब्रह्मांड|तारा|तारे|ग्रह|चंद्रमा|चाँद|सूरज|सूर्य|आकाशगंगा|ब्लैक होल|रॉकेट|नासा|इसरो", re.I)
 PESI = {"gancio": 0.30, "naturalezza": 0.25, "chiarezza": 0.15, "seo": 0.15, "pertinenza": 0.15}
 
 PROMPT = """You are the toughest editor of "{brand}", a Shorts/TikTok/Reels channel: {nicchia}.
@@ -198,7 +201,8 @@ def nuova_versione(vecchia, proposta, cod, fissi, max_titolo):
         return vecchia
     tags = list(dict.fromkeys("#" + str(h).lstrip("#").replace(" ", "") for h in proposta.get("hashtags") or []
                               if str(h).strip("# ")))
-    tags = list(dict.fromkeys(tags + list(fissi)))[:8] if tags else vecchia.get("hashtags")
+    propri = comune.hashtag_lingua(cod)  # hashtag fissi del canale-lingua (Hindi): il revisore non li toglie
+    tags = list(dict.fromkeys(tags[:8 - len(fissi) - len(propri)] + propri + list(fissi)))[:8] if tags else vecchia.get("hashtags")
     n = {**vecchia, "titolo": str(proposta["titolo"]).strip()[:max_titolo], "descrizione": nuova_desc + fonti,
          "hashtags": tags}
     if len(controlli(n, cod, fissi, max_titolo)) > len(controlli(vecchia, cod, fissi, max_titolo)):

@@ -48,14 +48,72 @@ def lingue(cfg):
     return cfg.get("lingue") or {"en": {"nome": "English", "voce": "en-US-GuyNeural"}}
 
 
+FONT_FILE = {  # nome del font (come lo chiama libass) -> file in assets/fonts (licenza OFL)
+    "Inter Display Black": "InterDisplay-Black.otf",
+    "Mukta ExtraBold": "Mukta-ExtraBold.ttf",  # Hindi: Inter non ha la devanagari; Mukta ha devanagari E latino (OFL)
+}
+
+
+def font_lingua(cod, cfg=None):
+    """Font delle scritte di quella lingua: config lingue.<cod>.font, altrimenti quello del brand."""
+    cfg = carica(CONFIG, {}) if cfg is None else cfg
+    return (lingue(cfg).get(cod) or {}).get("font") or brand(cfg).get("font") or BRAND_BASE["font"]
+
+
+def file_font(nome=None):
+    """Percorso del file di un font (per Pillow, che misura e disegna con il file e non col nome)."""
+    f = FONT_FILE.get(nome or "") or FONT_FILE["Inter Display Black"]
+    return os.path.join(RADICE, "assets", "fonts", f)
+
+
+_SCALE = {}
+
+
+def scala_font(nome=None):
+    """In ASS la dimensione e' l'altezza di riga del font, non la grandezza delle lettere: Mukta ha righe molto
+    alte (spazio per i segni sopra e sotto la devanagari) e a parita' di numero le lettere uscirebbero piccole.
+    Fattore per cui moltiplicare le dimensioni perche' le lettere siano grandi come in Inter (1 per Inter)."""
+    f = FONT_FILE.get(nome or "") or FONT_FILE["Inter Display Black"]
+    if f not in _SCALE:
+        from PIL import ImageFont
+
+        def occhio(file):  # altezza delle maiuscole / altezza di riga
+            font = ImageFont.truetype(os.path.join(RADICE, "assets", "fonts", file), 100)
+            a, d = font.getmetrics()
+            _, t, _, b = font.getbbox("H")
+            return (b - t) / (a + d)
+        k = occhio(FONT_FILE["Inter Display Black"]) / occhio(f)
+        _SCALE[f] = 1.0 if abs(k - 1) < 0.05 else round(0.9 * k, 2)  # la devanagari ha bisogno di un po' d'aria
+    return _SCALE[f]
+
+
+def ammiraglia(cfg=None):
+    """Lingua del canale di punta (config pubblica.ammiraglia.lingua, Fra 12/12: Hindi), o None."""
+    cfg = carica(CONFIG, {}) if cfg is None else cfg
+    a = (cfg.get("pubblica") or {}).get("ammiraglia") or {}
+    return a.get("lingua") if a.get("lingua") in lingue(cfg) else None
+
+
 def cta(cod, cfg=None):
     c = brand(cfg)["cta"]
     return c.get(cod) or c.get("en") or ""
 
 
-def hashtag(t, cfg=None):
-    """Hashtag del video + quelli fissi del brand, senza doppioni."""
-    tags = list(t.get("hashtags") or []) + brand(cfg)["hashtag_fissi"]
+def hashtag_lingua(cod, cfg=None):
+    """Hashtag fissi di un canale-lingua (config lingue.<cod>.hashtag), es. Hindi: #hindifacts #अंतरिक्ष."""
+    cfg = carica(CONFIG, {}) if cfg is None else cfg
+    return list((lingue(cfg).get(cod) or {}).get("hashtag") or []) if cod else []
+
+
+def hashtag(t, cfg=None, lingua=None):
+    """Hashtag del video + quelli fissi del brand, senza doppioni. Con una lingua che ha i suoi hashtag fissi
+    (lingue.<cod>.hashtag) si alternano a quelli del soggetto, cosi' anche YouTube (mostra i primi) li vede."""
+    video, propri, marchio = list(t.get("hashtags") or []), hashtag_lingua(lingua, cfg), brand(cfg)["hashtag_fissi"]
+    if propri:
+        misti = [h for k in range(max(len(video), len(propri))) for h in (video[k:k + 1] + propri[k:k + 1])]
+        tags = misti[:max(0, 8 - len(marchio))] + marchio
+    else:
+        tags = video + marchio
     return list(dict.fromkeys("#" + h.lstrip("#").replace(" ", "") for h in tags if h.strip("# ")))[:8]
 
 

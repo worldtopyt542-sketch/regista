@@ -55,7 +55,8 @@ def leggi_didascalia(cap):
     return righe[0], desc, tags, canale, lingua
 
 
-def prossimo_slot(lingua, occupati, cfg):
+def prossimo_slot(lingua, occupati, cfg, dopo=None):
+    """Prossimo orario di punta libero di quella lingua. dopo: mai prima di questo istante (canale di punta)."""
     if cfg.get("prova"):  # prova: pubblica al prossimo giro (entro 15 min), non aspetta l'orario di punta
         t = dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=1)
         return t, f"{lingua}|prova|{t.isoformat()}"
@@ -68,7 +69,7 @@ def prossimo_slot(lingua, occupati, cfg):
             h, m = map(int, hm.split(":"))
             t = dt.datetime(g.year, g.month, g.day, h, m, tzinfo=tz)
             k = f"{lingua}|{t.astimezone(dt.timezone.utc).isoformat()}"
-            if t > ora + dt.timedelta(minutes=10) and k not in occupati:
+            if t > ora + dt.timedelta(minutes=10) and k not in occupati and (dopo is None or t >= dopo):
                 return t, k
     raise RuntimeError("nessun orario libero nei prossimi 60 giorni")
 
@@ -669,13 +670,18 @@ def programma_gruppo(token, st, g, cfg, avvisi, chi=""):
     """Mette in programma ogni lingua del gruppo che ha un canale; le altre le salta (e lo dice una volta)."""
     occupati = {p["slot"] for p in st["programmati"]} | set(st.get("slot_usati", []))
     righe = []
-    for lingua, v in g["versioni"].items():
+    import ammiraglia  # Fra 12/12: il canale di punta esce per primo, le altre lingue mai prima di lui
+    punta, primo = ammiraglia.conf().get("lingua"), None
+    for lingua in ammiraglia.ordina_lingue(g["versioni"]):
+        v = g["versioni"][lingua]
         if not v.get("file_id"):
             continue
         if not ha_destinazione(lingua, cfg):
             avvisi.add(lingua)
             continue
-        quando, slot = prossimo_slot(lingua, occupati, cfg)
+        quando, slot = prossimo_slot(lingua, occupati, cfg, dopo=None if lingua == punta else primo)
+        if lingua == punta and quando - dt.datetime.now(dt.timezone.utc) < dt.timedelta(hours=24):
+            primo = quando  # (se il canale di punta e' pieno per giorni, le altre lingue non restano ferme)
         occupati.add(slot)
         st["programmati"].append({"gruppo": g["id"], "lingua": lingua, "file_id": v["file_id"], "msg": v.get("msg", ""),
                                   "copie": v.get("copie", []), "file_id_tiktok": v.get("file_id_tiktok"),
