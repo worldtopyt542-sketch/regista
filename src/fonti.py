@@ -103,27 +103,47 @@ def nasa(query, usati):
 AUDIO = (".mp3", ".m4a", ".wav")
 
 
-def nasa_suono(query, usati, dest, secondi=3.5):
-    """Space Sounds: un suono VERO della NASA Image and Video Library (media_type=audio, pubblico dominio:
-    sonificazioni, emissioni radio, onde di plasma). Ritaglia `secondi` dal punto piu' forte, con dissolvenze.
-    Ritorna (percorso wav, info credito) oppure (None, None)."""
-    url = "https://images-api.nasa.gov/search?" + urllib.parse.urlencode({"q": query, "media_type": "audio"})
-    try:
-        items = _get_json(url).get("collection", {}).get("items", [])
-    except Exception as e:
-        print("   suoni NASA:", str(e)[:120])
-        return None, None
+PAROLE_VUOTE = {"a", "an", "the", "of", "on", "in", "at", "to", "from", "and", "its", "it", "s", "inside", "near",
+                "what", "like", "sounds", "sound", "sounding", "recorded", "real", "nasa", "space"}
+# un video NASA si usa per il suono solo se e' una registrazione o sonificazione (mai narrazione o musica)
+VIDEO_SUONO = ("sonification", "sonified", "sounds of", "sound of", "hear ", "audio", "radio emissions",
+               "plasma wave", "chorus", "whistler")
+
+
+def query_suono(query):
+    """Le ricerche da provare per un suono, dalla piu' precisa alla piu' larga. La NASA Image Library cerca tutte le
+    parole, quindi "Saturn's radio emissions" o "a pulsar's beat" non trovavano niente (n098, 12/12)."""
+    parole = [w for w in re.findall(r"[a-z0-9]+", query.lower().replace("'s ", " ")) if w not in PAROLE_VUOTE]
+    prove = [query, " ".join(parole)]
+    if parole:
+        prove += [" ".join(parole[:2]) + " sonification", " ".join(parole[:2]) + " sound",
+                  parole[0] + " sonification", parole[0] + " sound", parole[0]]
+    visti, fuori = set(), []
+    for q in prove:
+        if q.strip() and q not in visti:
+            visti.add(q)
+            fuori.append(q)
+    return fuori
+
+
+def _suono_da(items, usati, dest, secondi, video):
     for it in items[:15]:
         d = it["data"][0]
         nid = "nasa:" + d["nasa_id"]
         testo = " ".join(str(d.get(k, "")) for k in ("title", "description", "secondary_creator")).lower()
         if nid in usati or any(p in testo for p in SOSPETTI):
             continue
+        if video and not any(p in testo for p in VIDEO_SUONO):
+            continue
         try:
-            assets = [a.replace("http://", "https://") for a in _get_json(it["href"])
-                      if isinstance(a, str) and a.lower().endswith(AUDIO)]
+            assets = [a.replace("http://", "https://") for a in _get_json(it["href"]) if isinstance(a, str)]
         except Exception:
             continue
+        if video:  # il file piu' leggero basta: serve solo l'audio
+            assets = [a for pref in ("~small.mp4", "~mobile.mp4", "~preview.mp4", "~medium.mp4", "~large.mp4")
+                      for a in assets if a.lower().endswith(pref)]
+        else:
+            assets = [a for a in assets if a.lower().endswith(AUDIO)]
         if not assets:
             continue
         grezzo = dest + ".src" + os.path.splitext(assets[0])[1]
@@ -137,6 +157,28 @@ def nasa_suono(query, usati, dest, secondi=3.5):
         return dest, {"id": nid, "credito": "NASA",
                       "fonte": f"NASA (sound), {d.get('title', '')}: https://images.nasa.gov/details/"
                                + urllib.parse.quote(d["nasa_id"])}
+    return None, None
+
+
+def nasa_suono(query, usati, dest, secondi=3.5):
+    """Space Sounds: un suono VERO della NASA Image and Video Library (pubblico dominio: sonificazioni, emissioni
+    radio, onde di plasma). Prova ricerche via via piu' larghe (query_suono), prima tra gli audio e poi tra i video
+    che sono sonificazioni. Ritaglia `secondi` dal punto piu' forte, con dissolvenze.
+    Ritorna (percorso wav, info credito) oppure (None, None)."""
+    for video in (False, True):
+        for q in query_suono(query):
+            url = "https://images-api.nasa.gov/search?" + urllib.parse.urlencode(
+                {"q": q, "media_type": "video" if video else "audio"})
+            try:
+                items = _get_json(url).get("collection", {}).get("items", [])
+            except Exception as e:
+                print("   suoni NASA:", str(e)[:120])
+                continue
+            wav, info = _suono_da(items, usati, dest, secondi, video)
+            if wav:
+                if q != query or video:
+                    print(f"   suono trovato con '{q}'" + (" (da un video)" if video else ""))
+                return wav, info
     return None, None
 
 
