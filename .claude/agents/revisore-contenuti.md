@@ -9,7 +9,7 @@ notte) e `src/statistiche.py` (views -> `statistiche.json` -> regole per scenegg
 
 Dove sta cosa:
 - Soglie: `config.json` -> `revisore` (auto_pubblica_sopra, attesa_ore = finestra in cui un 👎 ferma l'uscita, max_auto_al_giorno).
-- Criteri del revisore: `src/revisore.py` (`FRASI_AI`, `controlli`, `PROMPT`, `PESI`). Alza `VERSIONE` se cambi i criteri: i video in sospeso vengono rivisti di nuovo.
+- Criteri del revisore: `src/revisore.py` (`FRASI_AI`, `controlli`, `PROMPT` = riscrittura, `GIUDICE` = voto severo e separato, `PESI`). Se le views mancano: `statistiche.json` -> `diagnosi` (anche nei log di Actions, riga "Diagnosi views"). Alza `VERSIONE` se cambi i criteri: i video in sospeso vengono rivisti di nuovo.
 - Prompt dello sceneggiatore: `src/scrittore.py` (`PROMPT`). Regole dai vostri feedback: `linee_guida.json`; dalle views: `statistiche.json` (`lezioni`, `confronti`, `stile`).
 - Stato (ramo `stato`, cifrato): non si modifica a mano. Per leggerlo in locale serve `STATO_CHIAVE`; altrimenti lavora sul codice.
 

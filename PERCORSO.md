@@ -75,7 +75,7 @@ Aggiornato: 12 dicembre 2026
 | Pagine ES su TikTok, Instagram, YouTube collegate a Buffer | ⬜ | account Buffer gratuito ES, secret BUFFER_API_KEY_ES |
 | YouTube senza Buffer (API diretta, 100 video al giorno) | ⬜ | src/youtube_diretto.py, secret YT_* |
 | Auto-pubblicazione sopra soglia accesa | ⬜ | auto_pubblica_sopra |
-| Agent revisore: titoli, descrizioni e hashtag riscritti (meno "da AI", piu' virali), punteggio 0-100; sopra 80 esce da solo dopo 3 ore se nessuno mette 👎 | ⬜ | src/revisore.py, config revisore, da provare su Actions |
+| Agent revisore: titoli, descrizioni e hashtag riscritti (meno "da AI", piu' virali), punteggio 0-100 da un giudice separato; sopra 80 esce da solo dopo 3 ore se nessuno mette 👎 | ✅ | src/revisore.py, giri su Actions 10-12/12 (giudice separato dal 12/12) |
 | Descrizioni dei profili adattate al contenuto (spazio, fatti veri, fonti), EN/IT/ES | ⬜ | brand.bio in config.json, da incollare a mano |
 
 ## Target 5 — Crescita misurata · **0%**

@@ -72,6 +72,9 @@ def metriche_youtube(ids, chiave):
     return out
 
 
+TIPI_VISTI = set()  # tipi di metrica restituiti da Buffer in questo giro (diagnosi)
+
+
 def metriche_buffer(pid, lingua):
     """(metriche, link) di un post Buffer. Le metriche esistono solo se l'API le espone per quel social."""
     import buffer
@@ -86,6 +89,7 @@ def metriche_buffer(pid, lingua):
             print("   Buffer: metriche non lette", pid, str(e)[:80])
             return {}, None
     m = {}
+    TIPI_VISTI.update((x.get("type") or "?") for x in d.get("metrics") or [])
     for x in d.get("metrics") or []:
         tipo = (x.get("type") or "").lower()
         chiave = {"views": "views", "plays": "views", "impressions": "views", "likes": "like", "reactions": "like",
@@ -202,6 +206,41 @@ def lezioni():
     return lezioni_from(carica(STATISTICHE, {}) or {})
 
 
+def migliori_titoli(n=5):
+    """I titoli dei post con piu' views (almeno 1), per il giudice del revisore."""
+    post = [p for p in (carica(STATISTICHE, {}) or {}).get("post", {}).values() if p.get("views")]
+    return [f"{p.get('titolo', '')} ({p['views']} views)" for p in sorted(post, key=lambda p: -p["views"])[:n]]
+
+
+def diagnosi(stat, adesso=None):
+    """Quanti post hanno davvero le views e da dove: dice subito se manca una fonte (riga nei log + resoconto)."""
+    adesso = adesso or dt.datetime.now(dt.timezone.utc)
+    post = list(stat["post"].values())
+    fonti = {}
+    for p in post:
+        for s, m in (p.get("metriche") or {}).items():
+            if (m or {}).get("views"):
+                fonti[s] = fonti.get(s, 0) + 1
+    d = {"post": len(post), "con_id_youtube": sum(bool(p.get("yt")) for p in post),
+         "con_id_buffer": sum(bool(p.get("buffer")) for p in post),
+         "con_metriche": sum(bool(p.get("metriche")) for p in post),
+         "con_views": sum(bool(p.get("views")) for p in post), "views_per_fonte": fonti,
+         "maturi": len(maturi(stat, adesso)), "tipi_buffer": sorted(stat.get("_tipi_buffer") or [])[:20],
+         "youtube_api": bool(os.environ.get("YOUTUBE_API_KEY"))}
+    problemi = []
+    if d["post"] and not d["con_views"]:
+        if not d["con_id_youtube"] and not d["con_metriche"]:
+            problemi.append("nessun post ha un id YouTube ne' metriche Buffer: Buffer non restituisce link o views")
+        elif d["con_id_youtube"] and not d["youtube_api"]:
+            problemi.append("ci sono id YouTube ma manca YOUTUBE_API_KEY")
+        else:
+            problemi.append("metriche lette ma tutte a zero (post troppo giovani o social senza views nell'API)")
+    if d["maturi"] < 2 * MINIMO:
+        problemi.append(f"solo {d['maturi']} post con almeno {ETA_MINIMA_ORE} ore e views lette: per i confronti ne servono {2 * MINIMO}")
+    d["problemi"] = problemi
+    return d
+
+
 def stile():
     return (carica(STATISTICHE, {}) or {}).get("stile") or {}
 
@@ -227,8 +266,12 @@ def lezioni_ai(posts, chiave):
 
 
 def resoconto(stat, posts):
-    if not posts:
-        return "📈 Statistiche: nessun video ancora con views lette (servono YOUTUBE_API_KEY o le metriche di Buffer)."
+    if not posts or not any(p.get("views") for p in posts):
+        d = stat.get("diagnosi") or {}
+        return ("📈 Statistiche: nessun video ancora con views lette.\n"
+                f"Post salvati: {d.get('post', 0)} · con id YouTube: {d.get('con_id_youtube', 0)} · "
+                f"con metriche Buffer: {d.get('con_metriche', 0)} · con views: {d.get('con_views', 0)}\n"
+                + "\n".join(f"⚠️ {x}" for x in d.get("problemi") or []))
     tot = sum(p.get("views", 0) for p in posts)
     top = sorted(posts, key=lambda p: -p.get("views", 0))[:5]
     righe = [f"📈 STATISTICHE · {len(posts)} post con almeno 2 giorni · {tot:,} views".replace(",", "."),
@@ -258,6 +301,9 @@ def main():
     n = nuovi_post(pub, comune.gruppi(), stat)
     print(f"Statistiche: {n} post nuovi, {len(stat['post'])} in tutto")
     aggiorna_metriche(stat)
+    stat["_tipi_buffer"] = sorted(set(stat.get("_tipi_buffer") or []) | TIPI_VISTI)
+    stat["diagnosi"] = diagnosi(stat)
+    print("Diagnosi views:", json.dumps(stat["diagnosi"], ensure_ascii=False))
     posts = maturi(stat)
     stat["confronti"] = confronti(posts)
     stat["lezioni"] = scrivi_lezioni(stat["confronti"])
