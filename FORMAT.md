@@ -120,3 +120,13 @@ verso Saturno 🌌 | spazio rilassante"), domanda per i commenti, hashtag #space
 (+ #nasa solo se ci sono foto NASA). `ambient.gancio` / `ambient.chiusura` false li spengono.
 I viaggi stanno in `config.json -> ambient.viaggi`; prova locale `python src/ambient.py prova 1`; su Actions:
 workflow "Off Scale Facts" con `formato` = `ambient` (e `numero` = viaggio).
+
+## Lungo (YouTube 16:9, dicembre 2026)
+
+Piano di monetizzazione del 12/12: YouTube paga solo con le ore di visione dei video lunghi (gli Shorts non contano).
+`src/lungo.py` monta ogni domenica una compilation 16:9 per lingua con 5-10 Facts gia' fatti della stessa categoria
+della scaletta (versione lunga TikTok dalla Release anteprime): video verticale al centro su sfondo sfocato dello
+stesso video, capitolo e titolo a sinistra, logo e handle a destra, intro col titolo, capitoli e crediti nella
+descrizione. Nessun video nuovo: un numero usato in un lungo non torna (archivio.json -> lunghi).
+Consegna: Release "lunghi" + Telegram; si carica a mano su YouTube finche' l'upload via API resta privato.
+

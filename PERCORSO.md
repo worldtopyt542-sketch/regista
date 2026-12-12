@@ -40,7 +40,7 @@ Aggiornato: 12 dicembre 2026
 | Scaletta di 100 video spazio, seguita in ordine dal bot | ✅ | scaletta.json |
 | Ogni voce della scaletta con filmati in alta qualita' | ✅ | 97 su 100 coperti con Pixabay (04/12) |
 | Formato Storia (un soggetto in 5 battute) | ✅ | scaletta: formato storia |
-| Space Sounds (sonificazioni NASA come payoff) | ⬜ | codice pronto (fonti.nasa_suono, formato suoni), da provare su Actions |
+| Space Sounds (sonificazioni NASA come payoff) | ⬜ | provato su Actions 12/12 (n098): 0 suoni trovati; ora ricerche piu' larghe e video-sonificazioni (fonti.query_suono), da rifare n098 |
 | Cosmic Drift: ambient spaziale lento, musica chill originale, nome piccolo per scena | ⬜ | src/ambient.py, Fra ha scelto la prova 1 (05/12) |
 | Scale Check (confronti di grandezza) | ⬜ | src/scala.py + scala.json, scaletta n. 101-104, da provare su Actions |
 | Facts piu' corti: 70-85 parole, video 30-40 s | ⬜ | scrittore.PAROLE, da verificare su Actions |
@@ -131,5 +131,21 @@ Milestone decisa da Fra il 12/12: per ora si resta su Buffer, poi software nostr
 | Insight veri per post (views, salvataggi, reach) da YouTube e Instagram dentro statistiche.json | ⬜ | src/statistiche.py |
 | TikTok diretto dopo l'audit di TikTok (senza audit i post escono solo privati) | ⬜ | serve sito + privacy policy |
 | Buffer spento: tutte le lingue e piattaforme pubblicate dal nostro codice | ⬜ | |
+
+## Target 7 — Monetizzazione · **11%**
+
+Piano di Fra del 12/12 (doc "Piano di monetizzazione Planet Off Scale"): TikTok paga solo oltre 1 minuto, YouTube dal 01/02/2027 vuole 8.000 ore o 20 milioni di views Shorts in 90 giorni, Instagram in Europa non paga le views.
+
+| Task | Stato | Nota |
+|---|---|---|
+| Versione TikTok sopra il minuto per ogni Facts (solo TikTok) | ✅ | fatti.tiktok_lungo, pubblica.pubblica_buffer |
+| Comando /soglie e soglie nel resoconto settimanale | ⬜ | src/statistiche.py soglie(), config soglie |
+| Account TikTok EN e IT personali (non Business), TikTok IT sbloccato | ⬜ | in app |
+| Format "Lungo" YouTube: compilation 16:9 settimanale dai Facts gia' fatti | ⬜ | src/lungo.py + workflow "Video lungo YouTube" (domenica), prova locale ok, da provare su Actions |
+| Pagina link in bio con affiliazioni spazio | ⬜ | |
+| AdSense, modulo fiscale USA, pagamenti TikTok | ⬜ | a mano |
+| TikTok EN nel Creator Rewards (10.000 follower, 100.000 views in 30 giorni) | ⬜ | |
+| YouTube livello base (500 iscritti, 3 milioni di views Shorts in 90 giorni) | ⬜ | |
+| YouTube Partner Program (1.000 iscritti, 8.000 ore) | ⬜ | |
 
 **Il prossimo passo:** primi post pubblici (bio incollate, PR via pubblico unita), poi visualizzazioni vere nell'analisi (Target 5).

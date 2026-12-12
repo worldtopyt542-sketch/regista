@@ -383,5 +383,11 @@
   },
   "prova": false,
   "_prova": "true = ogni ✅ pubblica entro 15 min SOLO su YouTube come video PRIVATO (test tecnico). false = pubblico su tutti i social negli orari migliori."
+ },
+ "_soglie": "Soglie di monetizzazione (piano 12/12, regole verificate il 12/12/2026; YouTube dal 01/02/2027 per i canali nuovi). Le leggono /soglie sul bot e il resoconto settimanale (src/statistiche.py). Se una piattaforma cambia le regole, si cambia qui.",
+ "soglie": {
+  "tiktok": {"views_30": 100000, "follower": 10000},
+  "youtube": {"iscritti_base": 500, "shorts_90_base": 3000000, "iscritti": 1000, "shorts_90": 20000000, "ore": 8000},
+  "instagram": {"follower": 500}
  }
 }

@@ -149,6 +149,90 @@ def insight(stat, canali=None, fuso="Europe/Rome"):
     return "\n".join(righe)
 
 
+def iscritti_per_lingua(stat, chiave):
+    """{lingua: {"nome", "iscritti", "views", "video"}}: il canale YouTube di ogni lingua, dai video pubblicati."""
+    per_lingua = {}
+    for p in sorted(stat["post"].values(), key=lambda p: p["data"], reverse=True):
+        if p.get("yt") and p["lingua"] not in per_lingua:
+            per_lingua[p["lingua"]] = p["yt"][0]
+    if not per_lingua:
+        return {}
+    r = requests.get("https://www.googleapis.com/youtube/v3/videos", timeout=60,
+                     params={"part": "snippet", "id": ",".join(per_lingua.values()), "key": chiave}).json()
+    canale = {it["id"]: it["snippet"]["channelId"] for it in r.get("items", [])}
+    ids = sorted(set(canale.values()))
+    if not ids:
+        return {}
+    r = requests.get("https://www.googleapis.com/youtube/v3/channels", timeout=60,
+                     params={"part": "snippet,statistics", "id": ",".join(ids), "key": chiave}).json()
+    info = {it["id"]: {"nome": it["snippet"]["title"], "iscritti": int(it["statistics"].get("subscriberCount", 0)),
+                       "views": int(it["statistics"].get("viewCount", 0)),
+                       "video": int(it["statistics"].get("videoCount", 0))} for it in r.get("items", [])}
+    return {l: info[canale[v]] for l, v in per_lingua.items() if canale.get(v) in info}
+
+
+SOGLIE = {  # Piano di monetizzazione 12/12 (regole verificate il 12/12/2026); config.json -> soglie le sovrascrive
+    "tiktok": {"views_30": 100000, "follower": 10000},
+    "youtube": {"iscritti_base": 500, "shorts_90_base": 3000000, "iscritti": 1000, "shorts_90": 20000000, "ore": 8000},
+    "instagram": {"follower": 500},
+}
+NOMI = {"tiktok": "TikTok", "youtube": "YouTube", "instagram": "Instagram"}
+
+
+def _n(x):
+    return f"{int(x):,}".replace(",", ".")
+
+
+def views_social(stat, lingua, social, giorni, adesso):
+    """Views (lette ora) dei post di quella lingua usciti su quel social negli ultimi `giorni`."""
+    limite = (adesso - dt.timedelta(days=giorni)).isoformat()
+    return sum(((p.get("metriche") or {}).get(social) or {}).get("views", 0)
+               for p in stat["post"].values() if p["lingua"] == lingua and p["data"] >= limite)
+
+
+def _quando(manca, ritmo):
+    if manca <= 0:
+        return "raggiunta ✅"
+    if ritmo <= 0:
+        return "al ritmo attuale: mai"
+    giorni = manca / ritmo
+    return f"al ritmo attuale tra ~{int(giorni)} giorni" if giorni < 730 else "al ritmo attuale: oltre 2 anni"
+
+
+def soglie(stat, cfg=None, adesso=None):
+    """/soglie e resoconto: quanto manca a ogni soglia di monetizzazione, per lingua e social.
+    Le views sono quelle lette dai post (Buffer/YouTube API); follower TikTok/Instagram e ore di visione
+    non sono leggibili dalle API che usiamo: si guardano in app."""
+    adesso = adesso or dt.datetime.now(dt.timezone.utc)
+    s = {k: dict(v, **((cfg or {}).get(k) or {})) for k, v in SOGLIE.items()}
+    lingue = sorted({p["lingua"] for p in stat["post"].values()})
+    if not lingue:
+        return "🎯 Soglie: nessun post pubblicato con views lette."
+    righe = ["🎯 SOGLIE DI MONETIZZAZIONE (views dei nostri post)"]
+    for l in lingue:
+        righe.append(f"\n{l.upper()}")
+        t30 = views_social(stat, l, "tiktok", 30, adesso)
+        t7 = views_social(stat, l, "tiktok", 7, adesso)
+        righe.append(f"• TikTok: {_n(t30)} / {_n(s['tiktok']['views_30'])} views in 30 gg "
+                     f"({100 * t30 // s['tiktok']['views_30']}%) · follower: in app, ne servono {_n(s['tiktok']['follower'])}. "
+                     "Pagano solo i video oltre 1 minuto")
+        y90 = views_social(stat, l, "youtube", 90, adesso)
+        y7 = views_social(stat, l, "youtube", 7, adesso)
+        ritmo = y7 / 7 * 90  # views in 90 gg se si resta al ritmo dell'ultima settimana
+        yt = (stat.get("canali_yt") or {}).get(l) or {}
+        isc = f"iscritti {_n(yt['iscritti'])} / {_n(s['youtube']['iscritti_base'])} (base) e {_n(s['youtube']['iscritti'])} (YPP)" \
+            if yt else "iscritti: manca YOUTUBE_API_KEY o nessun video"
+        righe.append(f"• YouTube: {_n(y90)} views Shorts in 90 gg · base {_n(s['youtube']['shorts_90_base'])} "
+                     f"({100 * y90 // s['youtube']['shorts_90_base']}%), YPP {_n(s['youtube']['shorts_90'])} · "
+                     f"ritmo 7 gg: {_n(ritmo)} ogni 90 gg · {isc} · ore di visione dei video lunghi: in Studio, "
+                     f"ne servono {_n(s['youtube']['ore'])}")
+        i30 = views_social(stat, l, "instagram", 30, adesso)
+        righe.append(f"• Instagram: {_n(i30)} views in 30 gg · regali a {_n(s['instagram']['follower'])} follower (in app)")
+        if t7:
+            righe.append(f"  TikTok 100.000 in 30 gg: {_quando(s['tiktok']['views_30'] - t30, t7 / 7)}")
+    return "\n".join(righe)[:4000]
+
+
 def aggiorna_metriche(stat, adesso=None):
     adesso = adesso or dt.datetime.now(dt.timezone.utc)
     limite = (adesso - dt.timedelta(days=GIORNI_AGGIORNA)).isoformat()
@@ -371,12 +455,15 @@ def main():
         ids = sorted({i for p in stat["post"].values() for i in p.get("yt") or []})
         chiave = os.environ.get("YOUTUBE_API_KEY")
         print(insight(stat, canali_youtube(ids, chiave) if chiave and ids else None))
+        if chiave:
+            stat["canali_yt"] = iscritti_per_lingua(stat, chiave)
+        print(soglie(stat, carica(CONFIG, {}).get("soglie")))
     except Exception as e:
         print("   insight non riuscito:", str(e)[:200])
     token = os.environ.get("TELEGRAM_BOT_TOKEN")
     if token and (settimanale or os.environ.get("RESOCONTO") == "1"):
         import feedback
-        feedback.manda(token, comune.destinatari(), resoconto(stat, posts))
+        feedback.manda(token, comune.destinatari(), resoconto(stat, posts) + "\n\n" + soglie(stat, carica(CONFIG, {}).get("soglie")))
         stat["ultimo_resoconto"] = oggi.isoformat()
     vecchi = sorted(stat["post"], key=lambda k: stat["post"][k]["data"])[:-3000]  # tetto: 3000 post
     for k in vecchi:
