@@ -132,7 +132,7 @@ def pubblica_buffer(percorso, titolo, desc, tags, canale, lingua, cfg, lungo=Non
                                              lingua, "private" if prova else "public")
                 esiti.append({"servizio": "youtube", "ok": True, "id": vid, "diretto": True})
             except Exception as e:
-                esiti.append({"servizio": "youtube", "ok": False, "errore": str(e)[:200], "diretto": True})
+                esiti.append({"servizio": "youtube", "ok": False, "errore": str(e)[:500], "diretto": True})
     import testi_post
     invito = comune.brand().get("invito_instagram")
     testi = lambda srv: testi_post.tutti(srv, titolo, desc, tags, credito, lingua, invito)  # testo su misura per social
@@ -151,7 +151,7 @@ def pubblica_buffer(percorso, titolo, desc, tags, canale, lingua, cfg, lungo=Non
             esiti += buffer.pubblica(url, titolo, testi(["tiktok"]), ["tiktok"],
                                      canali_lingua(lingua, cfg), "private" if prova else "public")
         except Exception as e:  # es. nessun TikTok per questa lingua: gli altri canali restano pubblicati
-            esiti.append({"servizio": "tiktok", "ok": False, "errore": str(e)[:200]})
+            esiti.append({"servizio": "tiktok", "ok": False, "errore": str(e)[:500]})
     falliti = [f"{e['servizio']}: {e['errore']}" for e in esiti if not e["ok"]]
     if falliti and len(falliti) == len(esiti):
         raise RuntimeError("Buffer: " + " | ".join(falliti))
@@ -941,6 +941,12 @@ def main(attesa=0):
                 ko = [e["servizio"] for e in esiti if not e.get("ok")]
             except Exception:
                 esiti, ko = [], []
+            # nei log di Actions l'esito completo di ogni social (Fra 12/12: gli errori si vedevano solo su Telegram)
+            print(f"Pubblicato {p['lingua'].upper()} · gruppo {p.get('gruppo')} · {testi[0][:60]}")
+            for e in esiti:
+                print(f"   {e.get('servizio')}: " + ("ok " + str(e.get("id", "")) if e.get("ok") else f"ERRORE {e.get('errore')}"))
+            if ko:
+                voce["errori"] = {e["servizio"]: str(e.get("errore"))[:300] for e in esiti if not e.get("ok")}
             st["pubblicati"].append(p.get("msg") or f"{p.get('gruppo')}:{p['lingua']}")
             if msg_id:
                 for k in [p.get("msg"), *p.get("copie", [])]:
@@ -950,6 +956,9 @@ def main(attesa=0):
                     f"{e['servizio']}: {e.get('errore')}" for e in esiti if not e.get("ok"))[:1000])
         except Exception as e:
             voce["esito"] = str(e)[:200]
+            import traceback
+            print(f"Pubblicazione FALLITA {p['lingua'].upper()} · gruppo {p.get('gruppo')}: {str(e)[:500]}")
+            traceback.print_exc(limit=4)
             if msg_id:
                 segna(token, chat_id, msg_id, "⚠️ Errore: " + str(e)[:40])
             for c in membri:
