@@ -1,0 +1,52 @@
+name: Video lungo YouTube
+
+# Piano di monetizzazione (Fra 12/12): una compilation 16:9 a settimana per lingua, montata dai Facts gia' fatti
+# (Release anteprime), per fare ore di visione su YouTube. Esce nella Release "lunghi" + messaggio Telegram.
+on:
+  schedule:
+    - cron: "0 9 * * 0"   # domenica mattina
+  workflow_dispatch:
+    inputs:
+      categoria:
+        description: "Categoria della scaletta (vuoto = quella con piu' video pronti e mai usati)"
+        default: ""
+      lingue:
+        description: "Lingue separate da virgola"
+        default: "en,it,es"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fatti  # scrive archivio.json come Off Scale Facts: mai insieme
+  cancel-in-progress: false
+
+env:
+  STATO_CHIAVE: ${{ secrets.STATO_CHIAVE }}
+
+jobs:
+  lungo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stato del bot (ramo stato)
+        run: .github/carica-stato.sh archivio.json pubblica.json pronte
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Installa ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install -q -r requirements.txt
+      - name: Monta e consegna
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CATEGORIA: ${{ github.event.inputs.categoria }}
+          LINGUE: ${{ github.event.inputs.lingue }}
+          PYTHONUNBUFFERED: "1"
+        run: python src/lungo.py
+      - if: always()
+        run: .github/salva-stato.sh "Video lungo $(date -u +%F)" archivio.json

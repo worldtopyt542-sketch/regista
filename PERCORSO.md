@@ -129,4 +129,20 @@ Milestone decisa da Fra il 12/12: per ora si resta su Buffer, poi software nostr
 | TikTok diretto dopo l'audit di TikTok (senza audit i post escono solo privati) | ⬜ | serve sito + privacy policy |
 | Buffer spento: tutte le lingue e piattaforme pubblicate dal nostro codice | ⬜ | |
 
+## Target 7 — Monetizzazione · **11%**
+
+Piano di Fra del 12/12 (doc "Piano di monetizzazione Planet Off Scale"): TikTok paga solo oltre 1 minuto, YouTube dal 01/02/2027 vuole 8.000 ore o 20 milioni di views Shorts in 90 giorni, Instagram in Europa non paga le views.
+
+| Task | Stato | Nota |
+|---|---|---|
+| Versione TikTok sopra il minuto per ogni Facts (solo TikTok) | ✅ | fatti.tiktok_lungo, pubblica.pubblica_buffer |
+| Comando /soglie e soglie nel resoconto settimanale | ⬜ | src/statistiche.py soglie(), config soglie |
+| Account TikTok EN e IT personali (non Business), TikTok IT sbloccato | ⬜ | in app |
+| Format "Lungo" YouTube: compilation 16:9 settimanale dai Facts gia' fatti | ⬜ | src/lungo.py + workflow "Video lungo YouTube" (domenica), prova locale ok, da provare su Actions |
+| Pagina link in bio con affiliazioni spazio | ⬜ | |
+| AdSense, modulo fiscale USA, pagamenti TikTok | ⬜ | a mano |
+| TikTok EN nel Creator Rewards (10.000 follower, 100.000 views in 30 giorni) | ⬜ | |
+| YouTube livello base (500 iscritti, 3 milioni di views Shorts in 90 giorni) | ⬜ | |
+| YouTube Partner Program (1.000 iscritti, 8.000 ore) | ⬜ | |
+
 **Il prossimo passo:** primi post pubblici (bio incollate, PR via pubblico unita), poi visualizzazioni vere nell'analisi (Target 5).
