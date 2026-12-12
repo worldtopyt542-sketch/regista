@@ -312,6 +312,17 @@ def _testa(p, asse, S=STELLA):
     return f"min(max(({e})-{S / 2},0),{(W if asse == 'x' else H) - S})"
 
 
+TETTO_MB = 18.5  # il bot di Telegram scarica file fino a 20 MB: sopra, il Pubblicatore non avrebbe il video
+
+
+def banda(durata_s):
+    """Mbit/s massimi del video finale: il piu' possibile (qualita'), ma il file deve stare sotto TETTO_MB.
+    Le versioni lunghe per TikTok (oltre 60 s) non ci stanno comunque: il Pubblicatore le prende dalla Release;
+    restano sotto i 48 MB, il massimo che il bot puo' caricare su Telegram."""
+    tetto = 48 if durata_s > 60 else TETTO_MB
+    return round(max(1.5, min(8.0, tetto * 8 / max(durata_s, 1) - 0.25)), 2)
+
+
 def marchia(video, out, chiusura=0.0):
     """Format riconoscibile su ogni video: logo 'bug' + barra di avanzamento (usato da Top 5 e Facts).
     chiusura: secondi finali con la schermata di chiusura, dove il logo piccolo sparisce (c'e' quello grande)."""
@@ -320,9 +331,10 @@ def marchia(video, out, chiusura=0.0):
     fc = filtro_marchio(d, "[0:v]", "[1:v]", "[v]", stella="[2:v]" if con_stella else None,
                         logo_fino=(d - chiusura) if chiusura else None)
     extra = ["-loop", "1", "-i", testa_path()] if con_stella else []
+    mbit = banda(d)
     run(["ffmpeg", "-y", "-i", video, "-loop", "1", "-i", logo_path(), *extra, "-filter_complex", fc,
-         "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-maxrate", "3M",
-         "-bufsize", "6M", "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", out])
+         "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-maxrate", f"{mbit}M",
+         "-bufsize", f"{2 * mbit}M", "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", out])
     return out
 
 
@@ -366,7 +378,9 @@ def righe_classifica(classifica, attuale, dur, acc):
     out, y0, passo = [], 760, 74
     for k, (num, nome) in enumerate(classifica):
         nome = (nome or "").upper()
-        nome = nome if len(nome) <= 16 else nome[:15].rstrip() + "\u2026"
+        if len(nome) > 16:  # taglio a fine parola: in devanagari un taglio a meta' spezza le sillabe
+            corto = nome[:16].rsplit(" ", 1)[0] if " " in nome[:16] else nome[:15]
+            nome = corto.rstrip() + "\u2026"
         if attuale == -1 or 0 <= k < attuale:  # -1 = finale: tutte svelate; -2 = gancio: tutte nascoste
             stile, testo = "{\\alpha&H20&}", f"{num} {nome}"
         elif k == attuale:  # la riga in corso entra con un piccolo scatto, col colore del video

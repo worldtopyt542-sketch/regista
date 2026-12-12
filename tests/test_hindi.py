@@ -74,5 +74,29 @@ class TestHindi(unittest.TestCase):
         self.assertEqual(str(t.tzinfo), "Asia/Kolkata")
 
 
+class TestQualita(unittest.TestCase):
+    def test_video_corto_sotto_i_20_mb_di_telegram(self):
+        for d in (20, 35, 45, 52, 60):
+            self.assertLess((editor.banda(d) + 0.2) * d / 8, 19.5, d)  # + audio
+        self.assertLess((editor.banda(100) + 0.2) * 100 / 8, 50)  # versione lunga: limite di caricamento
+
+    def test_classifica_taglia_a_fine_parola(self):
+        righe = editor.righe_classifica([("#5", "पृथ्वी के चक्रवात और तूफ़ान")], 0, 3, "&H00FFFFFF")
+        self.assertIn("पृथ्वी के\u2026", righe[0])
+
+    def test_video_dalla_release_se_telegram_non_lo_da(self):
+        import pubblica
+        from unittest import mock
+        g = {"versioni": {"hi": {"copertina": "2026-12-12_n004_hi.jpg"}}}
+        risposta = mock.MagicMock(); risposta.__enter__.return_value = risposta
+        risposta.iter_content.return_value = [b"x" * 2000]
+        with mock.patch.object(pubblica, "scarica_da_tg", side_effect=RuntimeError("file is too big")), \
+             mock.patch.object(pubblica, "nomi_anteprime", return_value=[]), \
+             mock.patch.object(pubblica.requests, "get", return_value=risposta) as get:
+            out = pubblica.scarica_video("t", "id", g, "hi", tiktok=True)
+        self.assertTrue(get.call_args[0][0].endswith("/anteprime/2026-12-12_n004_hi_tiktok.mp4"))
+        self.assertTrue(os.path.getsize(out) > 1000)
+
+
 if __name__ == "__main__":
     unittest.main()
