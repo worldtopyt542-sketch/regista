@@ -137,7 +137,7 @@ Piano di Fra del 12/12 (doc "Piano di monetizzazione Planet Off Scale"): TikTok 
 | Versione TikTok sopra il minuto per ogni Facts (solo TikTok) | ✅ | fatti.tiktok_lungo, pubblica.pubblica_buffer |
 | Comando /soglie e soglie nel resoconto settimanale | ⬜ | src/statistiche.py soglie(), config soglie |
 | Account TikTok EN e IT personali (non Business), TikTok IT sbloccato | ⬜ | in app |
-| Format "Lungo" YouTube: compilation 16:9 settimanale dai Facts gia' fatti | ⬜ | ore di visione |
+| Format "Lungo" YouTube: compilation 16:9 settimanale dai Facts gia' fatti | ⬜ | src/lungo.py + workflow "Video lungo YouTube" (domenica), prova locale ok, da provare su Actions |
 | Pagina link in bio con affiliazioni spazio | ⬜ | |
 | AdSense, modulo fiscale USA, pagamenti TikTok | ⬜ | a mano |
 | TikTok EN nel Creator Rewards (10.000 follower, 100.000 views in 30 giorni) | ⬜ | |
