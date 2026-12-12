@@ -12,6 +12,13 @@
   "colori_lingua": {"en": "giallo", "it": "turchese", "es": "arancio", "hi": "zafferano"},
   "_colori_lingua": "Un colore del logo per canale (Jaja, 09/12): accento di scritte, barra, titolo e chiusura. Palette in editor.PALETTE.",
   "font": "Inter Display Black",
+  "slogan": {
+   "en": "Universe facts that sound fake",
+   "it": "Fatti sull'universo che sembrano falsi",
+   "es": "Datos del universo que parecen falsos",
+   "hi": "अंतरिक्ष के ऐसे फैक्ट्स जो झूठ लगते हैं"
+  },
+  "_slogan": "Riga del banner YouTube (src/banner.py), nella lingua e nel font del canale.",
   "nicchia": "Planet Off Scale: mind-blowing facts about the universe and deep space: black holes, galaxies, stars, planets, moons, rocket launches and space missions, with real NASA, ESA, Hubble and James Webb footage",
   "tono": "energetic, awe-filled narrator: short punchy sentences, a striking real number in every fact, a surprising twist, never dark",
   "hashtag_fissi": [

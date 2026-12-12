@@ -80,6 +80,7 @@ Aggiornato: 12 dicembre 2026
 | Canale Hindi, canale di punta: lingua hi nella pipeline (traduzione in hindi parlato, voce hi-IN-MadhurNeural, font Mukta per la devanagari, copertine per social, orari India, hashtag hindi + inglesi, colore zafferano) | ⬜ | config lingue.hi, PR canale Hindi; da vedere al primo giro su Actions |
 | I video migliori prima sul canale Hindi (views vere, poi classifiche estreme: piu' caldi, mortali, freddi, veloci) | ⬜ | src/ammiraglia.py, workflow Off Scale Facts numero=ammiraglia lingue=hi |
 | Pagine HI su TikTok, Instagram, YouTube collegate a Buffer | ⬜ | account Buffer gratuito HI, secret BUFFER_API_KEY_HI |
+| Foto profilo e copertina YouTube per lingua (2560x1440, testo nell'area sicura 1546x423, slogan nella lingua del canale) | ✅ | src/banner.py -> assets/banner_<lingua>.png, brand.slogan |
 
 ## Target 5 — Crescita misurata · **0%**
 
