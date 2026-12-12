@@ -327,7 +327,9 @@
    {"cosa": "Chiave API Buffer ES (secret BUFFER_API_KEY_ES)", "scade": "2027-12-04",
     "come": "Buffer ES -> Settings -> API: crea una chiave nuova, poi GitHub -> Settings -> Secrets -> Actions -> BUFFER_API_KEY_ES -> Update"},
    {"cosa": "Chiave API Buffer IT (secret BUFFER_API_KEY_IT)", "scade": "2027-12-05",
-    "come": "Buffer IT -> Settings -> API: crea una chiave nuova, poi GitHub -> Settings -> Secrets -> Actions -> BUFFER_API_KEY_IT -> Update"}
+    "come": "Buffer IT -> Settings -> API: crea una chiave nuova, poi GitHub -> Settings -> Secrets -> Actions -> BUFFER_API_KEY_IT -> Update"},
+   {"cosa": "Chiave API Buffer HI (secret BUFFER_API_KEY_HI)", "scade": "2027-12-12",
+    "come": "Buffer HI -> Settings -> API: crea una chiave nuova, poi GitHub -> Settings -> Secrets -> Actions -> BUFFER_API_KEY_HI -> Update"}
   ]
  },
  "_revisore": "Agent revisore (src/revisore.py): rivede titoli, descrizioni e hashtag di ogni video (meno 'testo da AI', piu' virale) e da' un punteggio 0-100. Sopra auto_pubblica_sopra il video esce da solo dopo attesa_ore dall'arrivo su Telegram, se nessuno mette 👎. max_auto_al_giorno = tetto di auto-approvati al giorno. auto_pubblica_sopra null = sempre il vostro ✅.",
