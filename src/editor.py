@@ -482,7 +482,8 @@ def scrivi_ass(path, gruppi, etichetta, dur, credito, hook="", font=None, cap=84
     if timbro:  # "TOP 5" grande al centro nel gancio: si capisce subito che e' una classifica
         da = 0.05 if timbro_da is None else timbro_da  # Space Sounds: compare quando parte il suono vero
         fine = min(dur, 2.6) if timbro_da is None else dur
-        righe.append(f"Dialogue: 3,{t_ass(da)},{t_ass(fine)},Timbro,,0,0,0,,{{\\pos(540,820)\\fad(0,200)"
+        corto = min(1.0, 8 / max(len(timbro), 1))  # scritte lunghe ("क्या हो अगर?") restano dentro lo schermo
+        righe.append(f"Dialogue: 3,{t_ass(da)},{t_ass(fine)},Timbro,,0,0,0,,{{\\pos(540,820)\\fad(0,200)\\fs{round(230 * k * corto)}"
                      f"\\fscx240\\fscy240\\frz-12\\t(0,200,\\fscx95\\fscy95\\frz-6)\\t(200,330,\\fscx105\\fscy105)"
                      f"\\t(330,450,\\fscx100\\fscy100)}}{pulisci(timbro).upper()}")
     if hook:  # titolo-gancio in un box nero per i primi 3 secondi
