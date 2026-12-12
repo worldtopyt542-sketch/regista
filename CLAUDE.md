@@ -11,7 +11,7 @@
   - Barra di avanzamento: stellina e razzo a video alterni (`variante()["testa"]`); il razzo punta dove va.
   - Fonte: UN solo riquadro "SOURCE: NASA" (`editor.righe_fonte`), mai due box sovrapposti.
   - Zona sicura (Fra 11/12): niente grafica sopra y=228, sotto y=1500 o a destra di x=940 da y=700 (le app di TikTok, Reels e Shorts la coprono): `editor.SICURA_*`.
-  - Testo del post su misura per piattaforma (`src/testi_post.py`): emoji del soggetto, hashtag diversi per YouTube/TikTok/Instagram, #shorts solo su YouTube, invito a salvare su Instagram.
+  - Testo del post su misura per piattaforma (`src/testi_post.py`): emoji del soggetto, hashtag diversi per YouTube/TikTok/Instagram, #shorts solo su YouTube, invito a salvare su Instagram, domanda finale per i commenti su tutti (Fra 12/12, `testi_post.DOMANDA`).
   - Top 5: nella classifica laterale solo il numero per le posizioni non svelate, mai "???".
   - Copertine (`src/copertina.py`, Fra 11/12): logo e titolo dentro il centro 3:4 (y 240-1680), cosi' si leggono sia nei Reel sia nella griglia del profilo Instagram.
   - Una copertina per social (Fra 12/12), mai la stessa ovunque: `copertina.PIATTAFORME` (instagram / tiktok / youtube) e il Pubblicatore carica un file per social con la sua copertina in testa (`pubblica.copertina_per`).

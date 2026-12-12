@@ -26,6 +26,12 @@ INVITO_IG = {
     "it": "💾 Salvalo per dopo · 📤 Mandalo a chi deve assolutamente vederlo",
     "es": "💾 Guárdalo para después · 📤 Envíaselo a quien tiene que verlo",
 }
+# domanda finale (Fra 12/12: 0 commenti su 21 post): i commenti spingono la distribuzione su tutti e tre i social
+DOMANDA = {
+    "en": "💬 Which one surprised you the most? Tell me in the comments 👇",
+    "it": "💬 Quale ti ha sorpreso di più? Scrivilo nei commenti 👇",
+    "es": "💬 ¿Cuál te sorprendió más? Cuéntamelo en los comentarios 👇",
+}
 FISSI = {"#shorts", "#short"}
 
 
@@ -58,6 +64,10 @@ def _unisci(*pezzi):
     return "\n\n".join(p.strip() for p in pezzi if p and p.strip())
 
 
+def domanda(lingua):
+    return DOMANDA.get(lingua) or DOMANDA["en"]
+
+
 def per_piattaforma(servizio, titolo, desc, tags, credito, lingua="en", invito=None):
     """(titolo, testo) del post per 'youtube', 'tiktok' o 'instagram'."""
     e = emoji(titolo, desc)
@@ -65,14 +75,14 @@ def per_piattaforma(servizio, titolo, desc, tags, credito, lingua="en", invito=N
     titolo_e = titolo if e in titolo else f"{titolo} {e}"
     if servizio == "youtube":
         h = " ".join(["#shorts"] + soggetto[:2] + [brand])
-        return titolo_e[:100], _unisci(desc, h, credito)[:4900]
+        return titolo_e[:100], _unisci(desc, domanda(lingua), h, credito)[:4900]
     if servizio == "instagram":
         inv = (invito or {}).get(lingua) or INVITO_IG.get(lingua) or INVITO_IG["en"]
         h = " ".join(soggetto[:4] + [brand])
-        return titolo_e[:100], _unisci(f"{e} {titolo}", desc, inv, credito, h)[:2150]
+        return titolo_e[:100], _unisci(f"{e} {titolo}", desc, domanda(lingua), inv, credito, h)[:2150]
     if servizio == "tiktok":
         h = " ".join(soggetto[:4] + [brand])
-        return titolo_e[:90], _unisci(f"{e} {titolo}", desc, h, credito)[:2150]
+        return titolo_e[:90], _unisci(f"{e} {titolo}", desc, domanda(lingua), h, credito)[:2150]
     return titolo, _unisci(titolo, desc, tags, credito)
 
 
