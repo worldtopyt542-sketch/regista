@@ -1456,6 +1456,10 @@
     "ganymede"
    ],
    "formato": "scala"
-  }
+  },
+  {"n": 105, "categoria": "Earth", "titolo": "India Seen From Space", "gancio": "This is India from 400 km up, and it looks unreal.", "voci": ["the Himalayas", "the Ganges delta", "India's city lights at night", "the monsoon clouds", "the ISS flying over India"], "formato": "storia"},
+  {"n": 106, "categoria": "Moon", "titolo": "The Moon's South Pole, the Coldest Place We Know", "gancio": "Parts of the Moon have not seen sunlight for billions of years.", "voci": ["permanently shadowed craters", "water ice", "-250 °C", "Chandrayaan-3 landing site", "Artemis landing zones"], "formato": "storia"},
+  {"n": 107, "categoria": "Missions", "titolo": "Reaching Mars on the First Try", "gancio": "More than half of all missions to Mars have failed.", "voci": ["the Hohmann transfer", "300 days of travel", "Mangalyaan", "Mars orbit insertion", "what orbiters see"], "formato": "storia"},
+  {"n": 108, "categoria": "Sun", "titolo": "The Point in Space Where Gravity Balances", "gancio": "1.5 million km away there is a spot where a spacecraft can just hover.", "voci": ["Lagrange point L1", "SOHO", "Aditya-L1", "solar storms seen from L1", "why it protects Earth"], "formato": "storia"}
  ]
 }

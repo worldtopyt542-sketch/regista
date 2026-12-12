@@ -44,6 +44,7 @@ jobs:
           BUFFER_API_KEY_EN: ${{ secrets.BUFFER_API_KEY_EN }}
           BUFFER_API_KEY_IT: ${{ secrets.BUFFER_API_KEY_IT }}
           BUFFER_API_KEY_ES: ${{ secrets.BUFFER_API_KEY_ES }}
+          BUFFER_API_KEY_HI: ${{ secrets.BUFFER_API_KEY_HI }}
           RESOCONTO: ${{ github.event.inputs.resoconto }}
           PYTHONUNBUFFERED: "1"
         run: python src/statistiche.py

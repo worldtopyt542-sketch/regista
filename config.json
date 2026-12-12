@@ -9,7 +9,7 @@
   "logo_icona": "assets/logo_pianeta.png",
   "_logo_icona": "Logo ufficiale (09/12, lo stesso delle foto profilo): filigrana in alto a sinistra, copertine, chiusura. Toglilo per tornare al pianeta disegnato da src/logo.py.",
   "foto_profilo": "assets/profilo_{lingua}.png",
-  "colori_lingua": {"en": "giallo", "it": "turchese", "es": "arancio"},
+  "colori_lingua": {"en": "giallo", "it": "turchese", "es": "arancio", "hi": "rosa"},
   "_colori_lingua": "Un colore del logo per canale (Jaja, 09/12): accento di scritte, barra, titolo e chiusura. Palette in editor.PALETTE.",
   "font": "Inter Display Black",
   "nicchia": "Planet Off Scale: mind-blowing facts about the universe and deep space: black holes, galaxies, stars, planets, moons, rocket launches and space missions, with real NASA, ESA, Hubble and James Webb footage",
@@ -41,6 +41,11 @@
       "tiktok": "🌌 Datos del universo que parecen falsos 🕳️ Agujeros negros, galaxias, NASA",
       "instagram": "🌌 Universo y espacio profundo: datos que parecen falsos\n🕳️ Agujeros negros · galaxias\n🔭 Imágenes reales NASA, ESA y James Webb\n👇 Uno nuevo cada día",
       "youtube": "🌌 El universo es más grande, más extraño y más aterrador de lo que crees. Datos del espacio profundo, agujeros negros, galaxias, exoplanetas y mundos alienígenas, explicados en menos de un minuto con imágenes reales de NASA, ESA, Hubble y el telescopio James Webb.\n\n🕳️ Agujeros negros, estrellas de neutrones y supernovas\n🪐 Planetas donde llueven diamantes\n🔭 Descubrimientos de James Webb y Hubble\n🚀 Lanzamientos de cohetes y misiones espaciales\n🔊 Sonidos reales grabados en el espacio\n\nCada número está comprobado con NASA, ESA y ESO. Imágenes: NASA (dominio público), ESA/Hubble, ESA/Webb y ESO (CC BY 4.0), créditos completos en cada descripción.\n\n🔔 Suscríbete: un dato del espacio cada día. Comenta el que TODAVÍA no te crees.\n\n#espacio #universo #astronomia #agujeronegro #nasa #jameswebb"
+    },
+    "hi": {
+      "tiktok": "🌌 अंतरिक्ष के वो सच जो झूठ लगते हैं 🕳️ ब्लैक होल, आकाशगंगा, NASA",
+      "instagram": "🌌 ब्रह्मांड के वो सच जो झूठ लगते हैं\n🕳️ ब्लैक होल · आकाशगंगा · ग्रह\n🔭 NASA, ESA और James Webb के असली वीडियो\n👇 रोज़ एक नया",
+      "youtube": "🌌 ब्रह्मांड आपकी सोच से कहीं बड़ा, अजीब और डरावना है। अंतरिक्ष के हैरान कर देने वाले तथ्य, ब्लैक होल, आकाशगंगाएँ, दूसरे ग्रह और एलियन दुनिया, एक मिनट से कम में, NASA, ESA, Hubble और James Webb टेलीस्कोप के असली वीडियो के साथ, हिंदी में।\n\n🕳️ ब्लैक होल, न्यूट्रॉन तारे और सुपरनोवा\n🪐 ऐसे ग्रह जहाँ हीरों की बारिश होती है\n🔭 James Webb और Hubble की खोजें\n🚀 रॉकेट लॉन्च और अंतरिक्ष मिशन\n🔊 अंतरिक्ष में रिकॉर्ड हुई असली आवाज़ें\n\nहर आंकड़ा NASA, ESA और ESO से जाँचा गया है। वीडियो: NASA (पब्लिक डोमेन), ESA/Hubble, ESA/Webb और ESO (CC BY 4.0), पूरा क्रेडिट हर डिस्क्रिप्शन में।\n\n🔔 सब्सक्राइब करें: हर दिन अंतरिक्ष का एक नया तथ्य। कमेंट में बताइए कौन सा तथ्य आपको अब भी सच नहीं लगता।\n\n#space #अंतरिक्ष #ब्रह्मांड #blackhole #nasa #hindifacts"
     }
   }
  },
@@ -58,14 +63,14 @@
   "es": {
    "nome": "Spanish (Latin American)",
    "voce": "es-MX-JorgeNeural"
-  }
- },
- "lingue_future": {
+  },
   "hi": {
    "nome": "Hindi",
    "voce": "hi-IN-MadhurNeural",
-   "font": "Noto Sans Devanagari"
-  },
+   "font": "Mukta ExtraBold"
+  }
+ },
+ "lingue_future": {
   "pcm": {
    "nome": "Nigerian Pidgin English",
    "voce": "en-NG-AbeoNeural"
@@ -138,6 +143,10 @@
     "es-MX-JorgeNeural",
     "es-ES-AlvaroNeural",
     "es-ES-ElviraNeural"
+   ],
+   "hi": [
+    "hi-IN-MadhurNeural",
+    "hi-IN-SwaraNeural"
    ]
   },
   "avatar_ogni": 1
@@ -158,7 +167,8 @@
       "nome": {
        "en": "Spiral galaxy",
        "it": "Galassia a spirale",
-       "es": "Galaxia espiral"
+       "es": "Galaxia espiral",
+       "hi": "सर्पिल आकाशगंगा"
       }
      },
      {
@@ -167,7 +177,8 @@
       "nome": {
        "en": "Carina Nebula",
        "it": "Nebulosa della Carena",
-       "es": "Nebulosa de Carina"
+       "es": "Nebulosa de Carina",
+       "hi": "कैरिना नेबुला"
       }
      },
      {
@@ -176,7 +187,8 @@
       "nome": {
        "en": "Saturn",
        "it": "Saturno",
-       "es": "Saturno"
+       "es": "Saturno",
+       "hi": "शनि"
       }
      },
      {
@@ -184,7 +196,8 @@
       "nome": {
        "en": "Deep space",
        "it": "Spazio profondo",
-       "es": "Espacio profundo"
+       "es": "Espacio profundo",
+       "hi": "गहरा अंतरिक्ष"
       }
      }
     ]
@@ -198,7 +211,8 @@
       "nome": {
        "en": "Nebula",
        "it": "Nebulosa",
-       "es": "Nebulosa"
+       "es": "Nebulosa",
+       "hi": "नेबुला"
       }
      },
      {
@@ -207,7 +221,8 @@
       "nome": {
        "en": "Jupiter",
        "it": "Giove",
-       "es": "Júpiter"
+       "es": "Júpiter",
+       "hi": "बृहस्पति"
       }
      },
      {
@@ -216,7 +231,8 @@
       "nome": {
        "en": "Pillars of Creation",
        "it": "Pilastri della Creazione",
-       "es": "Pilares de la Creación"
+       "es": "Pilares de la Creación",
+       "hi": "सृष्टि के स्तंभ"
       }
      },
      {
@@ -224,7 +240,8 @@
       "nome": {
        "en": "Spiral galaxy",
        "it": "Galassia a spirale",
-       "es": "Galaxia espiral"
+       "es": "Galaxia espiral",
+       "hi": "सर्पिल आकाशगंगा"
       }
      }
     ]
@@ -239,7 +256,8 @@
       "nome": {
        "en": "Southern Ring Nebula",
        "it": "Nebulosa Anello del Sud",
-       "es": "Nebulosa del Anillo Sur"
+       "es": "Nebulosa del Anillo Sur",
+       "hi": "सदर्न रिंग नेबुला"
       }
      },
      {
@@ -248,7 +266,8 @@
       "nome": {
        "en": "Neptune",
        "it": "Nettuno",
-       "es": "Neptuno"
+       "es": "Neptuno",
+       "hi": "नेपच्यून"
       }
      },
      {
@@ -256,7 +275,8 @@
       "nome": {
        "en": "Spiral galaxy",
        "it": "Galassia a spirale",
-       "es": "Galaxia espiral"
+       "es": "Galaxia espiral",
+       "hi": "सर्पिल आकाशगंगा"
       }
      },
      {
@@ -265,7 +285,8 @@
       "nome": {
        "en": "Thousands of galaxies",
        "it": "Migliaia di galassie",
-       "es": "Miles de galaxias"
+       "es": "Miles de galaxias",
+       "hi": "हज़ारों आकाशगंगाएँ"
       }
      }
     ]
@@ -280,7 +301,8 @@
       "nome": {
        "en": "Earth at night",
        "it": "La Terra di notte",
-       "es": "La Tierra de noche"
+       "es": "La Tierra de noche",
+       "hi": "रात में पृथ्वी"
       }
      },
      {
@@ -289,7 +311,8 @@
       "nome": {
        "en": "The Moon",
        "it": "La Luna",
-       "es": "La Luna"
+       "es": "La Luna",
+       "hi": "चंद्रमा"
       }
      },
      {
@@ -297,7 +320,8 @@
       "nome": {
        "en": "Nebula",
        "it": "Nebulosa",
-       "es": "Nebulosa"
+       "es": "Nebulosa",
+       "hi": "नेबुला"
       }
      },
      {
@@ -306,7 +330,8 @@
       "nome": {
        "en": "Uranus",
        "it": "Urano",
-       "es": "Urano"
+       "es": "Urano",
+       "hi": "यूरेनस"
       }
      }
     ]
@@ -319,7 +344,9 @@
    {"cosa": "Chiave API Buffer ES (secret BUFFER_API_KEY_ES)", "scade": "2027-12-04",
     "come": "Buffer ES -> Settings -> API: crea una chiave nuova, poi GitHub -> Settings -> Secrets -> Actions -> BUFFER_API_KEY_ES -> Update"},
    {"cosa": "Chiave API Buffer IT (secret BUFFER_API_KEY_IT)", "scade": "2027-12-05",
-    "come": "Buffer IT -> Settings -> API: crea una chiave nuova, poi GitHub -> Settings -> Secrets -> Actions -> BUFFER_API_KEY_IT -> Update"}
+    "come": "Buffer IT -> Settings -> API: crea una chiave nuova, poi GitHub -> Settings -> Secrets -> Actions -> BUFFER_API_KEY_IT -> Update"},
+   {"cosa": "Chiave API Buffer HI (secret BUFFER_API_KEY_HI)", "scade": "2027-12-12",
+    "come": "Buffer HI -> Settings -> API: crea una chiave nuova, poi GitHub -> Settings -> Secrets -> Actions -> BUFFER_API_KEY_HI -> Update"}
   ]
  },
  "_revisore": "Agent revisore (src/revisore.py): rivede titoli, descrizioni e hashtag di ogni video (meno 'testo da AI', piu' virale) e da' un punteggio 0-100. Sopra auto_pubblica_sopra il video esce da solo dopo attesa_ore dall'arrivo su Telegram, se nessuno mette 👎. max_auto_al_giorno = tetto di auto-approvati al giorno. auto_pubblica_sopra null = sempre il vostro ✅.",
@@ -350,19 +377,23 @@
   "canali": {
    "en": [],
    "it": [],
-   "es": []
+   "es": [],
+   "hi": []
   },
   "profili": {
    "en": "",
    "it": "",
-   "es": ""
+   "es": "",
+   "hi": ""
   },
   "_orari": "3 uscite al giorno per lingua nelle fasce di punta: account nuovi, conta la costanza non la quantita'. Si sale a 4-5 quando i numeri crescono.",
   "orari": {
    "en": {"tz": "America/New_York", "ore": ["12:15", "17:30", "20:30"]},
    "it": {"tz": "Europe/Rome", "ore": ["13:15", "18:30", "21:15"]},
-   "es": {"tz": "America/Mexico_City", "ore": ["13:30", "19:00", "21:30"]}
+   "es": {"tz": "America/Mexico_City", "ore": ["13:30", "19:00", "21:30"]},
+   "hi": {"tz": "Asia/Kolkata", "ore": ["13:00", "19:30", "21:45"]}
   },
+  "_hi": "Canale HI spento finche' non c'e' il secret BUFFER_API_KEY_HI (account Buffer HI con TikTok, Instagram e YouTube in hindi): senza chiave i video HI si producono ma non escono da nessuna parte.",
   "prova": false,
   "_prova": "true = ogni ✅ pubblica entro 15 min SOLO su YouTube come video PRIVATO (test tecnico). false = pubblico su tutti i social negli orari migliori."
  },

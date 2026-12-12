@@ -18,22 +18,25 @@ TESTI = {  # titolo e descrizione del post (il video non ha voce: cambia solo la
     "en": ("Drift through the cosmos 🌌", "Relax and drift through space. No words, just the universe."),
     "it": ("Alla deriva nel cosmo 🌌", "Rilassati e lasciati trasportare nello spazio. Niente parole, solo l'universo."),
     "es": ("A la deriva por el cosmos 🌌", "Relájate y déjate llevar por el espacio. Sin palabras, solo el universo."),
+    "hi": ("ब्रह्मांड की सैर 🌌", "आराम से बैठिए और अंतरिक्ष में खो जाइए। कोई शब्द नहीं, सिर्फ़ ब्रह्मांड।"),
 }
 # chi segue #space #nasa #stars #universe: parole chiave nel titolo, prima scena forte, domanda che fa commentare
 TITOLO_CON = {"en": "Drifting past {} 🌌 | relaxing space", "it": "Alla deriva verso {} 🌌 | spazio rilassante",
-              "es": "A la deriva hacia {} 🌌 | espacio relajante"}
+              "es": "A la deriva hacia {} 🌌 | espacio relajante", "hi": "{} की ओर एक सफ़र 🌌 | सुकून भरा अंतरिक्ष"}
 DOMANDA = {"en": "Which one would you visit first? 🪐", "it": "Quale visiteresti per primo? 🪐",
-           "es": "¿Cuál visitarías primero? 🪐"}
+           "es": "¿Cuál visitarías primero? 🪐", "hi": "आप सबसे पहले कहाँ जाना चाहेंगे? 🪐"}
 GANCI = {  # una riga sola nei primi 2,5 s: invito a restare, niente parole dopo
     "en": ("Turn the sound on", "40 seconds of pure universe", "Breathe. You're in space now"),
     "it": ("Alza il volume", "40 secondi di puro universo", "Respira. Ora sei nello spazio"),
     "es": ("Sube el volumen", "40 segundos de puro universo", "Respira. Ahora estás en el espacio"),
+    "hi": ("आवाज़ तेज़ कीजिए", "40 सेकंड, सिर्फ़ ब्रह्मांड", "साँस लीजिए। अब आप अंतरिक्ष में हैं"),
 }
 HASHTAG = ["space", "universe", "stars", "galaxy", "cosmos"]  # + #nasa solo con foto NASA
-NEBULOSA = {"en": "Nebula", "it": "Nebulosa", "es": "Nebulosa"}  # scritta quando la foto vera manca
+NEBULOSA = {"en": "Nebula", "it": "Nebulosa", "es": "Nebulosa", "hi": "नेबुला"}  # scritta quando la foto vera manca
 ARTISTICA = {"en": "Includes original artistic animations (not real photos).",
              "it": "Contiene animazioni artistiche originali (non foto reali).",
-             "es": "Incluye animaciones artísticas originales (no son fotos reales)."}
+             "es": "Incluye animaciones artísticas originales (no son fotos reales).",
+             "hi": "इसमें मूल कलात्मक एनिमेशन हैं (असली तस्वीरें नहीं)।"}
 
 
 def ease(x):
@@ -348,7 +351,7 @@ def produci(viaggio, acfg, cfg, cartella, nome, seme, usati=None):
             et = [(max(i * (secondi - DISSOLVENZA) + 1.8, 3.0), (i + 1) * (secondi - DISSOLVENZA) - 0.6, (nm.get(cod) or nm.get("en", "")))
                   for i, nm in enumerate(nomi)]
             ass = scritte_ass(os.path.join(cartella, f"scritte_{cod}.ass"), et if con_testo else [],
-                              lg.get("font") or editor.FONT, gancio)
+                              lg.get("font") or editor.font_lingua(cod), gancio)
         video = os.path.join(RADICE, "output", nome.replace(".mp4", f"_{cod}.mp4"))
         os.makedirs(os.path.dirname(video), exist_ok=True)
         fine = schermata_finale(cartella, cod, cfg) if acfg.get("chiusura", True) else None

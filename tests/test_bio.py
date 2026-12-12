@@ -10,7 +10,7 @@ class Bio(unittest.TestCase):
     def test_bio_entro_i_limiti_delle_piattaforme(self):
         cfg = comune.carica(comune.CONFIG, {})
         bio = (cfg.get("brand") or {}).get("bio") or {}
-        for lingua in ("en", "it", "es"):
+        for lingua in comune.lingue(cfg):
             for piattaforma, limite in LIMITI.items():
                 testo = (bio.get(lingua) or {}).get(piattaforma, "")
                 self.assertTrue(testo, f"manca la bio {piattaforma} {lingua}")

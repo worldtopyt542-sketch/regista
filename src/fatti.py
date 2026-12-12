@@ -19,7 +19,7 @@ def segmenti(s):
     return out
 
 
-SUONO_VERO = {"en": "REAL SOUND", "it": "SUONO VERO", "es": "SONIDO REAL"}  # timbro sulle voci di Space Sounds
+SUONO_VERO = {"en": "REAL SOUND", "it": "SUONO VERO", "es": "SONIDO REAL", "hi": "असली आवाज़"}  # timbro sulle voci di Space Sounds
 ORGANIZZAZIONI = ("NASA", "ESA/Hubble", "ESA/Webb", "ESO")  # fonti che compaiono nel riquadro "Source" a schermo
 
 
@@ -222,7 +222,7 @@ def classifica_top5(etichette):
     return [(num, nome) for num, _, nome in voci]
 
 
-FONTI_DETTE = {"en": "Sources", "it": "Fonti", "es": "Fuentes"}
+FONTI_DETTE = {"en": "Sources", "it": "Fonti", "es": "Fuentes", "hi": "स्रोत"}
 
 
 def con_fonti(descrizione, verifiche, cod):

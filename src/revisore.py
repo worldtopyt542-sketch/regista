@@ -25,11 +25,14 @@ FRASI_AI = {
     "es": ["sumérgete", "adéntrate", "descubre con nosotros", "fascinante viaje", "viaje fascinante", "prepárate para",
            "no vas a creer", "en este video", "exploremos juntos", "mundo fascinante", "misterios del cosmos",
            "déjate sorprender", "alguna vez te has preguntado"],
+    "hi": ["आइए जानते हैं", "इस वीडियो में", "तैयार हो जाइए", "अद्भुत यात्रा", "रहस्यमयी दुनिया", "गोता लगाइए",
+           "बने रहिए", "क्या आपने कभी सोचा है", "आप यकीन नहीं करेंगे"],
 }
 TEMI_OK = re.compile(r"space|universe|galax|star|planet|moon|sun|black hole|nebula|comet|asteroid|rocket|nasa|esa|webb|"
                      r"hubble|orbit|mars|jupiter|saturn|venus|mercury|neptune|uranus|pluto|cosm|astro|launch|mission|"
                      r"spazi|univers|galass|stell|pianet|luna|sole|buco nero|razzo|missione|espacio|estrell|planeta|"
-                     r"agujero negro|cohete|misión|sol\b|luna\b", re.I)
+                     r"agujero negro|cohete|misión|sol\b|luna\b|"
+                     r"अंतरिक्ष|ब्रह्मांड|आकाशगंगा|ग्रह|तार|ब्लैक होल|चंद्र|चाँद|चांद|सूर्य|सूरज|रॉकेट|नासा|मिशन", re.I)
 PESI = {"gancio": 0.30, "naturalezza": 0.25, "chiarezza": 0.15, "seo": 0.15, "pertinenza": 0.15}
 
 PROMPT = """You are the toughest editor of "{brand}", a Shorts/TikTok/Reels channel: {nicchia}.

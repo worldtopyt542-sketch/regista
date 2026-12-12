@@ -77,6 +77,8 @@ Aggiornato: 12 dicembre 2026
 | Auto-pubblicazione sopra soglia accesa | ⬜ | auto_pubblica_sopra |
 | Agent revisore: titoli, descrizioni e hashtag riscritti (meno "da AI", piu' virali), punteggio 0-100 da un giudice separato; sopra 80 esce da solo dopo 3 ore se nessuno mette 👎 | ✅ | src/revisore.py, giri su Actions 10-12/12 (giudice separato dal 12/12) |
 | Descrizioni dei profili adattate al contenuto (spazio, fatti veri, fonti), EN/IT/ES | ⬜ | brand.bio in config.json, da incollare a mano |
+| Lingua HI (hindi) nel repo: voce, font devanagari (Mukta), colore rosa, orari India, bio SEO, testi e hashtag dei post, chiusura, scaletta n105-n108 | ⬜ | PR lingua HI, anteprima n001 HI; da provare su Actions |
+| Pagine HI su TikTok, Instagram, YouTube collegate a Buffer | ⬜ | account Buffer HI, secret BUFFER_API_KEY_HI (scade 12/12/2027); senza secret i video HI non escono |
 
 ## Target 5 — Crescita misurata · **0%**
 
