@@ -312,6 +312,17 @@ def _testa(p, asse, S=STELLA):
     return f"min(max(({e})-{S / 2},0),{(W if asse == 'x' else H) - S})"
 
 
+TETTO_MB = 18.5  # il bot di Telegram scarica file fino a 20 MB: sopra, il Pubblicatore non avrebbe il video
+
+
+def banda(durata_s):
+    """Mbit/s massimi del video finale: il piu' possibile (qualita'), ma il file deve stare sotto TETTO_MB.
+    Le versioni lunghe per TikTok (oltre 60 s) non ci stanno comunque: il Pubblicatore le prende dalla Release;
+    restano sotto i 48 MB, il massimo che il bot puo' caricare su Telegram."""
+    tetto = 48 if durata_s > 60 else TETTO_MB
+    return round(max(1.5, min(8.0, tetto * 8 / max(durata_s, 1) - 0.25)), 2)
+
+
 def marchia(video, out, chiusura=0.0):
     """Format riconoscibile su ogni video: logo 'bug' + barra di avanzamento (usato da Top 5 e Facts).
     chiusura: secondi finali con la schermata di chiusura, dove il logo piccolo sparisce (c'e' quello grande)."""
@@ -320,9 +331,10 @@ def marchia(video, out, chiusura=0.0):
     fc = filtro_marchio(d, "[0:v]", "[1:v]", "[v]", stella="[2:v]" if con_stella else None,
                         logo_fino=(d - chiusura) if chiusura else None)
     extra = ["-loop", "1", "-i", testa_path()] if con_stella else []
+    mbit = banda(d)
     run(["ffmpeg", "-y", "-i", video, "-loop", "1", "-i", logo_path(), *extra, "-filter_complex", fc,
-         "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-maxrate", "3M",
-         "-bufsize", "6M", "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", out])
+         "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-maxrate", f"{mbit}M",
+         "-bufsize", f"{2 * mbit}M", "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", out])
     return out
 
 
@@ -366,7 +378,9 @@ def righe_classifica(classifica, attuale, dur, acc):
     out, y0, passo = [], 760, 74
     for k, (num, nome) in enumerate(classifica):
         nome = (nome or "").upper()
-        nome = nome if len(nome) <= 16 else nome[:15].rstrip() + "\u2026"
+        if len(nome) > 16:  # taglio a fine parola: in devanagari un taglio a meta' spezza le sillabe
+            corto = nome[:16].rsplit(" ", 1)[0] if " " in nome[:16] else nome[:15]
+            nome = corto.rstrip() + "\u2026"
         if attuale == -1 or 0 <= k < attuale:  # -1 = finale: tutte svelate; -2 = gancio: tutte nascoste
             stile, testo = "{\\alpha&H20&}", f"{num} {nome}"
         elif k == attuale:  # la riga in corso entra con un piccolo scatto, col colore del video
@@ -468,7 +482,8 @@ def scrivi_ass(path, gruppi, etichetta, dur, credito, hook="", font=None, cap=84
     if timbro:  # "TOP 5" grande al centro nel gancio: si capisce subito che e' una classifica
         da = 0.05 if timbro_da is None else timbro_da  # Space Sounds: compare quando parte il suono vero
         fine = min(dur, 2.6) if timbro_da is None else dur
-        righe.append(f"Dialogue: 3,{t_ass(da)},{t_ass(fine)},Timbro,,0,0,0,,{{\\pos(540,820)\\fad(0,200)"
+        corto = min(1.0, 8 / max(len(timbro), 1))  # scritte lunghe ("क्या हो अगर?") restano dentro lo schermo
+        righe.append(f"Dialogue: 3,{t_ass(da)},{t_ass(fine)},Timbro,,0,0,0,,{{\\pos(540,820)\\fad(0,200)\\fs{round(230 * k * corto)}"
                      f"\\fscx240\\fscy240\\frz-12\\t(0,200,\\fscx95\\fscy95\\frz-6)\\t(200,330,\\fscx105\\fscy105)"
                      f"\\t(330,450,\\fscx100\\fscy100)}}{pulisci(timbro).upper()}")
     if hook:  # titolo-gancio in un box nero per i primi 3 secondi

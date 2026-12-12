@@ -22,22 +22,23 @@ def conf(cfg=None):
 
 
 def views_per_numero(stat=None):
-    """{numero scaletta: views mediane dei suoi post} (tutte le lingue, YouTube + Buffer)."""
+    """{numero scaletta: views mediane dei suoi post} dei video gia' pubblicati (tutte le lingue, YouTube + Buffer);
+    un video pubblicato senza views lette vale 0."""
     stat = carica(STATISTICHE, {}) if stat is None else stat
     per_n = {}
     for p in (stat or {}).get("post", {}).values():
         v = p.get("views") or (p.get("metriche") or {}).get("views")
-        if p.get("scaletta") and isinstance(v, (int, float)):
-            per_n.setdefault(int(p["scaletta"]), []).append(v)
+        if p.get("scaletta"):
+            per_n.setdefault(int(p["scaletta"]), []).append(v if isinstance(v, (int, float)) else 0)
     return {n: statistics.median(v) for n, v in per_n.items()}
 
 
 def punteggio(voce, views, a):
-    """Prima i video che hanno fatto piu' views della mediana del canale, poi quelli mai misurati, in fondo quelli
-    andati peggio; a parita' le classifiche estreme, poi i Top 5, poi l'ordine della scaletta."""
+    """Fra 12/12: prima i video GIA' USCITI in IT/EN/ES (quelli che hanno fatto piu' views della mediana davanti),
+    poi i mai pubblicati; a parita' le classifiche estreme, poi i Top 5, poi l'ordine della scaletta."""
     mediana = statistics.median(views.values()) if views else 0
     v = views.get(voce["n"])
-    fascia = 0 if v is None else 1 if v > mediana or len(views) == 1 else -1
+    fascia = 0 if v is None else 2 if v > mediana else 1
     t = (voce.get("titolo") or "").lower()
     forti = [w for w in a.get("parole_forti") or [] if re.search(r"\b" + re.escape(w) + r"\b", t)]
     top = [w for w in a.get("parole_top") or [] if re.search(r"\b" + re.escape(w) + r"\b", t)]

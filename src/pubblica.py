@@ -191,6 +191,27 @@ def pubblica_uploadpost(percorso, titolo, desc, tags, canale, lingua, cfg):
     return r.text
 
 
+def scarica_video(token, file_id, g=None, lingua=None, tiktok=False):
+    """Il video da Telegram; se Telegram non lo da' (i bot scaricano solo fino a 20 MB: versioni lunghe TikTok,
+    video lunghi) lo stesso file dalla Release 'anteprime', dove lo mette chi produce."""
+    try:
+        return scarica_da_tg(token, file_id)
+    except Exception as e:
+        nome = nome_copertina(g, lingua, tiktok=tiktok, nomi=nomi_anteprime()) if g and lingua else None
+        if not nome:
+            raise
+        repo = os.environ.get("GITHUB_REPOSITORY", "")
+        print(f"   Telegram non da' il video ({str(e)[:80]}): lo prendo dalla Release, {nome.replace('.jpg', '.mp4')}")
+        dest = tempfile.mktemp(suffix=".mp4")
+        with requests.get(f"https://github.com/{repo}/releases/download/anteprime/{nome.replace('.jpg', '.mp4')}",
+                          stream=True, timeout=300) as r:
+            r.raise_for_status()
+            with open(dest, "wb") as f:
+                for b in r.iter_content(1 << 20):
+                    f.write(b)
+        return dest
+
+
 def scarica_da_tg(token, file_id):
     path = tg(token, "getFile", file_id=file_id)["file_path"]
     dest = tempfile.mktemp(suffix=".mp4")
@@ -293,7 +314,7 @@ def con_copertina(video, jpg):
            "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,fps=30,format=yuv420p[c];"
            "[1:v]scale=1080:1920,setsar=1,fps=30,format=yuv420p[v];[1:a]aresample=44100,"
            "aformat=channel_layouts=stereo[a];[c][2:a][v][a]concat=n=2:v=1:a=1[ov][oa]",
-           "-map", "[ov]", "-map", "[oa]", "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
+           "-map", "[ov]", "-map", "[oa]", "-c:v", "libx264", "-preset", "medium", "-crf", "17",
            "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out]
     try:
         subprocess.run(cmd, check=True, timeout=600)
@@ -965,8 +986,8 @@ def main(attesa=0):
                 "gruppo": p.get("gruppo"), "formato": (tutti.get(p.get("gruppo")) or {}).get("formato")}
         chat_id, msg_id = (p.get("msg") or ":").split(":")
         try:
-            video = scarica_da_tg(token, p["file_id"])
             g_pub = tutti.get(p.get("gruppo"))
+            video = scarica_video(token, p["file_id"], g_pub, p["lingua"])
             per_social = None
             if g_pub and cfg.get("copertina_primo_fotogramma", True):  # una copertina per social (Fra 12/12)
                 per_social = {srv: con_copertina(video, copertina_per(g_pub, p["lingua"], video, cfg, nomi=nomi_anteprime(),
@@ -979,7 +1000,7 @@ def main(attesa=0):
             lungo = None
             if p.get("file_id_tiktok") and not cfg.get("prova"):
                 try:  # versione lunga per TikTok; se non si scarica, su TikTok va la corta
-                    lungo = scarica_da_tg(token, p["file_id_tiktok"])
+                    lungo = scarica_video(token, p["file_id_tiktok"], g_pub, p["lingua"], tiktok=True)
                     if g_pub and cfg.get("copertina_primo_fotogramma", True):
                         lungo = con_copertina(lungo, copertina_per(g_pub, p["lingua"], lungo, cfg, tiktok=True,
                                                                    nomi=nomi_anteprime(), piattaforma="tiktok"))

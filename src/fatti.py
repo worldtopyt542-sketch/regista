@@ -19,6 +19,7 @@ def segmenti(s):
     return out
 
 
+WHAT_IF = {"en": "WHAT IF?", "it": "E SE?", "es": "¿Y SI?", "hi": "क्या हो अगर?"}  # timbro del gancio di What If
 SUONO_VERO = {"en": "REAL SOUND", "it": "SUONO VERO", "es": "SONIDO REAL", "hi": "असली आवाज़"}  # timbro sulle voci di Space Sounds
 ORGANIZZAZIONI = ("NASA", "ESA/Hubble", "ESA/Webb", "ESO")  # fonti che compaiono nel riquadro "Source" a schermo
 
@@ -170,7 +171,7 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
                                       cta=comune.cta(cod, cfg) if ultimo and fcfg.get("cta_finale") else "",
                                       chiusura=fine if ultimo else None,
                                       classifica=classifica, attuale=-2 if n == 0 else -1 if ultimo else n - 1,
-                                      timbro="TOP 5" if classifica and n == 0 else SUONO_VERO.get(cod, "REAL SOUND") if n in suoni else "",
+                                      timbro="TOP 5" if classifica and n == 0 else WHAT_IF.get(cod, "WHAT IF?") if s.get("whatif") and n == 0 else SUONO_VERO.get(cod, "REAL SOUND") if n in suoni else "",
                                       timbro_da=da_suono)
                 pezzi.append(pz)
             os.makedirs(os.path.dirname(video), exist_ok=True)
@@ -178,16 +179,18 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
             editor.marchia(video, video + ".m.mp4", 3.2 if fine else 0); os.replace(video + ".m.mp4", video)
 
         video = os.path.join(RADICE, "output", nome.replace(".mp4", f"_{cod}.mp4"))
-        monta(t["frasi"], video)
+        frasi_l = t.get("frasi_lunghe") or lunghe
+        # What If (Fra 12/12): 60-90 s su tutti i social, il testo lungo e' il video (niente versione TikTok a parte)
+        intero = bool(s.get("whatif") and lunghe and len(frasi_l or []) == len(segs))
+        monta(frasi_l if intero else t["frasi"], video)
         try:  # copertina dalla clip del #1 (senza scritte), nei colori del video
             import copertina
             copertina.crea(clip[-2] if len(clip) > 2 else clip[0], t["titolo"], video.replace(".mp4", ".jpg"),
                            var.get("palette"), cartella=cartella, pulita=True, secondo=1.0)
         except Exception as e:
             print("   copertina non riuscita:", str(e)[:200])
-        out[cod] = (t, video, editor.critic(video, max_sec=cfg.get("durata_max", 45)))
-        frasi_l = t.get("frasi_lunghe") or lunghe
-        if lunghe and len(frasi_l or []) == len(segs):
+        out[cod] = (t, video, editor.critic(video, max_sec=100 if intero else cfg.get("durata_max", 45)))
+        if lunghe and not intero and len(frasi_l or []) == len(segs):
             try:
                 lungo = video.replace(".mp4", "_tiktok.mp4")
                 print(f"  Lingua {cod}: versione lunga per TikTok")
@@ -267,6 +270,14 @@ def tema_scaletta(v):
                 f"{'; '.join(v['voci'])}. After each item the viewer HEARS a real NASA recording or sonification "
                 f"of it, so every \"testo\" (8-12 words) must set up the sound and end on a cue like \"Listen.\" or "
                 f"\"This is what it sounds like.\". Hook idea: {v['gancio']}")
+    if v.get("formato") == "whatif":  # Fra 12/12: scenario "e se...", catena di conseguenze vere
+        return (f"{v['titolo']}. FORMAT WHAT IF (a hypothetical scenario, not a countdown): the chain of consequences "
+                f"in exactly 5 beats, in this order: {'; '.join(v['voci'])}. Real physics only: every number from "
+                f"NASA/ESA or textbooks, say \"scientists estimate\" for models, never invent. Each \"query\" must find "
+                f"REAL footage or photos of the real objects involved (e.g. Saturn's rings, Earth from orbit), never "
+                f"fake renders of the scenario. The hook is the question itself; the last beat answers it with a twist. "
+                f"For every item set \"label\" to \"\" and \"nome\" to a 1-3 word on-screen keyword of that beat. "
+                f"Hook idea: {v['gancio']}")
     return (f"{v['titolo']}. FORMAT STORY (not a countdown): ONE single subject told as a story in exactly 5 beats, "
             f"in this order: {'; '.join(v['voci'])}. For every item set \"label\" to \"\" and \"nome\" to a 1-3 word "
             f"on-screen keyword of that beat. Hook idea: {v['gancio']}")
@@ -490,7 +501,8 @@ def main():
         cartella = os.path.join(RADICE, "lavoro", str(i))
         cartelle.append(cartella)
         try:
-            s = scrittore.scrivi(chiavi["gemini"], tema, arch["titoli"], cfg.get("modello_gemini", "auto"),
+            # solo il canale di punta (lingue=hi): e' lo stesso video gia' uscito nelle altre lingue, il titolo si ripete
+            s = scrittore.scrivi(chiavi["gemini"], tema, [] if solo else arch["titoli"], cfg.get("modello_gemini", "auto"),
                                  spunti=spunti.get(tema), brand=brand, regole=comune.regole_prompt(),
                                  lungo=fcfg.get("tiktok_lungo", True))
             print("  Titolo:", s["titolo"])
@@ -498,6 +510,8 @@ def main():
                 s["scala"] = list(voce["voci"])
             if voce and voce.get("formato") == "suoni":
                 s["suoni"] = list(voce["voci"])
+            if voce and voce.get("formato") == "whatif":
+                s["whatif"] = True
             var = variante(cfg, voce["n"] if voce else len(arch["storico"]) + i)
             import musica
             prova = (f"🎨 {var['palette']} · 🎵 {musica.ISPIRAZIONE.get(var['musica'], var['musica'])} · 🗣 "
