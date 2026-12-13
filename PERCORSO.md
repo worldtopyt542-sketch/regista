@@ -4,7 +4,7 @@ La strada del canale, a target. Le percentuali contano solo cio' che e' **verifi
 Actions o pubblicato davvero). Formato rigido: `## Target N — nome · **X%**` e righe con ✅ o ⬜, perche' la
 mappa di Fra (Egghead) lo legge con uno script. Lo aggiornate tutti e due, nella stessa PR del lavoro.
 
-Aggiornato: 12 dicembre 2026
+Aggiornato: 13 dicembre 2026
 
 ---
 
@@ -79,6 +79,7 @@ Aggiornato: 12 dicembre 2026
 | Descrizioni dei profili adattate al contenuto (spazio, fatti veri, fonti), EN/IT/ES | ⬜ | brand.bio in config.json, da incollare a mano |
 | Canale Hindi, canale di punta: lingua hi nella pipeline (traduzione in hindi parlato, voce hi-IN-MadhurNeural, font Mukta per la devanagari, copertine per social, orari India, hashtag hindi + inglesi, colore zafferano) | ⬜ | config lingue.hi, PR canale Hindi; da vedere al primo giro su Actions |
 | I video migliori prima sul canale Hindi (prima quelli gia' usciti in IT/EN/ES, i piu' visti davanti; poi classifiche estreme) | ⬜ | src/ammiraglia.py, workflow Off Scale Facts numero=ammiraglia lingue=hi |
+| Avvio del canale Hindi: i video gia' rifatti escono da soli in un ordine studiato (soggetto indiano per primo), 2 in coda alla volta | ⬜ | config pubblica.avvio_punta, pubblica.avvio_punta |
 | Video da ~30 s alternati a quelli piu' lunghi in ogni canale (Hindi per primo) | ⬜ | scrittore.frasi_brevi, fatti.breve_lingue, pubblica.scegli_breve |
 | Planning di pubblicazione: orari per giorno (weekend al mattino), fasi del canale nuovo (HI 1 -> 2 -> 3 al giorno), orari che imparano dalle views | ⬜ | config pubblica.orari (giorni, fasi), pubblica.ore_del_giorno, statistiche.orari_migliori |
 | Pagine HI su TikTok, Instagram, YouTube collegate a Buffer | ⬜ | account Buffer gratuito HI, secret BUFFER_API_KEY_HI gia' su GitHub (scade 12/12/2027, in config scadenze); scaletta n105-n108 con soggetti per l'India |
@@ -109,6 +110,7 @@ Aggiornato: 12 dicembre 2026
 | Copertine leggibili sia nei Reel (9:16) sia nella griglia del profilo Instagram (centro 3:4): logo e titolo dentro y 240-1680 | ⬜ | copertina.LOGO_Y, GRIGLIA_Y0/Y1 |
 | Video creati prima delle copertine centrate: la copertina si rifa' dal video al momento di pubblicare | ⬜ | pubblica.copertina_per, config pubblica.copertine_centrate_dal |
 | Una copertina per social (Instagram 3:4, TikTok lontano da didascalia e icone, YouTube Shorts intero) | ⬜ | copertina.PIATTAFORME, pubblica.copertina_per |
+| Copertine senza spoiler (13/12): niente classifica dei Top 5, barra o scritte dal video montato; titolo che si rimpicciolisce finche' sta fra logo e fondo, mai puntini | ⬜ | copertina.RITAGLIO_MONTATO, copertina.ALTO_LOGO, tests/test_copertina_spoiler.py |
 | Instagram ES collegato tardi: i video ES gia' usciti vanno solo su Instagram, uno ogni 3 ore | ⬜ | config pubblica.recupera, pubblica.recupera |
 | Insight nei log: views di ogni post per social, totali per lingua/formato/ora, canali YouTube | ✅ | statistiche.insight |
 | Domanda finale nei testi dei post per far commentare (0 commenti nei primi 21 post) | ⬜ | testi_post.DOMANDA |
@@ -145,7 +147,7 @@ Piano di Fra del 12/12 (doc "Piano di monetizzazione Planet Off Scale"): TikTok 
 | Versione TikTok sopra il minuto per ogni Facts (solo TikTok) | ✅ | fatti.tiktok_lungo, pubblica.pubblica_buffer |
 | Comando /soglie e soglie nel resoconto settimanale | ✅ | src/statistiche.py soglie(), config soglie |
 | Account TikTok EN e IT personali (non Business), TikTok IT sbloccato | ⬜ | in app |
-| Format "Lungo" YouTube: compilation 16:9 settimanale dai Facts gia' fatti | ✅ | src/lungo.py + workflow "Video lungo YouTube" (domenica 9:17 UTC); primo giro ok il 13/12 (Release "lunghi"), caricamento a mano su YouTube |
+| Format "Lungo" YouTube: compilation 16:9 settimanale dai Facts gia' fatti | ✅ | src/lungo.py, primo giro 13/12: EN 12 min, IT e ES 13 min, HI 7 min (Release lunghi), giro della domenica 9:17 UTC; categoria scelta per lingua |
 | Pagina link in bio con affiliazioni spazio | ✅ | src/link_bio.py -> docs/link/<lingua>.html, config link_bio; a mano: tag Amazon Associates e GitHub Pages da /docs |
 | AdSense, modulo fiscale USA, pagamenti TikTok | ⬜ | a mano |
 | Piu' uscite al giorno (EN 5, IT/ES 4) per arrivare prima alle soglie | ✅ | pubblica.orari |

@@ -22,6 +22,12 @@ class TestLungo(unittest.TestCase):
         cat, nums = lungo.scegli_categoria(voci, set(range(1, 15)), [{"numeri": list(range(7, 15))}])
         self.assertEqual((cat, nums), ("A", [1, 2, 3, 4, 5, 6]))
 
+    def test_gruppo_con_la_lingua(self):
+        tutti = {"a": {"id": "2026-12-12_a", "scaletta": 7, "crediti": "x", "versioni": {"hi": {}}},
+                 "b": {"id": "2026-12-09_b", "scaletta": 7, "crediti": "x", "versioni": {"en": {}, "it": {}}}}
+        self.assertEqual(lungo.gruppo_di(7, tutti, "en")["id"], "2026-12-09_b")
+        self.assertEqual(lungo.gruppo_di(7, tutti, "hi")["id"], "2026-12-12_a")
+
     def test_capitoli_youtube(self):
         r = lungo.capitoli(["a", "b", "c"], [80.5, 70, 65])
         self.assertEqual(r, ["0:00 Intro", "0:04 a", "1:24 b", "2:34 c"])

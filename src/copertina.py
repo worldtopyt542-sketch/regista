@@ -14,7 +14,7 @@ def _sfumatura(path, pulita=False):
     y = np.linspace(0, 1, H)[:, None]
     # alto scuro fino al 30% (copre testata e numero dei video gia' montati), basso scuro dal 55%
     # fotogramma pulito (clip grezza): basta un velo in alto per il logo. Video gia' montato: copre fino al 35%
-    fine = (LOGO_Y + 150) / H if pulita else 0.35  # il velo copre tutto il logo
+    fine = (LOGO_Y + 150) / H  # il velo copre tutto il logo (i video montati arrivano gia' ritagliati, senza testata)
     a = np.clip(np.maximum(0.97 - np.maximum(y - fine, 0) / 0.08, (y - 0.55) / 0.3 * 0.9), 0, 0.97)
     rgba = np.zeros((H, W, 4), np.uint8)
     rgba[..., 3] = (np.repeat(a, W, 1) * 255).astype(np.uint8)
@@ -55,6 +55,12 @@ CENTRO_Y = 1345       # centro verticale del titolo
 LARGO_MAX = W - 200   # riga piu' lunga del titolo: lascia 100 px per lato
 MARGINE_X, MARGINE_Y = 56, 46  # aria fra testo e bordo del pannello
 BASSO_MAX = GRIGLIA_Y1 - 40  # il pannello del titolo non scende oltre
+ALTO_LOGO, SOTTO_LOGO = 140, 50  # altezza del logo in copertina (largo 520) e aria fra logo e trattino del titolo
+# Video gia' montato (pulita=False): si usa solo la parte destra-centrale del fotogramma, ingrandita. Fuori restano
+# classifica laterale dei Top 5 (a sinistra, x < ~420: niente spoiler), testata in alto, navicella e fonte in basso,
+# barra-cornice ai bordi. Il fotogramma e' quello d'inizio, prima che si sveli qualcosa.
+RITAGLIO_MONTATO = (0.39, 0.20, 0.58, 0.62)  # x, y, larghezza, altezza in frazioni del fotogramma
+SECONDO_MONTATO = 0.0  # primissimo fotogramma: il gancio (TOP 5, sottotitoli) entra dopo
 
 # Una copertina per social (Fra 12/12), ognuna per come quel social la mostra:
 # - instagram: griglia del profilo = centro 3:4 (y 240-1680), Reel 9:16 -> logo e titolo dentro il 3:4
@@ -109,14 +115,18 @@ def _ass(path, titolo, accento, box, font):
     import comune
     dim = round((132 if n <= 3 else 112 if n == 4 else 96) * comune.scala_font(font))  # Hindi: lettere come in Inter
     # a capo lo decide libass (righe bilanciate dentro LARGO_MAX); se una parola sola e' piu' larga, si rimpicciolisce
+    # e se il titolo e' troppo alto per lo spazio fra logo e fondo, si rimpicciolisce: mai puntini, mai fuori
+    alto_max = BASSO_MAX - (LOGO_Y + ALTO_LOGO + SOTTO_LOGO) - 2 * MARGINE_Y
     while True:
         with open(path, "w", encoding="utf-8") as f:
             f.write("\n".join(_intesta(font, dim) + [riga_t, ""]))
         x0, y0, x1, y1 = _ingombro(ass=path)
-        if x1 - x0 <= LARGO_MAX or dim <= 64:
+        if (x1 - x0 <= LARGO_MAX and y1 - y0 <= alto_max) or dim <= 56:
             break
-        dim -= 8
+        dim -= 6
     sopra = max(0, y1 + MARGINE_Y - BASSO_MAX)  # il pannello non esce dalla zona visibile del social
+    sotto = max(0, LOGO_Y + ALTO_LOGO + SOTTO_LOGO - (y0 - MARGINE_Y - sopra))  # ne' sale sopra il logo
+    sopra -= sotto
     if sopra:
         riga_t = riga_t.replace(f",{CENTRO_Y})}}", f",{CENTRO_Y - sopra})}}")
         y0, y1 = y0 - sopra, y1 - sopra
@@ -161,12 +171,14 @@ def _crea(sorgente, titolo, out, palette, secondo, cartella, pulita):
     sf = _sfumatura(base + "_sf.png", pulita)
     ingresso = ["-i", sorgente]
     if sorgente.lower().endswith((".mp4", ".mov", ".webm")):
-        t = secondo if secondo is not None else editor.durata(sorgente) * 0.7
+        t = secondo if secondo is not None else SECONDO_MONTATO if not pulita else editor.durata(sorgente) * 0.7
         ingresso = ["-ss", f"{t:.2f}"] + ingresso
+    rx = RITAGLIO_MONTATO
     lx0, ly0, lx1, ly1 = _ingombro(png=logo)  # il logo si centra su quello che si vede, non sul PNG intero
     editor.run(["ffmpeg", "-y", *ingresso, "-i", sf, "-i", logo, "-filter_complex",
-                f"[0:v]crop=iw-40:ih-40,scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"  # via la vecchia cornice
-                f"{'' if pulita else 'gblur=sigma=22,'}"  # video gia' montato: sfoca sottotitoli e classifica vecchi
+                f"[0:v]{'crop=iw-40:ih-40' if pulita else 'crop=iw*%s:ih*%s:iw*%s:ih*%s' % (rx[2], rx[3], rx[0], rx[1])},"
+                f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"  # via cornice, classifica e scritte
+                f"{'' if pulita else 'gblur=sigma=8,'}"  # video gia' montato: ammorbidisce lo zoom e i resti di scritte
                 f"eq=saturation=1.15:contrast=1.05[b];"
                 f"[b][1:v]overlay=0:0[c];[2:v]crop={lx1 - lx0}:{ly1 - ly0}:{lx0}:{ly0},scale=520:-1[l];[c][l]overlay=x=(W-w)/2:y={LOGO_Y},"
                 f"{editor.ass_filtro(ass)}[v]", "-map", "[v]", "-frames:v", "1", "-q:v", "2", out])
