@@ -191,13 +191,13 @@ def pubblica_uploadpost(percorso, titolo, desc, tags, canale, lingua, cfg):
     return r.text
 
 
-def scarica_video(token, file_id, g=None, lingua=None, tiktok=False):
+def scarica_video(token, file_id, g=None, lingua=None, tiktok=False, breve=False):
     """Il video da Telegram; se Telegram non lo da' (i bot scaricano solo fino a 20 MB: versioni lunghe TikTok,
     video lunghi) lo stesso file dalla Release 'anteprime', dove lo mette chi produce."""
     try:
         return scarica_da_tg(token, file_id)
     except Exception as e:
-        nome = nome_copertina(g, lingua, tiktok=tiktok, nomi=nomi_anteprime()) if g and lingua else None
+        nome = nome_copertina(g, lingua, tiktok=tiktok, nomi=nomi_anteprime(), breve=breve) if g and lingua else None
         if not nome:
             raise
         repo = os.environ.get("GITHUB_REPOSITORY", "")
@@ -226,7 +226,7 @@ def scarica_da_tg(token, file_id):
 _ASSET_ANTEPRIME = None
 
 
-def nome_copertina(g, lingua, tiktok=False, nomi=None):
+def nome_copertina(g, lingua, tiktok=False, nomi=None, breve=False):
     """Nome della copertina (.jpg nella Release 'anteprime') del video di quella lingua. I gruppi nuovi lo hanno
     salvato; per i vecchi si cerca per numero della scaletta (e Modifica), preferendo il giorno in cui e' stato creato."""
     v = (g.get("versioni") or {}).get(lingua) or {}
@@ -237,6 +237,8 @@ def nome_copertina(g, lingua, tiktok=False, nomi=None):
         nome = trovati[-1] if trovati else None
     if nome and tiktok:
         nome = nome.replace(".jpg", "_tiktok.jpg")
+    elif nome and breve:  # versione corta del canale di punta (fatti.py: <video>_breve.mp4 e le sue copertine)
+        nome = nome.replace(".jpg", "_breve.jpg")
     return nome
 
 
@@ -277,7 +279,7 @@ def nomi_anteprime():
 FOTOGRAMMI_COPERTINA = 2  # la copertina come primi fotogrammi (~0,07 s): le app la usano come anteprima del video
 
 
-def copertina_per(g, lingua, video, cfg, tiktok=False, nomi=None, piattaforma="instagram"):
+def copertina_per(g, lingua, video, cfg, tiktok=False, nomi=None, piattaforma="instagram", breve=False):
     """Copertina da mettere in testa al video, una per social (Fra 12/12: impaginata per come quel social la mostra,
     src/copertina.PIATTAFORME). Instagram dei video nuovi: quella della Release (fatta dalla clip pulita). TikTok,
     YouTube e i video creati prima di pubblica.copertine_centrate_dal: la rifaccio adesso dal video stesso.
@@ -285,7 +287,7 @@ def copertina_per(g, lingua, video, cfg, tiktok=False, nomi=None, piattaforma="i
     dal = cfg.get("copertine_centrate_dal")
     vecchio = bool(dal and (g.get("creato") or "")[:16] < dal)
     if piattaforma != "instagram" and not vecchio:  # video nuovi: quella del social fatta dalla clip pulita (fatti.py)
-        nome = nome_copertina(g, lingua, tiktok=tiktok, nomi=nomi)
+        nome = nome_copertina(g, lingua, tiktok=tiktok, nomi=nomi, breve=breve)
         pronta = scarica_copertina(nome.replace(".jpg", f"_cop_{piattaforma}.jpg")) if nome else None
         if pronta:
             return pronta
@@ -304,7 +306,7 @@ def copertina_per(g, lingua, video, cfg, tiktok=False, nomi=None, piattaforma="i
                 return out
         except Exception as e:
             print("   copertina non rifatta, uso quella vecchia:", str(e)[:160])
-    return scarica_copertina(nome_copertina(g, lingua, tiktok=tiktok, nomi=nomi))
+    return scarica_copertina(nome_copertina(g, lingua, tiktok=tiktok, nomi=nomi, breve=breve))
 
 
 def con_copertina(video, jpg):
@@ -693,6 +695,14 @@ def testi_gruppo(g, lingua):
     return v["titolo"], v.get("descrizione", ""), " ".join(v.get("hashtags") or []), credito, lingua
 
 
+def scegli_breve(st, v):
+    """Canale di punta (Fra 13/12): video da ~30 s e video piu' lunghi alternati. La corta esce se l'ultimo era lungo
+    e questo gruppo ce l'ha; senza corta esce la normale (e il turno dopo resta alla corta)."""
+    breve = bool(v.get("file_id_breve")) and st.get("punta_ultima") != "breve"
+    st["punta_ultima"] = "breve" if breve else "lunga"
+    return breve
+
+
 def programma_gruppo(token, st, g, cfg, avvisi, chi=""):
     """Mette in programma ogni lingua del gruppo che ha un canale; le altre le salta (e lo dice una volta)."""
     occupati = {p["slot"] for p in st["programmati"]} | set(st.get("slot_usati", []))
@@ -710,10 +720,11 @@ def programma_gruppo(token, st, g, cfg, avvisi, chi=""):
         if lingua == punta and quando - dt.datetime.now(dt.timezone.utc) < dt.timedelta(hours=24):
             primo = quando  # (se il canale di punta e' pieno per giorni, le altre lingue non restano ferme)
         occupati.add(slot)
-        st["programmati"].append({"gruppo": g["id"], "lingua": lingua, "file_id": v["file_id"], "msg": v.get("msg", ""),
-                                  "copie": v.get("copie", []), "file_id_tiktok": v.get("file_id_tiktok"),
-                                  "slot": slot, "quando": quando.astimezone(dt.timezone.utc).isoformat()})
-        righe.append(f"{lingua.upper()} {quando:%d/%m %H:%M}")
+        breve = lingua == punta and scegli_breve(st, v)
+        st["programmati"].append({"gruppo": g["id"], "lingua": lingua, "file_id": v["file_id_breve"] if breve else v["file_id"],
+                                  "msg": v.get("msg", ""), "copie": v.get("copie", []), "file_id_tiktok": v.get("file_id_tiktok"),
+                                  "breve": breve, "slot": slot, "quando": quando.astimezone(dt.timezone.utc).isoformat()})
+        righe.append(f"{lingua.upper()} {quando:%d/%m %H:%M}" + (" (30 s)" if breve else ""))
     st.setdefault("gruppi_fatti", []).append(g["id"])
     segna_gruppo(token, g, "🕒 " + (" · ".join(righe) or "nessun canale configurato") + (f" · da {chi}" if chi else ""))
 
@@ -993,18 +1004,18 @@ def main(attesa=0):
         chat_id, msg_id = (p.get("msg") or ":").split(":")
         try:
             g_pub = tutti.get(p.get("gruppo"))
-            video = scarica_video(token, p["file_id"], g_pub, p["lingua"])
+            video = scarica_video(token, p["file_id"], g_pub, p["lingua"], breve=bool(p.get("breve")))
             per_social = None
             if g_pub and cfg.get("copertina_primo_fotogramma", True):  # una copertina per social (Fra 12/12)
                 per_social = {srv: con_copertina(video, copertina_per(g_pub, p["lingua"], video, cfg, nomi=nomi_anteprime(),
-                                                                      piattaforma=srv))
+                                                                      piattaforma=srv, breve=bool(p.get("breve"))))
                               for srv in (p.get("solo") or cfg.get("piattaforme", ["tiktok", "instagram", "youtube"]))}
             if p.get("gruppo") in tutti:
                 testi = testi_gruppo(tutti[p["gruppo"]], p["lingua"])
             else:
                 testi = leggi_didascalia(p["caption"])
             lungo = None
-            if p.get("file_id_tiktok") and not cfg.get("prova"):
+            if p.get("file_id_tiktok") and not p.get("breve") and not cfg.get("prova"):
                 try:  # versione lunga per TikTok; se non si scarica, su TikTok va la corta
                     lungo = scarica_video(token, p["file_id_tiktok"], g_pub, p["lingua"], tiktok=True)
                     if g_pub and cfg.get("copertina_primo_fotogramma", True):
