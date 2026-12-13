@@ -767,6 +767,38 @@ def programma_gruppo(token, st, g, cfg, avvisi, chi=""):
     segna_gruppo(token, g, "🕒 " + (" · ".join(righe) or "nessun canale configurato") + (f" · da {chi}" if chi else ""))
 
 
+def avvio_punta(token, st, tutti, cfg, avvisi, adesso=None):
+    """Avvio del canale di punta (Fra 13/12): i video gia' rifatti SOLO in quella lingua (stessi soggetti usciti in
+    EN/IT/ES) escono da soli nell'ordine di config pubblica.avvio_punta.ordine (numeri della scaletta), senza ✅.
+    Ne tiene in programma al massimo 'in_coda' alla volta, cosi' i video nuovi (con la versione da 30 s) si alternano.
+    Un 👎 o la grafica vecchia lo saltano. Ritorna i gruppi messi in programma."""
+    a = cfg.get("avvio_punta") or {}
+    lingua, ordine = a.get("lingua"), a.get("ordine") or []
+    if not lingua or not ordine:
+        return []
+    adesso = adesso or dt.datetime.now(dt.timezone.utc)
+    in_coda = sum(1 for p in st["programmati"] if p.get("lingua") == lingua
+                  and dt.datetime.fromisoformat(p["quando"]) > adesso)
+    no = {f.get("gruppo") for f in st.get("feedback") or [] if f.get("voto") == "giu"}
+    fatti = []
+    for n in ordine:
+        if in_coda >= int(a.get("in_coda", 2)):
+            break
+        if any((tutti.get(g) or {}).get("scaletta") == n and set((tutti[g].get("versioni") or {})) == {lingua}
+               for g in st["gruppi_fatti"]):
+            continue  # quel soggetto e' gia' in programma o uscito nel canale di punta
+        adatti = sorted((g for g in tutti.values() if g.get("scaletta") == n and g["id"] not in st["gruppi_fatti"]
+                         and set(g.get("versioni") or {}) == {lingua} and (g["versioni"][lingua] or {}).get("file_id")
+                         and g["id"] not in no and comune.look_ok(g, {"pubblica": cfg})),
+                        key=lambda g: g.get("creato") or "", reverse=True)
+        if not adatti:
+            continue
+        programma_gruppo(token, st, adatti[0], cfg, avvisi, "🚀 avvio canale " + lingua.upper())
+        fatti.append(adatti[0]["id"])
+        in_coda += 1
+    return fatti
+
+
 def recupera(st, tutti, cfg, adesso=None):
     """Canale collegato tardi (Fra 12/12: Instagram ES): rimette in programma, SOLO su quei social, i video gia'
     pubblicati in quella lingua sugli altri canali, dal piu' vecchio, uno ogni 'ogni_ore'. Una volta sola per 'id'.
@@ -1028,6 +1060,7 @@ def main(attesa=0):
             programma_gruppo(token, st, tutti[gid], cfg, avvisi)
         if gid in tutti or gid in st["gruppi_fatti"]:
             st["in_attesa"].remove(gid)
+    avvio_punta(token, st, tutti, cfg, avvisi)  # Fra 13/12: il canale di punta parte da solo, in un ordine studiato
     for gid, g in tutti.items():
         if g.get("auto") and gid not in st["gruppi_fatti"] and auto_pronto(g, st, dt.datetime.now(dt.timezone.utc)):
             programma_gruppo(token, st, g, cfg, avvisi, "🧐 revisore" if (g.get("revisione") or {}).get("auto") else "")
