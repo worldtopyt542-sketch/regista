@@ -134,8 +134,7 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
     trad = scrittore.traduci(chiavi["gemini"], base, {k: v["nome"] for k, v in L.items() if k != "en"})
     trad["en"] = base
     out, lunghi = {}, {}
-    import ammiraglia
-    punta = ammiraglia.conf(cfg).get("lingua") if fcfg.get("breve_punta", True) else None
+    brevi_lingue = fcfg.get("breve_lingue") or []  # versione da ~30 s (Fra 13/12: alternata alle lunghe in ogni canale)
     for cod, lg in L.items():
         t = trad[cod]
         editor.LINGUA = cod
@@ -221,8 +220,8 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
                     print(f"   versione lunga {cod} scartata: su TikTok va la corta")
             except Exception as e:
                 print(f"   versione lunga {cod} non riuscita:", str(e)[:200])
-        brevi = scrittore.frasi_brevi(t["frasi"]) if cod == punta and not intero else None
-        if brevi and len(brevi) == len(segs):  # canale di punta: anche la versione da ~30 s, esce alternata (Fra 13/12)
+        brevi = scrittore.frasi_brevi(t["frasi"]) if cod in brevi_lingue and not intero else None
+        if brevi and len(brevi) == len(segs):  # anche la versione da ~30 s, esce alternata (Fra 13/12)
             try:
                 breve = video.replace(".mp4", "_breve.mp4")
                 print(f"  Lingua {cod}: versione corta (~30 s)")
