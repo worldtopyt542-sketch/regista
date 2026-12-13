@@ -187,6 +187,10 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
             import copertina
             copertina.crea(clip[-2] if len(clip) > 2 else clip[0], t["titolo"], video.replace(".mp4", ".jpg"),
                            var.get("palette"), cartella=cartella, pulita=True, secondo=1.0)
+            for soc in ("tiktok", "youtube"):  # una copertina per social, anche queste dalla clip pulita (Fra 12/12)
+                copertina.crea(clip[-2] if len(clip) > 2 else clip[0], t["titolo"],
+                               video.replace(".mp4", f"_cop_{soc}.jpg"), var.get("palette"), cartella=cartella,
+                               pulita=True, secondo=1.0, piattaforma=soc)
         except Exception as e:
             print("   copertina non riuscita:", str(e)[:200])
         out[cod] = (t, video, editor.critic(video, max_sec=100 if intero else cfg.get("durata_max", 45)))
@@ -197,6 +201,9 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
                 monta(frasi_l, lungo)
                 if os.path.exists(video.replace(".mp4", ".jpg")):
                     shutil.copy(video.replace(".mp4", ".jpg"), lungo.replace(".mp4", ".jpg"))
+                for soc in ("tiktok", "youtube"):
+                    if os.path.exists(video.replace(".mp4", f"_cop_{soc}.jpg")):
+                        shutil.copy(video.replace(".mp4", f"_cop_{soc}.jpg"), lungo.replace(".mp4", f"_cop_{soc}.jpg"))
                 minimo, massimo = fcfg.get("tiktok_secondi") or [61, 100]
                 if editor.durata(lungo) < minimo and editor.VELOCITA != "+0%":
                     # la traduzione e' uscita corta: stessa voce a ritmo normale (circa +10% di durata)

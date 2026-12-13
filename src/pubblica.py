@@ -283,7 +283,13 @@ def copertina_per(g, lingua, video, cfg, tiktok=False, nomi=None, piattaforma="i
     YouTube e i video creati prima di pubblica.copertine_centrate_dal: la rifaccio adesso dal video stesso.
     Se qualcosa va storto uso quella della Release."""
     dal = cfg.get("copertine_centrate_dal")
-    if piattaforma != "instagram" or (dal and (g.get("creato") or "")[:16] < dal):
+    vecchio = bool(dal and (g.get("creato") or "")[:16] < dal)
+    if piattaforma != "instagram" and not vecchio:  # video nuovi: quella del social fatta dalla clip pulita (fatti.py)
+        nome = nome_copertina(g, lingua, tiktok=tiktok, nomi=nomi)
+        pronta = scarica_copertina(nome.replace(".jpg", f"_cop_{piattaforma}.jpg")) if nome else None
+        if pronta:
+            return pronta
+    if piattaforma != "instagram" or vecchio:
         try:
             import copertina, editor
             titolo = ((g.get("versioni") or {}).get(lingua) or {}).get("titolo") or g.get("titolo", "")

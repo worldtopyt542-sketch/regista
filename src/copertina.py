@@ -166,6 +166,7 @@ def _crea(sorgente, titolo, out, palette, secondo, cartella, pulita):
     lx0, ly0, lx1, ly1 = _ingombro(png=logo)  # il logo si centra su quello che si vede, non sul PNG intero
     editor.run(["ffmpeg", "-y", *ingresso, "-i", sf, "-i", logo, "-filter_complex",
                 f"[0:v]crop=iw-40:ih-40,scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"  # via la vecchia cornice
+                f"{'' if pulita else 'gblur=sigma=22,'}"  # video gia' montato: sfoca sottotitoli e classifica vecchi
                 f"eq=saturation=1.15:contrast=1.05[b];"
                 f"[b][1:v]overlay=0:0[c];[2:v]crop={lx1 - lx0}:{ly1 - ly0}:{lx0}:{ly0},scale=520:-1[l];[c][l]overlay=x=(W-w)/2:y={LOGO_Y},"
                 f"{editor.ass_filtro(ass)}[v]", "-map", "[v]", "-frames:v", "1", "-q:v", "2", out])
