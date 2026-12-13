@@ -134,6 +134,8 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
     trad = scrittore.traduci(chiavi["gemini"], base, {k: v["nome"] for k, v in L.items() if k != "en"})
     trad["en"] = base
     out, lunghi = {}, {}
+    import ammiraglia
+    punta = ammiraglia.conf(cfg).get("lingua") if fcfg.get("breve_punta", True) else None
     for cod, lg in L.items():
         t = trad[cod]
         editor.LINGUA = cod
@@ -219,6 +221,22 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
                     print(f"   versione lunga {cod} scartata: su TikTok va la corta")
             except Exception as e:
                 print(f"   versione lunga {cod} non riuscita:", str(e)[:200])
+        brevi = scrittore.frasi_brevi(t["frasi"]) if cod == punta and not intero else None
+        if brevi and len(brevi) == len(segs):  # canale di punta: anche la versione da ~30 s, esce alternata (Fra 13/12)
+            try:
+                breve = video.replace(".mp4", "_breve.mp4")
+                print(f"  Lingua {cod}: versione corta (~30 s)")
+                monta(brevi, breve)
+                for suf in [".jpg"] + [f"_cop_{soc}.jpg" for soc in ("tiktok", "youtube")]:
+                    if os.path.exists(video.replace(".mp4", suf)):
+                        shutil.copy(video.replace(".mp4", suf), breve.replace(".mp4", suf))
+                minimo, massimo = fcfg.get("breve_secondi") or [12, 36]
+                if editor.critic(breve, max_sec=massimo, min_sec=minimo):
+                    lunghi[f"{cod}:breve"] = breve
+                else:
+                    print(f"   versione corta {cod} scartata ({editor.durata(breve):.0f} s)")
+            except Exception as e:
+                print(f"   versione corta {cod} non riuscita:", str(e)[:200])
     editor.LOOK = None
     editor.TESTA_BARRA = "stella"
     return out, crediti, lunghi
@@ -546,7 +564,8 @@ def main():
                                (f"✏️ Modifica {rif['modifica']} di \"{rif['gruppo'].get('titolo')}\". Correzioni applicate:\n"
                                 + "\n".join(f"• {c}" for c in rif["correzioni"]) + "\n\n" if rif else "")
                                + "🔎 Fonti da controllare prima di approvare:\n" + controlli + "\n\nVariante di prova: " + prova
-                               + (f"\n📱 TikTok: versione lunga ({', '.join(c.upper() for c in lunghi)}), oltre 60 s" if lunghi else ""),
+                               + (f"\n📱 TikTok: versione lunga ({', '.join(c.upper() for c in lunghi if ':' not in c)}), oltre 60 s" if any(':' not in c for c in lunghi) else "")
+                               + (f"\n⏱️ Versione corta da ~30 s ({', '.join(c.split(':')[0].upper() for c in lunghi if c.endswith(':breve'))}), esce alternata" if any(c.endswith(':breve') for c in lunghi) else ""),
                                lunghi))
             cartella = None  # i file servono fino all'invio
             if not differito:

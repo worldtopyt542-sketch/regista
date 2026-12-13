@@ -79,6 +79,7 @@ Aggiornato: 12 dicembre 2026
 | Descrizioni dei profili adattate al contenuto (spazio, fatti veri, fonti), EN/IT/ES | ⬜ | brand.bio in config.json, da incollare a mano |
 | Canale Hindi, canale di punta: lingua hi nella pipeline (traduzione in hindi parlato, voce hi-IN-MadhurNeural, font Mukta per la devanagari, copertine per social, orari India, hashtag hindi + inglesi, colore zafferano) | ⬜ | config lingue.hi, PR canale Hindi; da vedere al primo giro su Actions |
 | I video migliori prima sul canale Hindi (prima quelli gia' usciti in IT/EN/ES, i piu' visti davanti; poi classifiche estreme) | ⬜ | src/ammiraglia.py, workflow Off Scale Facts numero=ammiraglia lingue=hi |
+| Canale Hindi: video da ~30 s alternati a quelli piu' lunghi (versione corta del canale di punta) | ⬜ | scrittore.frasi_brevi, fatti.py <video>_breve.mp4, pubblica.scegli_breve |
 | Pagine HI su TikTok, Instagram, YouTube collegate a Buffer | ⬜ | account Buffer gratuito HI, secret BUFFER_API_KEY_HI gia' su GitHub (scade 12/12/2027, in config scadenze); scaletta n105-n108 con soggetti per l'India |
 | Foto profilo e copertina YouTube per lingua, modello ES con bollino nel colore del canale (2560x1440, testo nell'area sicura 1546x423) | ✅ | src/banner.py, src/profilo_social.py (bollino nel colore del canale, modello HI) |
 | Format What If (60-90 s, scenari con fisica vera, timbro "WHAT IF?"), scaletta n109-n118 in 4 lingue | ⬜ | formato whatif in fatti.py; prova n109 |
