@@ -28,6 +28,12 @@ class TestSoglie(unittest.TestCase):
         stat = {"post": {"a": {"lingua": "es", "data": adesso.isoformat(), "metriche": {"tiktok": {"views": 10}}}}}
         self.assertIn("10 / 50 views", statistiche.soglie(stat, {"tiktok": {"views_30": 50}}, adesso))
 
+    def test_canale_muto(self):
+        adesso = dt.datetime(2026, 12, 20, tzinfo=dt.timezone.utc)
+        stat = {"post": {str(i): {"lingua": "it", "data": adesso.isoformat(), "metriche": {"tiktok": {"views": 0}}}
+                         for i in range(4)}}
+        self.assertIn("TikTok IT: 4 post in 7 giorni e 0 views", statistiche.soglie(stat, adesso=adesso))
+
     def test_vuoto(self):
         self.assertIn("nessun post", statistiche.soglie({"post": {}}))
 
