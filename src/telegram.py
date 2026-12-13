@@ -147,12 +147,13 @@ def carica_lunghe(token, chat_id, gruppo, lunghi):
     subito. Non si votano: il ✅ del video corto vale anche per loro. Riempie versioni[cod]['file_id_tiktok']."""
     import carosello, comune
     chat = (chat_id if isinstance(chat_id, list) else comune.destinatari(chat_id))[0]
-    for cod, percorso in (lunghi or {}).items():
+    for chiave, percorso in (lunghi or {}).items():
+        cod, _, tipo = chiave.partition(":")  # "hi:breve" = versione corta del canale di punta (Fra 13/12)
         if cod not in gruppo.get("versioni", {}):
             continue
         try:
-            m = carosello.carica_e_cancella(token, chat, percorso, f"TikTok {cod.upper()}", video)
-            gruppo["versioni"][cod]["file_id_tiktok"] = m["video"]["file_id"]
+            m = carosello.carica_e_cancella(token, chat, percorso, f"{'Corta' if tipo else 'TikTok'} {cod.upper()}", video)
+            gruppo["versioni"][cod]["file_id_breve" if tipo == "breve" else "file_id_tiktok"] = m["video"]["file_id"]
         except Exception as e:
             print(f"   Telegram: versione lunga {cod} non caricata (su TikTok va la corta):", e)
     return gruppo

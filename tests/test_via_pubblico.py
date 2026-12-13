@@ -17,14 +17,16 @@ class ViaPubblico(unittest.TestCase):
         # senza la verifica di Google i video caricati via API restano privati: si passa da Buffer
         self.assertNotIn("youtube", self.cfg().get("diretto") or [])
 
-    def test_tre_uscite_al_giorno_nelle_fasce_di_punta(self):
+    def test_uscite_al_giorno_nelle_fasce_di_punta(self):
         cfg = self.cfg()
         for lingua in ("en", "it", "es"):
             o = cfg["orari"][lingua]
-            self.assertEqual(len(o["ore"]), 3, lingua)
+            self.assertTrue(3 <= len(o["ore"]) <= 5, lingua)  # Andrea 13/12: EN 5, IT/ES 4
             quando, slot = pubblica.prossimo_slot(lingua, set(), cfg)
             locale = quando.astimezone(ZoneInfo(o["tz"]))
-            self.assertIn(f"{locale:%H:%M}", o["ore"])
+            self.assertIn(f"{locale:%H:%M}", pubblica.ore_del_giorno(o, locale.date()))  # sab/dom: orari del weekend
+            for giorno in (o.get("giorni") or {}).values():
+                self.assertEqual(len(giorno), 3, lingua)
             self.assertGreater(quando, dt.datetime.now(dt.timezone.utc))
 
     def test_pubblico_su_tutte_le_piattaforme(self):

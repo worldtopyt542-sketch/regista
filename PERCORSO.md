@@ -79,6 +79,8 @@ Aggiornato: 12 dicembre 2026
 | Descrizioni dei profili adattate al contenuto (spazio, fatti veri, fonti), EN/IT/ES | ⬜ | brand.bio in config.json, da incollare a mano |
 | Canale Hindi, canale di punta: lingua hi nella pipeline (traduzione in hindi parlato, voce hi-IN-MadhurNeural, font Mukta per la devanagari, copertine per social, orari India, hashtag hindi + inglesi, colore zafferano) | ⬜ | config lingue.hi, PR canale Hindi; da vedere al primo giro su Actions |
 | I video migliori prima sul canale Hindi (prima quelli gia' usciti in IT/EN/ES, i piu' visti davanti; poi classifiche estreme) | ⬜ | src/ammiraglia.py, workflow Off Scale Facts numero=ammiraglia lingue=hi |
+| Video da ~30 s alternati a quelli piu' lunghi in ogni canale (Hindi per primo) | ⬜ | scrittore.frasi_brevi, fatti.breve_lingue, pubblica.scegli_breve |
+| Planning di pubblicazione: orari per giorno (weekend al mattino), fasi del canale nuovo (HI 1 -> 2 -> 3 al giorno), orari che imparano dalle views | ⬜ | config pubblica.orari (giorni, fasi), pubblica.ore_del_giorno, statistiche.orari_migliori |
 | Pagine HI su TikTok, Instagram, YouTube collegate a Buffer | ⬜ | account Buffer gratuito HI, secret BUFFER_API_KEY_HI gia' su GitHub (scade 12/12/2027, in config scadenze); scaletta n105-n108 con soggetti per l'India |
 | Foto profilo e copertina YouTube per lingua, modello ES con bollino nel colore del canale (2560x1440, testo nell'area sicura 1546x423) | ✅ | src/banner.py, src/profilo_social.py (bollino nel colore del canale, modello HI) |
 | Format What If (60-90 s, scenari con fisica vera, timbro "WHAT IF?"), scaletta n109-n118 in 4 lingue | ⬜ | formato whatif in fatti.py; prova n109 |
@@ -134,7 +136,7 @@ Milestone decisa da Fra il 12/12: per ora si resta su Buffer, poi software nostr
 | TikTok diretto dopo l'audit di TikTok (senza audit i post escono solo privati) | ⬜ | serve sito + privacy policy |
 | Buffer spento: tutte le lingue e piattaforme pubblicate dal nostro codice | ⬜ | |
 
-## Target 7 — Monetizzazione · **33%**
+## Target 7 — Monetizzazione · **40%**
 
 Piano di Fra del 12/12 (doc "Piano di monetizzazione Planet Off Scale"): TikTok paga solo oltre 1 minuto, YouTube dal 01/02/2027 vuole 8.000 ore o 20 milioni di views Shorts in 90 giorni, Instagram in Europa non paga le views.
 
@@ -146,6 +148,7 @@ Piano di Fra del 12/12 (doc "Piano di monetizzazione Planet Off Scale"): TikTok 
 | Format "Lungo" YouTube: compilation 16:9 settimanale dai Facts gia' fatti | ⬜ | src/lungo.py + workflow "Video lungo YouTube" (domenica), prova locale ok, da provare su Actions |
 | Pagina link in bio con affiliazioni spazio | ✅ | src/link_bio.py -> docs/link/<lingua>.html, config link_bio; a mano: tag Amazon Associates e GitHub Pages da /docs |
 | AdSense, modulo fiscale USA, pagamenti TikTok | ⬜ | a mano |
+| Piu' uscite al giorno (EN 5, IT/ES 4) per arrivare prima alle soglie | ✅ | pubblica.orari |
 | TikTok EN nel Creator Rewards (10.000 follower, 100.000 views in 30 giorni) | ⬜ | |
 | YouTube livello base (500 iscritti, 3 milioni di views Shorts in 90 giorni) | ⬜ | |
 | YouTube Partner Program (1.000 iscritti, 8.000 ore) | ⬜ | |
