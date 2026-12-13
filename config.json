@@ -372,11 +372,11 @@
    "es": "",
    "hi": ""
   },
-  "_orari": "Planning (Fra 13/12, doc 'Planning di pubblicazione'): ora LOCALE del pubblico. 'ore' = feriali; 'giorni' = sab/dom con il picco del mattino (TikTok domenica 9-13, Shorts venerdi' sera: dati Buffer 2026 su 52M post); 'fasi' = da quella data valgono quelle ore (canale nuovo: 1 al giorno, poi 2, poi 3). Con 30+ post maturi per lingua le views spostano gli orari (statistiche.orari_migliori); 'impara': false lo spegne.",
+  "_orari": "Planning (Fra 13/12, doc 'Planning di pubblicazione'): ora LOCALE del pubblico. 'ore' = feriali; 'giorni' = sab/dom con il picco del mattino (TikTok domenica 9-13, Shorts venerdi' sera: dati Buffer 2026 su 52M post); 'fasi' = da quella data valgono quelle ore (canale nuovo: 1 al giorno, poi 2, poi 3). Con 30+ post maturi per lingua le views spostano gli orari (statistiche.orari_migliori); 'impara': false lo spegne. Andrea 13/12 (guadagnare prima, soglia TikTok EN 10.000 follower e 100.000 views in 30 giorni): feriali EN 5, IT ed ES 4 con i video gia' fatti; se la coda si svuota si torna a 3.",
   "orari": {
-   "en": {"tz": "America/New_York", "ore": ["12:15", "17:30", "20:30"], "giorni": {"sab": ["10:00", "15:30", "20:00"], "dom": ["09:00", "13:00", "19:30"]}},
-   "it": {"tz": "Europe/Rome", "ore": ["13:15", "18:30", "21:15"], "giorni": {"sab": ["11:00", "16:30", "21:00"], "dom": ["10:00", "13:30", "21:00"]}},
-   "es": {"tz": "America/Mexico_City", "ore": ["13:30", "19:00", "21:30"], "giorni": {"sab": ["12:00", "17:00", "21:30"], "dom": ["10:00", "14:00", "21:00"]}},
+   "en": {"tz": "America/New_York", "ore": ["07:30", "12:15", "15:30", "17:30", "20:30"], "giorni": {"sab": ["10:00", "15:30", "20:00"], "dom": ["09:00", "13:00", "19:30"]}},
+   "it": {"tz": "Europe/Rome", "ore": ["07:45", "13:15", "18:30", "21:15"], "giorni": {"sab": ["11:00", "16:30", "21:00"], "dom": ["10:00", "13:30", "21:00"]}},
+   "es": {"tz": "America/Mexico_City", "ore": ["08:00", "13:30", "19:00", "21:30"], "giorni": {"sab": ["12:00", "17:00", "21:30"], "dom": ["10:00", "14:00", "21:00"]}},
    "hi": {"tz": "Asia/Kolkata", "ore": ["19:30"], "_ore": "canale nuovo (12/12): 1 al giorno la prima settimana, 2 dal 19/12, 3 dal 26/12. India: picchi 7-9 e 19-22 IST, domenica sera forte",
           "fasi": [{"dal": "2026-12-19", "ore": ["08:30", "20:00"], "giorni": {"dom": ["10:00", "20:30"]}},
                    {"dal": "2026-12-26", "ore": ["08:30", "13:00", "20:00"], "giorni": {"sab": ["10:00", "14:00", "20:30"], "dom": ["10:00", "14:00", "20:30"]}}]}
