@@ -190,6 +190,13 @@ def views_social(stat, lingua, social, giorni, adesso):
                for p in stat["post"].values() if p["lingua"] == lingua and p["data"] >= limite)
 
 
+def post_social(stat, lingua, social, giorni, adesso):
+    """Quanti post di quella lingua hanno metriche lette su quel social negli ultimi `giorni`."""
+    limite = (adesso - dt.timedelta(days=giorni)).isoformat()
+    return sum(1 for p in stat["post"].values()
+               if p["lingua"] == lingua and p["data"] >= limite and social in (p.get("metriche") or {}))
+
+
 def _quando(manca, ritmo):
     if manca <= 0:
         return "raggiunta ✅"
@@ -230,6 +237,11 @@ def soglie(stat, cfg=None, adesso=None):
         righe.append(f"• Instagram: {_n(i30)} views in 30 gg · regali a {_n(s['instagram']['follower'])} follower (in app)")
         if t7:
             righe.append(f"  TikTok 100.000 in 30 gg: {_quando(s['tiktok']['views_30'] - t30, t7 / 7)}")
+        for social in ("tiktok", "youtube", "instagram"):  # canale muto: post usciti ma zero views (account da controllare)
+            n = post_social(stat, l, social, 7, adesso)
+            if n >= 3 and not views_social(stat, l, social, 7, adesso):
+                righe.append(f"  ⚠️ {NOMI[social]} {l.upper()}: {n} post in 7 giorni e 0 views: controlla l'account in app "
+                             "(restrizioni, account nuovo in prova, video privati)")
     return "\n".join(righe)[:4000]
 
 

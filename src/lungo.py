@@ -69,9 +69,11 @@ def migliori_video(assets, lingua):
     return {n: a for n, (_, a) in scelta.items()}
 
 
-def gruppo_di(n, tutti):
-    """Il gruppo piu' recente di quel numero di scaletta (titoli tradotti e crediti)."""
+def gruppo_di(n, tutti, lingua=None):
+    """Il gruppo piu' recente di quel numero di scaletta (titoli tradotti e crediti), prima quelli con quella lingua."""
     gs = [g for g in tutti.values() if g.get("scaletta") == n and g.get("crediti")]
+    con = [g for g in gs if lingua in (g.get("versioni") or {})]
+    gs = con or gs
     return max(gs, key=lambda g: g["id"]) if gs else None
 
 
@@ -283,7 +285,7 @@ def monta(lingua, numeri, cat, assets, tutti, cartella):
     video = migliori_video(assets, lingua)
     scelti = []
     for n in numeri:
-        g = gruppo_di(n, tutti)
+        g = gruppo_di(n, tutti, lingua)
         if n in video and g:  # senza crediti non si pubblica (licenze)
             v = (g.get("versioni") or {}).get(lingua) or {}
             scelti.append((n, video[n], v.get("titolo") or g.get("titolo", f"#{n}"), g.get("crediti", "")))
@@ -328,15 +330,18 @@ def main():
     assets = asset_anteprime()
     tutti = comune.gruppi()
     lingue = [l.strip() for l in a.lingue.split(",") if l.strip()]
-    disponibili = set(migliori_video(assets, lingue[0])) & {g.get("scaletta") for g in tutti.values() if g.get("crediti")}
-    cat, numeri = scegli_categoria(voci, disponibili, fatti, a.categoria)
-    if not cat:
-        print("Lungo: non ci sono abbastanza video pronti e mai usati")
-        return
-    print(f"Lungo: categoria {cat}, numeri {numeri}")
+    con_crediti = {g.get("scaletta") for g in tutti.values() if g.get("crediti")}
     cartella = tempfile.mkdtemp(prefix="lungo_")
     usciti = []
     for l in lingue:
+        # categoria scelta per lingua: ogni canale ha i suoi video nella Release e i suoi numeri gia' usati (13/12:
+        # con la scelta unica sull'hindi, EN/IT/ES restavano senza video)
+        disponibili = set(migliori_video(assets, l)) & con_crediti
+        cat, numeri = scegli_categoria(voci, disponibili, [x for x in fatti if x.get("lingua") == l], a.categoria)
+        if not cat:
+            print(f"   {l}: non ci sono abbastanza video pronti e mai usati in un lungo")
+            continue
+        print(f"Lungo {l}: categoria {cat}, numeri {numeri}")
         r = monta(l, numeri, cat, assets, tutti, cartella)
         if not r:
             continue
