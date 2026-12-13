@@ -4,7 +4,7 @@ name: Video lungo YouTube
 # (Release anteprime), per fare ore di visione su YouTube. Esce nella Release "lunghi" + messaggio Telegram.
 on:
   schedule:
-    - cron: "0 9 * * 0"   # domenica mattina
+    - cron: "17 9 * * 0"  # domenica mattina (non allo scoccare dell'ora: il 13/12 GitHub ha saltato il giro delle 9:00)
   workflow_dispatch:
     inputs:
       categoria:
