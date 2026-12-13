@@ -55,6 +55,40 @@ def leggi_didascalia(cap):
     return righe[0], desc, tags, canale, lingua
 
 
+GIORNI = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"]
+
+
+def ore_del_giorno(o, giorno, imparate=None):
+    """Planning (Fra 13/12): orari di quella lingua per quel giorno. config orari.<lingua>:
+    - "ore": orari di base (ora locale del pubblico);
+    - "fasi": [{"dal": "AAAA-MM-GG", "ore": [...]}] -> da quella data valgono quelle (es. canale nuovo: 1 al giorno, poi 3);
+    - "giorni": {"sab": [...], "dom": [...]} -> quel giorno della settimana orari diversi (weekend: picco al mattino),
+      anche dentro una fase;
+    - imparate: orari migliori letti dalle views (statistiche.orari_migliori), sostituiscono quelli di base, non il weekend."""
+    ore, giorni = list(o.get("ore") or []), o.get("giorni") or {}
+    for f in sorted(o.get("fasi") or [], key=lambda f: f.get("dal", "")):
+        if f.get("dal", "9") <= giorno.isoformat():
+            ore, giorni = list(f.get("ore") or ore), f.get("giorni") or giorni
+    giorno_sett = giorni.get(GIORNI[giorno.weekday()])
+    if giorno_sett:
+        return sorted(giorno_sett)
+    if imparate:
+        usate = {h[:2] for h in imparate}
+        ore = sorted((list(imparate) + [h for h in ore if h[:2] not in usate])[:len(ore)])
+    return ore
+
+
+def ore_imparate(lingua, o):
+    """Orari che le views hanno premiato per quella lingua (statistiche.json -> orari_migliori), se orari.<lingua>.impara."""
+    if not o.get("impara", True):
+        return None
+    try:
+        stat = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "statistiche.json")))
+        return (stat.get("orari_migliori") or {}).get(lingua) or None
+    except Exception:
+        return None
+
+
 def prossimo_slot(lingua, occupati, cfg, dopo=None):
     """Prossimo orario di punta libero di quella lingua. dopo: mai prima di questo istante (canale di punta)."""
     if cfg.get("prova"):  # prova: pubblica al prossimo giro (entro 15 min), non aspetta l'orario di punta
@@ -63,9 +97,10 @@ def prossimo_slot(lingua, occupati, cfg, dopo=None):
     o = (cfg.get("orari") or {}).get(lingua) or ORARI.get(lingua) or ORARI["en"]
     tz = ZoneInfo(o["tz"])
     ora = dt.datetime.now(tz)
+    imparate = ore_imparate(lingua, o)
     for d in range(60):
         g = (ora + dt.timedelta(days=d)).date()
-        for hm in o["ore"]:
+        for hm in ore_del_giorno(o, g, imparate):
             h, m = map(int, hm.split(":"))
             t = dt.datetime(g.year, g.month, g.day, h, m, tzinfo=tz)
             k = f"{lingua}|{t.astimezone(dt.timezone.utc).isoformat()}"
@@ -695,11 +730,14 @@ def testi_gruppo(g, lingua):
     return v["titolo"], v.get("descrizione", ""), " ".join(v.get("hashtags") or []), credito, lingua
 
 
-def scegli_breve(st, v):
-    """Canale di punta (Fra 13/12): video da ~30 s e video piu' lunghi alternati. La corta esce se l'ultimo era lungo
-    e questo gruppo ce l'ha; senza corta esce la normale (e il turno dopo resta alla corta)."""
-    breve = bool(v.get("file_id_breve")) and st.get("punta_ultima") != "breve"
-    st["punta_ultima"] = "breve" if breve else "lunga"
+def scegli_breve(st, v, lingua="hi"):
+    """Planning (Fra 13/12): in ogni canale video da ~30 s e video piu' lunghi alternati. La corta esce se l'ultimo
+    di quella lingua era lungo e questo gruppo ce l'ha; senza corta esce la normale (il turno dopo resta alla corta)."""
+    ultime = st.setdefault("ultima_durata", {})
+    if "punta_ultima" in st:  # (prima del 13/12 solo il canale di punta)
+        ultime.setdefault("hi", st.pop("punta_ultima"))
+    breve = bool(v.get("file_id_breve")) and ultime.get(lingua) != "breve"
+    ultime[lingua] = "breve" if breve else "lunga"
     return breve
 
 
@@ -720,7 +758,7 @@ def programma_gruppo(token, st, g, cfg, avvisi, chi=""):
         if lingua == punta and quando - dt.datetime.now(dt.timezone.utc) < dt.timedelta(hours=24):
             primo = quando  # (se il canale di punta e' pieno per giorni, le altre lingue non restano ferme)
         occupati.add(slot)
-        breve = lingua == punta and scegli_breve(st, v)
+        breve = scegli_breve(st, v, lingua)
         st["programmati"].append({"gruppo": g["id"], "lingua": lingua, "file_id": v["file_id_breve"] if breve else v["file_id"],
                                   "msg": v.get("msg", ""), "copie": v.get("copie", []), "file_id_tiktok": v.get("file_id_tiktok"),
                                   "breve": breve, "slot": slot, "quando": quando.astimezone(dt.timezone.utc).isoformat()})

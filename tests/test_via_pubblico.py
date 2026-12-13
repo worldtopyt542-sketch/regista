@@ -24,7 +24,9 @@ class ViaPubblico(unittest.TestCase):
             self.assertEqual(len(o["ore"]), 3, lingua)
             quando, slot = pubblica.prossimo_slot(lingua, set(), cfg)
             locale = quando.astimezone(ZoneInfo(o["tz"]))
-            self.assertIn(f"{locale:%H:%M}", o["ore"])
+            self.assertIn(f"{locale:%H:%M}", pubblica.ore_del_giorno(o, locale.date()))  # sab/dom: orari del weekend
+            for giorno in (o.get("giorni") or {}).values():
+                self.assertEqual(len(giorno), 3, lingua)
             self.assertGreater(quando, dt.datetime.now(dt.timezone.utc))
 
     def test_pubblico_su_tutte_le_piattaforme(self):

@@ -298,6 +298,39 @@ def confronti(posts):
     return sorted(out, key=lambda c: -c["rapporto"])
 
 
+MINIMO_ORARI = 30  # post maturi di una lingua prima di spostare i suoi orari
+
+
+def orari_migliori(posts, cfg, adesso=None):
+    """Planning che impara (Fra 13/12): per ogni lingua con abbastanza post, gli orari (ora locale del pubblico) con
+    le views mediane piu' alte. Solo fra gli orari provati (min 3 post l'uno), e un orario nuovo entra solo se batte
+    del 20% il peggiore di quelli in uso. {lingua: ["19:30", ...]}"""
+    from zoneinfo import ZoneInfo
+    adesso = adesso or dt.datetime.now(dt.timezone.utc)
+    limite = (adesso - dt.timedelta(hours=ETA_MINIMA_ORE)).isoformat()
+    orari = (cfg.get("pubblica") or {}).get("orari") or {}
+    out = {}
+    for lingua, o in orari.items():
+        lista = [p for p in (posts.values() if isinstance(posts, dict) else posts)
+                 if p.get("lingua") == lingua and p.get("data", "9") <= limite and p.get("aggiornato")]
+        if len(lista) < MINIMO_ORARI or not o.get("tz"):
+            continue
+        per_ora = {}
+        for p in lista:
+            t = dt.datetime.fromisoformat(p["data"]).astimezone(ZoneInfo(o["tz"]))
+            per_ora.setdefault(f"{t:%H}", []).append(p.get("views", 0))
+        mediane = {h: statistics.median(v) for h, v in per_ora.items() if len(v) >= MINIMO}
+        in_uso = {hm[:2]: hm for hm in o.get("ore") or []}
+        if not mediane or not in_uso:
+            continue
+        peggiore = min((mediane.get(h, 0) for h in in_uso), default=0)
+        scelte = sorted(mediane, key=lambda h: -mediane[h])
+        ore = [in_uso.get(h, f"{h}:30") for h in scelte if h in in_uso or mediane[h] >= 1.2 * peggiore]
+        if ore:
+            out[lingua] = ore[:max(len(in_uso), 1)]
+    return out
+
+
 SPIEGA = {"titolo_numero": ("Titles WITH a number", "Titles WITHOUT a number"),
           "titolo_domanda": ("Titles ending with a question", "Titles that are statements"),
           "titolo_corto": ("Short titles (<=45 chars)", "Longer titles (>45 chars)"),
@@ -443,6 +476,9 @@ def main():
     stat["confronti"] = confronti(posts)
     stat["lezioni"] = scrivi_lezioni(stat["confronti"])
     stat["stile"] = stile_da_views(stat["confronti"])
+    stat["orari_migliori"] = orari_migliori(stat["post"], carica(CONFIG, {}))
+    if stat["orari_migliori"]:
+        print("Orari migliori dalle views:", json.dumps(stat["orari_migliori"]))
     oggi = dt.date.today()
     settimanale = stat.get("ultimo_resoconto", "") <= (oggi - dt.timedelta(days=7)).isoformat()
     if settimanale:
