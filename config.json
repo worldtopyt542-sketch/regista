@@ -370,11 +370,11 @@
    "es": "",
    "hi": ""
   },
-  "_orari": "3 uscite al giorno per lingua nelle fasce di punta: account nuovi, conta la costanza non la quantita'. Si sale a 4-5 quando i numeri crescono.",
+  "_orari": "Uscite al giorno per lingua nelle fasce di punta. Andrea 13/12 (guadagnare prima): EN 5 (spinta verso il Creator Rewards TikTok: 10.000 follower, 100.000 views in 30 giorni), IT ed ES 4. I video gia' fatti (pausa_nuovi) bastano; se la coda si svuota si torna a 3.",
   "orari": {
-   "en": {"tz": "America/New_York", "ore": ["12:15", "17:30", "20:30"]},
-   "it": {"tz": "Europe/Rome", "ore": ["13:15", "18:30", "21:15"]},
-   "es": {"tz": "America/Mexico_City", "ore": ["13:30", "19:00", "21:30"]},
+   "en": {"tz": "America/New_York", "ore": ["07:30", "12:15", "15:30", "17:30", "20:30"]},
+   "it": {"tz": "Europe/Rome", "ore": ["07:45", "13:15", "18:30", "21:15"]},
+   "es": {"tz": "America/Mexico_City", "ore": ["08:00", "13:30", "19:00", "21:30"]},
    "hi": {"tz": "Asia/Kolkata", "ore": ["19:30"], "_ore": "account nuovo: 1 al giorno la prima settimana, poi 13:00, 19:30, 21:45"}
   },
   "_ammiraglia": "Fra 12/12: canale di punta. I video migliori (views vere da statistiche.json, poi le classifiche estreme: piu' caldi, mortali, freddi, veloci) si fanno PRIMA in questa lingua (workflow Off Scale Facts: numero=ammiraglia, lingue=hi) e, nei gruppi con tutte le lingue, questa lingua esce per prima: le altre mai prima del suo orario. 'massimo' = quanti video della scaletta rifare nella catena.",
