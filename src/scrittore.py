@@ -105,6 +105,18 @@ def frasi_lunghe(s):
     return [s.get("hook", "")] + [f"{it['testo'].strip()} {it['extra'].strip()}" for it in items] + [s.get("finale", "")]
 
 
+def frasi_brevi(frasi, quota=0.8):
+    """Versione corta (~30 s) per il canale di punta (Fra 13/12: alternare video da 30 s e piu' lunghi): stesso gancio,
+    di ogni altra frase solo la prima proposizione. None se non accorcia almeno del 20%."""
+    import re
+    if not frasi:
+        return None
+    brevi = [frasi[0]] + [re.split(r"(?<=[.!?।])\s+", (f or "").strip())[0] for f in frasi[1:]]
+    if sum(len(f.split()) for f in brevi) > quota * sum(len((f or "").split()) for f in frasi):
+        return None
+    return brevi
+
+
 def errori_lungo(s):
     frasi = frasi_lunghe(s)
     if not frasi:

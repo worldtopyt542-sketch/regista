@@ -134,6 +134,7 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
     trad = scrittore.traduci(chiavi["gemini"], base, {k: v["nome"] for k, v in L.items() if k != "en"})
     trad["en"] = base
     out, lunghi = {}, {}
+    brevi_lingue = fcfg.get("breve_lingue") or []  # versione da ~30 s (Fra 13/12: alternata alle lunghe in ogni canale)
     for cod, lg in L.items():
         t = trad[cod]
         editor.LINGUA = cod
@@ -187,6 +188,10 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
             import copertina
             copertina.crea(clip[-2] if len(clip) > 2 else clip[0], t["titolo"], video.replace(".mp4", ".jpg"),
                            var.get("palette"), cartella=cartella, pulita=True, secondo=1.0)
+            for soc in ("tiktok", "youtube"):  # una copertina per social, anche queste dalla clip pulita (Fra 12/12)
+                copertina.crea(clip[-2] if len(clip) > 2 else clip[0], t["titolo"],
+                               video.replace(".mp4", f"_cop_{soc}.jpg"), var.get("palette"), cartella=cartella,
+                               pulita=True, secondo=1.0, piattaforma=soc)
         except Exception as e:
             print("   copertina non riuscita:", str(e)[:200])
         out[cod] = (t, video, editor.critic(video, max_sec=100 if intero else cfg.get("durata_max", 45)))
@@ -197,6 +202,9 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
                 monta(frasi_l, lungo)
                 if os.path.exists(video.replace(".mp4", ".jpg")):
                     shutil.copy(video.replace(".mp4", ".jpg"), lungo.replace(".mp4", ".jpg"))
+                for soc in ("tiktok", "youtube"):
+                    if os.path.exists(video.replace(".mp4", f"_cop_{soc}.jpg")):
+                        shutil.copy(video.replace(".mp4", f"_cop_{soc}.jpg"), lungo.replace(".mp4", f"_cop_{soc}.jpg"))
                 minimo, massimo = fcfg.get("tiktok_secondi") or [61, 100]
                 if editor.durata(lungo) < minimo and editor.VELOCITA != "+0%":
                     # la traduzione e' uscita corta: stessa voce a ritmo normale (circa +10% di durata)
@@ -212,6 +220,22 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
                     print(f"   versione lunga {cod} scartata: su TikTok va la corta")
             except Exception as e:
                 print(f"   versione lunga {cod} non riuscita:", str(e)[:200])
+        brevi = scrittore.frasi_brevi(t["frasi"]) if cod in brevi_lingue and not intero else None
+        if brevi and len(brevi) == len(segs):  # anche la versione da ~30 s, esce alternata (Fra 13/12)
+            try:
+                breve = video.replace(".mp4", "_breve.mp4")
+                print(f"  Lingua {cod}: versione corta (~30 s)")
+                monta(brevi, breve)
+                for suf in [".jpg"] + [f"_cop_{soc}.jpg" for soc in ("tiktok", "youtube")]:
+                    if os.path.exists(video.replace(".mp4", suf)):
+                        shutil.copy(video.replace(".mp4", suf), breve.replace(".mp4", suf))
+                minimo, massimo = fcfg.get("breve_secondi") or [12, 36]
+                if editor.critic(breve, max_sec=massimo, min_sec=minimo):
+                    lunghi[f"{cod}:breve"] = breve
+                else:
+                    print(f"   versione corta {cod} scartata ({editor.durata(breve):.0f} s)")
+            except Exception as e:
+                print(f"   versione corta {cod} non riuscita:", str(e)[:200])
     editor.LOOK = None
     editor.TESTA_BARRA = "stella"
     return out, crediti, lunghi
@@ -539,7 +563,8 @@ def main():
                                (f"✏️ Modifica {rif['modifica']} di \"{rif['gruppo'].get('titolo')}\". Correzioni applicate:\n"
                                 + "\n".join(f"• {c}" for c in rif["correzioni"]) + "\n\n" if rif else "")
                                + "🔎 Fonti da controllare prima di approvare:\n" + controlli + "\n\nVariante di prova: " + prova
-                               + (f"\n📱 TikTok: versione lunga ({', '.join(c.upper() for c in lunghi)}), oltre 60 s" if lunghi else ""),
+                               + (f"\n📱 TikTok: versione lunga ({', '.join(c.upper() for c in lunghi if ':' not in c)}), oltre 60 s" if any(':' not in c for c in lunghi) else "")
+                               + (f"\n⏱️ Versione corta da ~30 s ({', '.join(c.split(':')[0].upper() for c in lunghi if c.endswith(':breve'))}), esce alternata" if any(c.endswith(':breve') for c in lunghi) else ""),
                                lunghi))
             cartella = None  # i file servono fino all'invio
             if not differito:
