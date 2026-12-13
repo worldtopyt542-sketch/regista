@@ -61,6 +61,24 @@ class TestCopertinaRifatta(unittest.TestCase):
             finally:
                 pubblica.scarica_copertina, copertina.crea = vero, vero_crea
 
+    def test_social_dalla_clip_pulita(self):
+        """Video nuovi: TikTok e YouTube prendono la loro copertina dalla Release (fatta dalla clip senza scritte);
+        se manca la si rifa' dal video."""
+        import copertina, tempfile
+        vero, vero_crea = pubblica.scarica_copertina, copertina.crea
+        copertina.crea = lambda src, titolo, out, *a, **k: open(out, "wb").write(b"x" * 2000)
+        g = {"creato": "2026-12-13T03:00:00", "versioni": {"hi": {"titolo": "T", "copertina": "c_hi.jpg"}}}
+        cfg = {"copertine_centrate_dal": "2026-12-11T21:05"}
+        try:
+            for srv in ("tiktok", "youtube"):
+                pubblica.scarica_copertina = lambda nome: "release:" + str(nome)
+                v = os.path.join(tempfile.mkdtemp(), "v.mp4")
+                self.assertEqual(pubblica.copertina_per(g, "hi", v, cfg, piattaforma=srv), f"release:c_hi_cop_{srv}.jpg")
+                pubblica.scarica_copertina = lambda nome: None
+                self.assertTrue(pubblica.copertina_per(g, "hi", v, cfg, piattaforma=srv).endswith(f"v_cop_{srv}.jpg"))
+        finally:
+            pubblica.scarica_copertina, copertina.crea = vero, vero_crea
+
     def test_nuovo_dalla_release(self):
         out, chiamate = self._prova("2026-12-12T03:00:00")
         self.assertEqual(out, "release:c_it.jpg")
