@@ -393,5 +393,16 @@
   "tiktok": {"views_30": 100000, "follower": 10000},
   "youtube": {"iscritti_base": 500, "shorts_90_base": 3000000, "iscritti": 1000, "shorts_90": 20000000, "ore": 8000},
   "instagram": {"follower": 500}
+ },
+ "_link_bio": "Pagina link in bio con affiliazioni (Andrea 13/12, src/link_bio.py -> docs/link/<lingua>.html, GitHub Pages da /docs). tag = ID Amazon Associates del mercato: vuoto = link senza guadagno. Ricerche, non prodotti precisi: i link non scadono e non vanno ricontrollati.",
+ "link_bio": {
+  "en": {"mercato": "amazon.com", "tag": "", "titolo": "Explore the universe from home", "nota": "As an Amazon Associate I earn from qualifying purchases. Same price for you.",
+   "voci": [["🔭", "Beginner telescopes", "beginner telescope"], ["📚", "Best space books", "astronomy books"], ["🌌", "Galaxy projectors", "galaxy star projector"], ["🪐", "Solar system models", "solar system model kit"], ["🚀", "Space LEGO sets", "lego space"], ["🗺️", "Star maps", "planisphere star map"]]},
+  "it": {"mercato": "amazon.it", "tag": "", "titolo": "Esplora l'universo da casa", "nota": "In qualità di Affiliato Amazon ricevo un guadagno dagli acquisti idonei. Per te il prezzo non cambia.",
+   "voci": [["🔭", "Telescopi per iniziare", "telescopio principianti"], ["📚", "Libri sullo spazio", "libri astronomia"], ["🌌", "Proiettori di galassie", "proiettore galassia stelle"], ["🪐", "Modelli del sistema solare", "modellino sistema solare"], ["🚀", "LEGO spazio", "lego spazio"], ["🗺️", "Mappe del cielo", "planisfero celeste"]]},
+  "es": {"mercato": "amazon.es", "tag": "", "titolo": "Explora el universo desde casa", "nota": "Como Afiliado de Amazon, obtengo ingresos por las compras adscritas. Para ti el precio no cambia.",
+   "voci": [["🔭", "Telescopios para empezar", "telescopio principiantes"], ["📚", "Libros del espacio", "libros astronomia"], ["🌌", "Proyectores de galaxias", "proyector galaxia estrellas"], ["🪐", "Maquetas del sistema solar", "maqueta sistema solar"], ["🚀", "LEGO espacio", "lego espacio"], ["🗺️", "Mapas del cielo", "planisferio celeste"]]},
+  "hi": {"mercato": "amazon.in", "tag": "", "titolo": "घर बैठे ब्रह्मांड देखो", "nota": "As an Amazon Associate I earn from qualifying purchases. आपके लिए कीमत वही रहती है।",
+   "voci": [["🔭", "शुरुआत के लिए टेलीस्कोप", "telescope for beginners"], ["📚", "स्पेस की किताबें", "astronomy books"], ["🌌", "गैलेक्सी प्रोजेक्टर", "galaxy star projector"], ["🪐", "सौर मंडल मॉडल", "solar system model"], ["🚀", "LEGO स्पेस", "lego space"], ["🗺️", "तारों का नक्शा", "star map planisphere"]]}
  }
 }
