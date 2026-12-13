@@ -4,7 +4,7 @@ La strada del canale, a target. Le percentuali contano solo cio' che e' **verifi
 Actions o pubblicato davvero). Formato rigido: `## Target N — nome · **X%**` e righe con ✅ o ⬜, perche' la
 mappa di Fra (Egghead) lo legge con uno script. Lo aggiornate tutti e due, nella stessa PR del lavoro.
 
-Aggiornato: 12 dicembre 2026
+Aggiornato: 13 dicembre 2026
 
 ---
 
@@ -110,6 +110,7 @@ Aggiornato: 12 dicembre 2026
 | Copertine leggibili sia nei Reel (9:16) sia nella griglia del profilo Instagram (centro 3:4): logo e titolo dentro y 240-1680 | ⬜ | copertina.LOGO_Y, GRIGLIA_Y0/Y1 |
 | Video creati prima delle copertine centrate: la copertina si rifa' dal video al momento di pubblicare | ⬜ | pubblica.copertina_per, config pubblica.copertine_centrate_dal |
 | Una copertina per social (Instagram 3:4, TikTok lontano da didascalia e icone, YouTube Shorts intero) | ⬜ | copertina.PIATTAFORME, pubblica.copertina_per |
+| Copertine senza spoiler (13/12): niente classifica dei Top 5, barra o scritte dal video montato; titolo che si rimpicciolisce finche' sta fra logo e fondo, mai puntini | ⬜ | copertina.RITAGLIO_MONTATO, copertina.ALTO_LOGO, tests/test_copertina_spoiler.py |
 | Instagram ES collegato tardi: i video ES gia' usciti vanno solo su Instagram, uno ogni 3 ore | ⬜ | config pubblica.recupera, pubblica.recupera |
 | Insight nei log: views di ogni post per social, totali per lingua/formato/ora, canali YouTube | ✅ | statistiche.insight |
 | Domanda finale nei testi dei post per far commentare (0 commenti nei primi 21 post) | ⬜ | testi_post.DOMANDA |
