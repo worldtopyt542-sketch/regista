@@ -116,6 +116,7 @@ Aggiornato: 14 dicembre 2026
 | Instagram ES collegato tardi: i video ES gia' usciti vanno solo su Instagram, uno ogni 3 ore | ⬜ | config pubblica.recupera, pubblica.recupera |
 | Insight nei log: views di ogni post per social, totali per lingua/formato/ora, canali YouTube | ✅ | statistiche.insight |
 | Domanda finale nei testi dei post per far commentare (0 commenti nei primi 21 post) | ⬜ | testi_post.DOMANDA |
+| Fonti in due righe corte in fondo al post e una curiosita' extra vera al loro posto (Fra 14/12) | ⬜ | testi_post.fonti_breve, testi_post.bonus, bonus_post.json |
 | Copertine dei video gia pubblicati: YouTube via thumbnails.set, Instagram/TikTok lista da cambiare a mano su Telegram | ⬜ | workflow "Copertine dei video gia pubblicati" |
 | Video con 👍 + commento rifatti come "Modifica 1, 2, 3..." con tutte le correzioni (max 3 per giro) | ✅ | src/fatti.py rifiniture |
 | Pubblicatore che si rilancia da solo a fine giro: il carosello non resta mai senza risposta | ✅ | pubblica.yml |
