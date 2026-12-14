@@ -966,6 +966,10 @@ def main(attesa=0):
         dato = q.get("data", "")
         msg = q["message"]
         chi = nome_di(q.get("from") or {})
+        if dato.startswith("cs:"):  # caroselli a slide (src/caroselli.py): ✅/❌ sotto l'album
+            import caroselli
+            caroselli.bottone(token, st, q, chi)
+            continue
         if dato.startswith("car:"):  # carosello: un video alla volta, 👍/👎 per passare al prossimo
             gid_car = dato.split(":")[2] if dato.count(":") >= 2 else None
             dato = carosello.bottone(token, st, q, tutti, lambda voto: salva_feedback(token, st, u, gid_car, voto))
@@ -1068,6 +1072,11 @@ def main(attesa=0):
         tg(token, "sendMessage", chat_id=chat, text="ℹ️ Nessun canale per: " + ", ".join(sorted(avvisi)).upper()
            + ". Aggiungi gli id in config.json → pubblica.canali (lista: workflow 'Buffer - diagnosi').")
 
+    try:  # caroselli a slide approvati (Fra 14/12): Instagram + TikTok foto, uno al giorno per lingua
+        import caroselli
+        caroselli.giro(st, cfg)
+    except Exception as e:
+        print("   caroselli:", str(e)[:300])
     adesso = dt.datetime.now(dt.timezone.utc)
     for p in [p for p in st["programmati"] if dt.datetime.fromisoformat(p["quando"]) <= adesso]:
         voce = {"data": adesso.isoformat(), "lingua": p["lingua"], "esito": "ok", "yt": [],

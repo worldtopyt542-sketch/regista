@@ -1,0 +1,54 @@
+name: Caroselli (Instagram + TikTok foto)
+
+on:
+  schedule:
+    - cron: "17 3 * * *"   # uno al giorno: soggetti della scaletta gia' fatti in video (contenuti che piacevano)
+  workflow_dispatch:
+    inputs:
+      numero:
+        description: "Numeri della scaletta (12, 39,40 o 39-41); vuoto = i prossimi gia' fatti in video"
+        default: ""
+      quanti:
+        description: "Quanti caroselli (se numero e' vuoto)"
+        default: "1"
+      lingue:
+        description: "Solo queste lingue (es. hi); vuoto = tutte"
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: caroselli
+  cancel-in-progress: false
+
+env:
+  STATO_CHIAVE: ${{ secrets.STATO_CHIAVE }}
+
+jobs:
+  produci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stato del bot (ramo stato)
+        run: .github/carica-stato.sh archivio.json linee_guida.json statistiche.json caroselli
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Installa librerie Python
+        run: pip install -q -r requirements.txt
+      - name: Crea i caroselli (testi Gemini, foto NASA, slide per social) e li manda su Telegram
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+          PYTHONUNBUFFERED: "1"
+          NUMERO: ${{ github.event.inputs.numero }}
+          QUANTI: ${{ github.event.inputs.quanti }}
+          LINGUE: ${{ github.event.inputs.lingue }}
+        run: python src/caroselli.py
+      - name: Salva i caroselli (ramo stato)
+        if: always()
+        run: .github/salva-stato.sh "Caroselli $(date -u +%F)" caroselli

@@ -4,7 +4,7 @@ La strada del canale, a target. Le percentuali contano solo cio' che e' **verifi
 Actions o pubblicato davvero). Formato rigido: `## Target N — nome · **X%**` e righe con ✅ o ⬜, perche' la
 mappa di Fra (Egghead) lo legge con uno script. Lo aggiornate tutti e due, nella stessa PR del lavoro.
 
-Aggiornato: 13 dicembre 2026
+Aggiornato: 14 dicembre 2026
 
 ---
 
@@ -85,6 +85,7 @@ Aggiornato: 13 dicembre 2026
 | Pagine HI su TikTok, Instagram, YouTube collegate a Buffer | ⬜ | account Buffer gratuito HI, secret BUFFER_API_KEY_HI gia' su GitHub (scade 12/12/2027, in config scadenze); scaletta n105-n108 con soggetti per l'India |
 | Foto profilo e copertina YouTube per lingua, modello ES con bollino nel colore del canale (2560x1440, testo nell'area sicura 1546x423) | ✅ | src/banner.py, src/profilo_social.py (bollino nel colore del canale, modello HI) |
 | Format What If (60-90 s, scenari con fisica vera, timbro "WHAT IF?"), scaletta n109-n118 in 4 lingue | ⬜ | formato whatif in fatti.py; prova n109 |
+| Caroselli a slide (Instagram 4:5 + TikTok foto 9:16): copertina senza spoiler, 5 fatti con foto NASA, domanda finale; uno al giorno per lingua, auto dopo 6 h se nessuno mette ❌ | ⬜ | src/caroselli.py, workflow "Caroselli"; prova n001 |
 
 ## Target 5 — Crescita misurata · **0%**
 

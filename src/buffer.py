@@ -109,6 +109,28 @@ def pubblica(url_video, titolo, testo, servizi=("tiktok", "instagram", "youtube"
     return esiti
 
 
+def pubblica_carosello(url_immagini, titolo, testo, servizi=("instagram", "tiktok"), ammessi=None):
+    """Carosello di foto (Instagram post a slide, TikTok foto): l'ordine della lista e' l'ordine delle slide."""
+    esiti = []
+    for c in canali():
+        if c["service"] not in servizi or c["isDisconnected"]:
+            continue
+        if ammessi is not None and c["id"] not in ammessi:
+            continue
+        meta = {"instagram": {"instagram": {"type": "post", "shouldShareToFeed": True}},
+                "tiktok": {"tiktok": {"title": titolo[:90]}}}.get(c["service"], {})
+        inp = {"channelId": c["id"], "text": testo, "mode": "shareNow", "schedulingType": "automatic",
+               "assets": [{"image": {"url": u}} for u in url_immagini[:10]], "metadata": meta}
+        try:
+            r = gql(CREA, {"i": inp})["createPost"]
+            ok = r["__typename"] == "PostActionSuccess"
+            esiti.append({"servizio": c["service"], "ok": ok, **({"id": r["post"]["id"]} if ok else
+                                                                {"errore": f"{r['__typename']}: {r.get('message', '')}"})})
+        except Exception as e:
+            esiti.append({"servizio": c["service"], "ok": False, "errore": str(e)[:500]})
+    return esiti
+
+
 def visualizzazioni(post_ids):
     """Somma delle views dei post Buffer (se l'API le espone)."""
     tot = 0
