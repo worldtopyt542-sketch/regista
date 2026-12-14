@@ -410,5 +410,7 @@
    "voci": [["🔭", "Telescopios para empezar", "telescopio principiantes"], ["📚", "Libros del espacio", "libros astronomia"], ["🌌", "Proyectores de galaxias", "proyector galaxia estrellas"], ["🪐", "Maquetas del sistema solar", "maqueta sistema solar"], ["🚀", "LEGO espacio", "lego espacio"], ["🗺️", "Mapas del cielo", "planisferio celeste"]]},
   "hi": {"mercato": "amazon.in", "tag": "", "titolo": "घर बैठे ब्रह्मांड देखो", "nota": "As an Amazon Associate I earn from qualifying purchases. आपके लिए कीमत वही रहती है।",
    "voci": [["🔭", "शुरुआत के लिए टेलीस्कोप", "telescope for beginners"], ["📚", "स्पेस की किताबें", "astronomy books"], ["🌌", "गैलेक्सी प्रोजेक्टर", "galaxy star projector"], ["🪐", "सौर मंडल मॉडल", "solar system model"], ["🚀", "LEGO स्पेस", "lego space"], ["🗺️", "तारों का नक्शा", "star map planisphere"]]}
- }
+ },
+ "_caroselli": "Caroselli a slide (Fra 14/12, src/caroselli.py, workflow 'Caroselli'): Instagram 4:5 + TikTok foto 9:16, uno al giorno per lingua dopo ora_utc (ore_utc per lingua). auto = true: escono anche senza ✅ dopo attesa_ore (il ❌ li ferma).",
+ "caroselli": {"attivo": true, "al_giorno": 1, "ora_utc": 14, "ore_utc": {"hi": 12}, "auto": true, "attesa_ore": 6, "piattaforme": ["instagram", "tiktok"]}
 }

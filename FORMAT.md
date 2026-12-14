@@ -28,6 +28,7 @@ template grafico. Per un canale nuovo si cambiano solo brand, ricerche, temi e `
 | **Top 5** | stesso video CC BY | countdown di 5 momenti con voce narrante | 2/giorno (EN) | `src/top5.py` |
 | **Cosmic Drift** (prova) | galassie e nebulose generate da noi, pianeti 3D, foto NASA grandi | ~40 s di viaggio lento e contemplativo: 4 inquadrature in dissolvenza, musica chill originale, zero testo o un nome piccolo per inquadratura | da decidere | `src/ambient.py` |
 | **Off Scale Facts** | NASA (pubblico dominio) + ESA/Hubble, ESA/Webb, ESO (CC BY 4.0) + Pixabay/Pexels | 5 fatti veri "fuori scala" con voce narrante e fonti da controllare | 1/giorno × lingue | `src/fatti.py` |
+| **Caroselli** | stessi soggetti della scaletta gia' fatti in video + foto NASA (pubblico dominio) | 7 slide da sfogliare: copertina col gancio (mai il #1), 5 fatti, domanda e "salva"; Instagram 1080x1350 e TikTok foto 1080x1920 (zona sicura) | 1/giorno × lingue | `src/caroselli.py` |
 
 Un ✅ su Telegram approva **tutte le lingue** del video. Con `pubblica.auto_pubblica_sopra` (es. 75) le clip con
 punteggio alto e Critic OK vanno in programma da sole. Ogni lingua esce sui **suoi** canali (`pubblica.canali`).
@@ -132,3 +133,15 @@ stesso video, capitolo e titolo a sinistra, logo e handle a destra, intro col ti
 descrizione. Nessun video nuovo: un numero usato in un lungo non torna (archivio.json -> lunghi).
 Consegna: Release "lunghi" + Telegram; si carica a mano su YouTube finche' l'upload via API resta privato.
 
+
+
+## Caroselli (Fra 14/12)
+
+Post a slide per Instagram (4:5) e TikTok (modalita' foto, 9:16): l'algoritmo dei caroselli spinge salvataggi e
+condivisioni, che contano per la crescita e non costano nulla. Ogni giorno il workflow "Caroselli" prende un soggetto
+della scaletta gia' fatto in video (contenuti che piacevano), Gemini scrive 5 fatti brevi con numeri veri, ogni slide ha
+una foto NASA (pubblico dominio, credito nel post) e la grafica del brand (colore del canale, logo, contatore 2/7).
+Copertina: titolo corto senza tagli, mai lo spoiler del #1. Le slide vanno nella Release `caroselli-AAAAMM`, l'album
+arriva su Telegram con ✅/❌; il Pubblicatore (`caroselli.giro`) li pubblica via Buffer uno al giorno per lingua dopo
+`caroselli.ora_utc`. Con `caroselli.auto` escono da soli dopo `attesa_ore` se nessuno mette ❌.
+Prova locale: `python src/caroselli.py anteprima` (PNG in anteprima/caroselli/). Prova vera: workflow "Caroselli" con `numero`.
