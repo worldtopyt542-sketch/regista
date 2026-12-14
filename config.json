@@ -348,7 +348,7 @@
   "recupera": {"id": "instagram-es-2026-12-12", "lingue": {"es": ["instagram"]}, "ogni_ore": 3},
   "_riordina": "cambia questa data per far ripartire una volta sola il riordino su Telegram (via i video rimandati, solo carosello)",
   "riordina": "2026-12-10",
-  "_proposta_giornaliera": "ogni giorno a quest'ora (fuso) il bot propone N video da pubblicare: prima quelli con 👍 (ne basta uno), poi i piu' recenti mai votati. Nessuno esce senza ✅. Togli 'ora' per spegnerla.",
+  "_proposta_giornaliera": "ogni giorno a quest'ora (fuso) il bot apre a tutti il carosello di /vota: prima i video con 👍 (ne basta uno), poi i mai votati, poi gli altri da decidere. Nessuno esce senza ✅. Togli 'ora' per spegnerla.",
   "proposta_giornaliera": {"ora": "13:00", "fuso": "Europe/Rome", "quanti": 5},
   "servizio": "buffer",
   "diretto": [],

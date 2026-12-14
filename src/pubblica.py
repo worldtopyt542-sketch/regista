@@ -466,23 +466,33 @@ def auto_pronto(g, st, adesso):
     return adesso >= arrivo + dt.timedelta(hours=ore)
 
 
-def proponi(token, st, tutti, membri, quanti, riempi=False):
-    """I migliori N: prima quelli con soli 👍 (ne basta uno: l'altro puo' non aver votato), poi, con riempi=True,
-    i piu' recenti mai votati, cosi' il sistema non si ferma anche se nessuno vota. Basta un ✅ per pubblicarli."""
-    scelti = classifica(st, tutti, membri)[:quanti]
-    votati = len(scelti)
-    if riempi and len(scelti) < quanti:
-        scelti += [g for g in mai_votati(st, tutti) if g not in scelti][:quanti - len(scelti)]
-    if not scelti:
-        for c in membri:
-            tg(token, "sendMessage", chat_id=c, text="🏆 Nessun video da proporre: tutti decisi o con un 👎. Aspettate i prossimi.")
-        return 0
-    righe = [f"{i + 1}. {'' if i < votati else '🆕 '}{g['titolo']}" for i, g in enumerate(scelti)]
+def ordine_vota(st, tutti, membri):
+    """Ordine dell'unico carosello /vota (Fra 14/12: Vota, Revisiona e Proponi erano la stessa cosa): prima i video
+    con soli 👍 (💚 in cima), poi i mai votati (punteggio del revisore piu' alto prima), poi tutti gli altri da decidere."""
+    ordine = [g["id"] for g in classifica(st, tutti, membri) + mai_votati(st, tutti)]
+    ordine += [g["id"] for g in in_sospeso(st, tutti) if g["id"] not in ordine]
+    return list(dict.fromkeys(ordine))
+
+
+def vota(token, st, chat, tutti, membri, titolo="🗳 Video da decidere"):
+    """/vota (e i vecchi /revisiona, /proponi): tutti i video non pubblicati ne' scartati nel carosello, uno alla volta,
+    nell'ordine di ordine_vota. 👍/👎 = voto, ✅ = pubblica, ⚙️ = modifiche."""
+    gids = ordine_vota(st, tutti, membri)
+    su = len(classifica(st, tutti, membri))
+    testo = f"{titolo}: {{n}} video, uno alla volta qui sotto" + (f" (i primi {su} hanno gia' un 👍)" if su else "") \
+        + ". Basta il ✅ di uno per pubblicare."
+    return carosello.revisiona(token, st, chat, tutti, membri, gids, testo)
+
+
+def proponi(token, st, tutti, membri, quanti=None, riempi=False):
+    """Proposta del giorno: apre a ogni membro lo stesso carosello di /vota (niente piu' video sciolti in chat)."""
+    n = 0
     for c in membri:
-        tg(token, "sendMessage", chat_id=c, text=f"🏆 {len(scelti)} video da pubblicare: prima quelli con 👍 "
-           "(💚 = piace a tutti e due)" + (", poi 🆕 i piu' recenti non ancora votati" if votati < len(scelti) else "")
-           + ". Basta il ✅ di uno per pubblicarli:\n" + "\n".join(righe))
-    return rimanda(token, st, tutti, membri, quanti, scelti)
+        try:
+            n = vota(token, st, c, tutti, membri, "🏆 Proposta del giorno")
+        except Exception as e:
+            print("   proposta:", c, e)
+    return n
 
 
 def ora_della_proposta(cfg, adesso):
@@ -697,7 +707,7 @@ def testo_scaletta(st, tutti, cfg, adesso=None, cache=None, massimo=25):
     prossimi = sorted((p for p in st.get("programmati") or [] if dt.datetime.fromisoformat(p["quando"]) > adesso),
                       key=lambda p: p["quando"])
     if not prossimi:
-        return "🗓 Niente in programma. Approva i video con ✅ dal carosello (/revisiona)."
+        return "🗓 Niente in programma. Approva i video con ✅ dal carosello (/vota)."
     cache = {} if cache is None else cache
     giorni = ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"]
     righe = [f"🗓 SCALETTA: {len(prossimi)} post in programma (ora italiana)"]
@@ -717,9 +727,8 @@ def testo_scaletta(st, tutti, cfg, adesso=None, cache=None, massimo=25):
     return "\n".join(righe)[:4000]
 
 
-COMANDI = [{"command": "revisiona", "description": "Tutti i video ancora da decidere, uno alla volta"},
+COMANDI = [{"command": "vota", "description": "Video da decidere, uno alla volta: prima i 👍, poi i nuovi"},
            {"command": "scaletta", "description": "Prossimi post: quando e su quali piattaforme"},
-           {"command": "vota", "description": "Carosello dei video non ancora votati"},
            {"command": "soglie", "description": "Quanto manca alla monetizzazione, per lingua e social"}]
 
 
@@ -929,19 +938,15 @@ def main(attesa=0):
                 st["coda_link"] = list(dict.fromkeys(st["coda_link"] + nuovi))[-50:]
                 tg(token, "sendMessage", chat_id=m["chat"]["id"],
                    text=f"📥 {len(nuovi)} link in coda per il clipper (licenza verificata prima di clippare).")
-            elif testo.startswith("/proponi"):
-                proponi(token, st, tutti, membri, min(int((re.findall(r"\d+", testo) or ["5"])[0]), 20))
-            elif testo.startswith("/revisiona") or testo.startswith("/da_revisionare") \
-                    or testo.strip().lower() in ("da revisionare", "revisiona"):
-                carosello.revisiona(token, st, m["chat"]["id"], tutti, membri, [g["id"] for g in reversed(in_sospeso(st, tutti))])
+            elif testo.startswith(("/vota", "/revisiona", "/da_revisionare", "/proponi")) \
+                    or testo.strip().lower() in ("vota", "da revisionare", "revisiona", "proponi"):
+                vota(token, st, m["chat"]["id"], tutti, membri)  # un solo comando (Fra 14/12)
             elif testo.startswith("/scaletta") or testo.strip().lower() == "scaletta":
                 tg(token, "sendMessage", chat_id=m["chat"]["id"], text=testo_scaletta(st, tutti, cfg))
             elif testo.startswith("/soglie") or testo.strip().lower() == "soglie":
                 import statistiche
                 tg(token, "sendMessage", chat_id=m["chat"]["id"],
                    text=statistiche.soglie(statistiche.carica_stato(), carica(CONFIG, {}).get("soglie")))
-            elif testo.startswith("/vota"):
-                carosello.avvia(token, st, m["chat"]["id"], tutti, membri)
             elif testo.startswith("/rimanda"):
                 n = int((re.findall(r"\d+", testo) or ["5"])[0])
                 rimanda(token, st, tutti, membri, min(n, 30))
@@ -1143,7 +1148,7 @@ def main(attesa=0):
     if membri and st.get("ultima_proposta") != oggi_locale and ora_della_proposta(cfg, adesso):
         st["ultima_proposta"] = oggi_locale  # una volta al giorno, anche se nessuno ha votato
         try:
-            proponi(token, st, tutti, membri, int((cfg.get("proposta_giornaliera") or {}).get("quanti", 5)), riempi=True)
+            proponi(token, st, tutti, membri)
         except Exception as e:
             print("   proposta del giorno:", e)
     if membri and st.get("ultimo_controllo_scadenze") != adesso.date().isoformat():  # una volta al giorno
