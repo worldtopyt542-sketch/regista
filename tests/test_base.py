@@ -438,6 +438,8 @@ class BotCondiviso(unittest.TestCase):
                     mock.patch.object(pubblica, "RADICE", d), mock.patch.object(comune, "PRONTE", os.path.join(d, "pronte")), \
                     mock.patch.object(pubblica.requests, "get", return_value=risposta), \
                     mock.patch.object(pubblica, "_tg", side_effect=lambda t, m, **k: inviati.append((m, k)) or {"message_id": next(n)}), \
+                    mock.patch("carosello._tg", side_effect=lambda t, m, **k: inviati.append((m, k)) or {"message_id": next(n)}), \
+                    mock.patch("comune.look_ok", lambda g: True), \
                     mock.patch.dict(os.environ, {"TELEGRAM_BOT_TOKEN": "x"}):
                 pubblica.main()
                 gia = len(inviati)
@@ -445,9 +447,11 @@ class BotCondiviso(unittest.TestCase):
             testi = [k.get("text", "") for m, k in inviati if m == "sendMessage"]
             proposta = [t for t in testi if t.startswith("🏆")]
             self.assertEqual(len(proposta), 2)  # una per membro
-            self.assertIn("1. g1", proposta[0])  # un solo 👍 basta
-            self.assertIn("🆕 g2", proposta[0])  # mai votato: proposto lo stesso
-            self.assertNotIn("g3", proposta[0])  # ha un 👎
+            self.assertIn("i primi 1 hanno gia' un 👍", proposta[0])
+            # Fra 14/12: la proposta apre il carosello di /vota: prima il 👍 (ne basta uno), poi il mai votato, il 👎 in fondo
+            coda = comune.carica(os.path.join(d, "pubblica.json"), {})["carosello"]["1"]
+            self.assertEqual((coda.get("mostrato") or {}).get("gid"), "g1")
+            self.assertEqual(coda["coda"], ["g1", "g2", "g3"])
             self.assertEqual(len(inviati), gia)
 
     def test_scarta_vecchi(self):

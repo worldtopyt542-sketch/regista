@@ -202,7 +202,7 @@ def avvia(token, st, chat, tutti, membri):
     disegna(token, st, chat, tutti, membri, in_fondo=True)
 
 
-def revisiona(token, st, chat, tutti, membri, gids):
+def revisiona(token, st, chat, tutti, membri, gids, testo=None):
     """/revisiona: nel carosello tutti i video ancora da decidere (anche quelli gia' votati), non pubblicati ne' scartati."""
     vecchi = sostituiti(tutti)
     s = stato_di(st, chat)
@@ -211,8 +211,8 @@ def revisiona(token, st, chat, tutti, membri, gids):
     if not s["coda"]:
         _tg(token, "sendMessage", chat_id=chat, text="🎉 Nessun video da revisionare: tutti pubblicati o scartati.")
         return 0
-    _tg(token, "sendMessage", chat_id=chat, text=f"🔎 {len(s['coda'])} video da revisionare (non pubblicati ne' scartati), "
-        "uno alla volta qui sotto.")
+    _tg(token, "sendMessage", chat_id=chat, text=(testo or "🔎 {n} video da revisionare (non pubblicati ne' scartati), "
+        "uno alla volta qui sotto.").format(n=len(s["coda"])))
     disegna(token, st, chat, tutti, membri, in_fondo=True)
     return len(s["coda"])
 

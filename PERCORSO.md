@@ -106,6 +106,7 @@ Aggiornato: 14 dicembre 2026
 | Pausa sui video nuovi (Fra 10/12): si rifanno solo i video gia fatti col look nuovo, finche non ne pubblichiamo diversi | ✅ | config fatti.pausa_nuovi |
 | Carosello: pulsante ⚙️ Modifiche (testo o vocale, solo questo video o default per tutti i prossimi) al posto di 👍 + commento | ✅ | carosello.modifica_salvata, fatti.trascrivi_modifiche |
 | Bot: /revisiona (tutti i video ancora da decidere nel carosello) e /scaletta (prossimi post, ora e piattaforme) | ✅ | carosello.revisiona, pubblica.testo_scaletta |
+| Un solo comando /vota (Fra 14/12): Vota, Revisiona e Proponi uniti in un carosello, prima i 👍, poi i mai votati, poi gli altri; anche la proposta del giorno lo apre | ⬜ | pubblica.vota, pubblica.ordine_vota |
 | Zona sicura comune a TikTok, Reels e Shorts: bollino, titolo, fonte, navicella e chiusura fuori da barre e pulsanti delle app | ✅ | editor.SICURA_SU/GIU/DX, chiusura |
 | Copertina come primi 2 fotogrammi di ogni video pubblicato (Buffer non ha un campo copertina; thumbnailOffset 0) | ✅ | pubblica.con_copertina |
 | Copertine leggibili sia nei Reel (9:16) sia nella griglia del profilo Instagram (centro 3:4): logo e titolo dentro y 240-1680 | ⬜ | copertina.LOGO_Y, GRIGLIA_Y0/Y1 |
