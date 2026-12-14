@@ -2,7 +2,8 @@
 hashtag, crediti): nessuna chiamata in piu' a Gemini, vale anche per i video gia' pronti.
 - YouTube: titolo con un'emoji del soggetto; in descrizione #shorts + 2 hashtag del soggetto (YouTube mostra i primi 3).
 - TikTok: prima riga gancio con emoji, 4 hashtag del soggetto + quello del brand, niente #shorts.
-- Instagram: prima riga d'impatto, invito a salvare e condividere (spinge la diffusione), 5 hashtag, niente #shorts."""
+- Instagram: prima riga d'impatto, invito a salvare e condividere (spinge la diffusione), 5 hashtag, niente #shorts.
+- Tutti (Fra 14/12): fonti in due righe corte in fondo (fonti_breve) e una curiosita' extra vera (bonus)."""
 
 # emoji del soggetto: la prima regola che trova una parola (in EN, IT o ES) nel titolo o nella descrizione
 EMOJI = [
@@ -35,6 +36,107 @@ DOMANDA = {
     "hi": "💬 आपको सबसे ज़्यादा किसने चौंकाया? कमेंट में बताइए 👇",
 }
 FISSI = {"#shorts", "#short"}
+
+
+# ---------- fonti in breve (Fra 14/12: troppe righe di fonti su Instagram) ----------
+# Una riga "📚 Fonti: NASA, ESA, Wikipedia" (dove abbiamo verificato i dati) e una "🎥 Video: ..." (chi ha girato
+# le immagini). I CC BY tengono autore, licenza e link corto (CC BY lo chiede); NASA, Pexels e Pixabay solo il nome.
+FONTI_SEP = "\n\n📚"  # fatti.con_fonti: da qui in giu' la descrizione ha i siti delle verifiche
+ETICHETTE = {
+    "en": ("Sources", "Video", "public domain", "original animation", "not endorsed by NASA", "Bonus fact", "edited"),
+    "it": ("Fonti", "Video", "pubblico dominio", "animazione originale", "NASA non sponsorizza il canale", "Curiosità extra", "modificato"),
+    "es": ("Fuentes", "Video", "dominio público", "animación original", "sin respaldo de NASA", "Dato extra", "editado"),
+    "hi": ("स्रोत", "वीडियो", "पब्लिक डोमेन", "ओरिजिनल एनिमेशन", "NASA इस चैनल का समर्थन नहीं करता", "बोनस तथ्य", "एडिट किया गया"),
+}
+SITI = {"nasa.gov": "NASA", "esa.int": "ESA", "eso.org": "ESO", "wikipedia.org": "Wikipedia", "jpl.nasa.gov": "NASA",
+        "esahubble.org": "ESA/Hubble", "esawebb.org": "ESA/Webb", "space.com": "Space.com", "britannica.com": "Britannica",
+        "noaa.gov": "NOAA", "spacex.com": "SpaceX", "isro.gov.in": "ISRO", "nationalgeographic.com": "National Geographic",
+        "science.nasa.gov": "NASA", "cnes.fr": "CNES", "jaxa.jp": "JAXA", "nature.com": "Nature", "sciencedirect.com": "ScienceDirect"}
+
+
+def _etichette(lingua):
+    return ETICHETTE.get(lingua) or ETICHETTE["en"]
+
+
+def _corto(url):
+    import re
+    return re.sub(r"^https?://(www\.)?", "", url.strip()).rstrip("/")
+
+
+def _sito(dominio):
+    d = _corto(dominio).split("/")[0].lower()
+    for k, v in sorted(SITI.items(), key=lambda kv: -len(kv[0])):
+        if d == k or d.endswith("." + k):
+            return v
+    return d
+
+
+def corpo_e_fonti(desc):
+    """(descrizione senza i siti delle verifiche, nomi dei siti) da una descrizione di fatti.con_fonti."""
+    desc = desc or ""
+    i = desc.find(FONTI_SEP)
+    if i < 0:
+        return desc, []
+    riga = desc[i + len(FONTI_SEP):].strip().split("\n")[0]
+    siti = riga.split(":", 1)[-1] if ":" in riga else riga
+    nomi = [_sito(s) for s in siti.split(",") if s.strip()]
+    return desc[:i].rstrip(), list(dict.fromkeys(nomi))
+
+
+def _video(credito):
+    """[(nome, cc_by, link)] e se c'e' NASA, da qualunque formato di crediti (clipper, fatti, ambient, caroselli)."""
+    import re
+    out, nasa = [], False
+    for r in (credito or "").splitlines():
+        r = r.strip().lstrip("-• ").strip()
+        if not r or r.endswith(":") and len(r) < 25:
+            continue
+        basso = r.lower()
+        if "does not endorse" in basso or basso.startswith("license:") or "nasa footage is public domain" in basso:
+            nasa = nasa or "nasa" in basso
+            continue
+        r = re.sub(r"^(🎥|📸)\s*(footage|images|original)?:?\s*", "", r, flags=re.I)
+        url = (re.search(r"https?://\S+", r) or [None])[0]
+        cc = "cc by" in basso or "creativecommons" in basso or "\" by " in r  # clipper: solo YouTube CC BY
+        if "\" by " in r:  # clipper: Original: "titolo" by Autore — url
+            nome = r.rsplit("\" by ", 1)[-1].split(" — ")[0].strip()
+        elif "nasa" in basso.split(":")[0] or (url and "nasa.gov" in url and not cc):
+            nome, nasa = "NASA", True
+        elif "pexels" in basso:
+            nome = "Pexels"
+        elif "pixabay" in basso:
+            nome = "Pixabay"
+        elif basso.startswith("original") or "animazione originale" in basso:
+            nome = None  # animazione nostra
+        else:
+            nome = re.split(r"\s*[(,:]", r)[0].strip()[:40] or None
+        out.append((nome, cc, _corto(url) if cc and url else ""))
+    return out, nasa
+
+
+def fonti_breve(credito, siti=(), lingua="en"):
+    """Al massimo due righe: '📚 Fonti: NASA, ESA, Wikipedia' e '🎥 Video: NASA (pubblico dominio), ESA/Hubble
+    (CC BY 4.0, link)'. Niente piu' un credito per riga con l'URL lungo."""
+    et = _etichette(lingua)
+    video, nasa = _video(credito)
+    pezzi, cc = [], {}
+    for nome, is_cc, link in video:
+        if nome is None:
+            nome = et[3]
+        if is_cc:
+            cc.setdefault(nome, [])
+            if link and link not in cc[nome]:
+                cc[nome].append(link)
+        elif nome not in pezzi:
+            pezzi.append(nome)
+    pezzi = [f"NASA ({et[2]})" if p == "NASA" else p for p in pezzi]
+    pezzi += [f"{n} (CC BY 4.0, {et[6]}{', ' + ' '.join(l[:3]) if l else ''})" for n, l in cc.items()]
+    righe = []
+    if siti:
+        righe.append(f"📚 {et[0]}: " + ", ".join(list(dict.fromkeys(siti))[:5]))
+    if pezzi:
+        righe.append(f"🎥 {et[1]}: " + ", ".join(pezzi) + (f" · {et[4]}" if nasa else ""))
+    return "\n".join(righe) if righe else (credito or "").strip()
 
 
 RADICI = {"explod", "esplod", "galax", "galass", "nebul", "pianet", "mercur", "neptun", "exoplanet", "esopianet",
@@ -74,21 +176,41 @@ def domanda(lingua):
     return DOMANDA.get(lingua) or DOMANDA["en"]
 
 
+def bonus(titolo, desc="", lingua="en"):
+    """Una curiosita' vera in piu' sullo stesso soggetto (bonus_post.json, per emoji): lo spazio liberato dalle fonti
+    va a qualcosa che fa salvare e commentare. Scelta fissa per titolo, cosi' lo stesso video ha sempre la stessa."""
+    import json, os, zlib
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bonus_post.json"), encoding="utf-8") as f:
+            banca = json.load(f)
+    except (OSError, ValueError):
+        return ""
+    e = emoji(titolo, desc)
+    fatti = [x.get(lingua) for x in banca.get(e) or banca.get("🌌") or [] if x.get(lingua)]
+    fatti = [x for x in fatti if x[:40].lower() not in (desc or "").lower()]
+    if not fatti:
+        return ""
+    return f"🤯 {_etichette(lingua)[5]}: " + fatti[zlib.crc32(titolo.encode()) % len(fatti)]
+
+
 def per_piattaforma(servizio, titolo, desc, tags, credito, lingua="en", invito=None):
     """(titolo, testo) del post per 'youtube', 'tiktok' o 'instagram'."""
+    desc, siti = corpo_e_fonti(desc)  # i siti delle verifiche vanno nella riga corta delle fonti, in fondo
+    credito = fonti_breve(credito, siti, lingua)
+    extra = bonus(titolo, desc, lingua)
     e = emoji(titolo, desc)
     soggetto, brand = _tags(tags)
     titolo_e = titolo if e in titolo else f"{titolo} {e}"
     if servizio == "youtube":
         h = " ".join(["#shorts"] + soggetto[:2] + [brand])
-        return titolo_e[:100], _unisci(desc, domanda(lingua), h, credito)[:4900]
+        return titolo_e[:100], _unisci(desc, extra, domanda(lingua), h, credito)[:4900]
     if servizio == "instagram":
         inv = (invito or {}).get(lingua) or INVITO_IG.get(lingua) or INVITO_IG["en"]
         h = " ".join(soggetto[:4] + [brand])
-        return titolo_e[:100], _unisci(f"{e} {titolo}", desc, domanda(lingua), inv, credito, h)[:2150]
+        return titolo_e[:100], _unisci(f"{e} {titolo}", desc, extra, domanda(lingua), inv, credito, h)[:2150]
     if servizio == "tiktok":
         h = " ".join(soggetto[:4] + [brand])
-        return titolo_e[:90], _unisci(f"{e} {titolo}", desc, domanda(lingua), h, credito)[:2150]
+        return titolo_e[:90], _unisci(f"{e} {titolo}", desc, extra, domanda(lingua), h, credito)[:2150]
     return titolo, _unisci(titolo, desc, tags, credito)
 
 
