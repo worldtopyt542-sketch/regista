@@ -22,8 +22,7 @@ jobs:
           python-version: "3.12"
       - run: pip install -q requests
       - env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+                    BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
           BUFFER_API_KEY_EN: ${{ secrets.BUFFER_API_KEY_EN }}
           BUFFER_API_KEY_IT: ${{ secrets.BUFFER_API_KEY_IT }}
           BUFFER_API_KEY_ES: ${{ secrets.BUFFER_API_KEY_ES }}
@@ -34,4 +33,8 @@ jobs:
           YT_REFRESH_TOKEN_IT: ${{ secrets.YT_REFRESH_TOKEN_IT }}
           YT_REFRESH_TOKEN_ES: ${{ secrets.YT_REFRESH_TOKEN_ES }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python src/copertine_pubblicati.py
+        run: python src/controlla_copertine.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: controllo
+          path: controllo/
