@@ -10,6 +10,7 @@ C = os.path.join(RADICE, "controllo")
 r = json.load(open(os.path.join(C, "elenco.json")))
 corti = json.load(open(os.path.join(C, "titoli_corti.json")))
 copertina._CORTI.update(corti)
+SOLO = {int(x) for x in os.environ.get("SOLO_IDX", "").split(",") if x}
 IG = {int(x) for x in os.environ.get("INSTAGRAM_IDX", "").split(",") if x}
 tutti = comune.gruppi()
 token = os.environ.get("TELEGRAM_BOT_TOKEN")
@@ -17,6 +18,8 @@ video_di, fatti, errori = {}, 0, []
 for i, x in enumerate(r):
     soc, l = x["social"], x["lingua"]
     if x["data"] < "2026-12-10" or not (soc in ("youtube", "tiktok") or i in IG):
+        continue
+    if SOLO and i not in SOLO:
         continue
     g = tutti.get(x["gruppo"])
     if not g:

@@ -36,6 +36,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           INSTAGRAM_IDX: "47,53,31,64,110,156,169,100,135"
+          SOLO_IDX: "59"
         run: python src/rifai_copertine.py
       - run: |
           git config user.name "github-actions[bot]"; git config user.email "41898273+github-actions[bot]@users.noreply.github.com"
