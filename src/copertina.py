@@ -81,6 +81,9 @@ RIEMPITIVI = [" ranked by scale", " ranked by speed", " ranked", " in classifica
               " clasificadas", " classificati", " classificate", " in the universe", " nell'universo", " dell'universo",
               " del universo", " ever photographed", " mai fotografate", " jamás fotografiadas"]
 _CORTI = {}
+PREPOSIZIONI = {"using", "with", "from", "in", "on", "at", "by", "for", "of", "to", "con", "usando", "da", "di", "del",
+                "della", "dello", "nel", "nella", "su", "per", "a", "al", "de", "en", "por", "para", "desde", "y", "e",
+                "and", "but", "ma", "pero", "where", "dove", "donde", "che", "que", "which"}
 
 
 def _senza_emoji(t):
@@ -123,8 +126,14 @@ def titolo_corto(titolo, lingua=None, chiave=None):
             low = testa + ": " + coda
         else:
             low = coda[:1].upper() + coda[1:]
-    if len(low) > MAX_CARATTERI:  # ultima spiaggia: frase intera piu' corta fino a una virgola
+    if len(low) > MAX_CARATTERI:  # frase intera piu' corta fino a una virgola
         low = low.split(",")[0].strip()
+    if len(low) > MAX_CARATTERI:  # ultima spiaggia: via il complemento finale ("... using an Earth-sized lens")
+        parole = low.split()
+        tagli = [i for i, p in enumerate(parole) if i >= 3 and p.lower() in PREPOSIZIONI
+                 and len(" ".join(parole[:i])) <= MAX_CARATTERI + 8]
+        if tagli:
+            low = " ".join(parole[:tagli[-1]])
     _CORTI[t] = low if len(low) <= MAX_CARATTERI + 8 else t
     return _CORTI[t]
 
