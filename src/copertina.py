@@ -68,10 +68,74 @@ SECONDO_MONTATO = 0.0  # primissimo fotogramma: il gancio (TOP 5, sottotitoli) e
 #   -> titolo piu' in alto e piu' stretto, lontano dalle icone
 # - youtube: Shorts mostrati interi 9:16, il titolo di YouTube copre il fondo -> titolo al centro, logo in alto
 PIATTAFORME = {
-    "instagram": {"LOGO_Y": LOGO_Y, "CENTRO_Y": CENTRO_Y, "LARGO_MAX": LARGO_MAX, "BASSO_MAX": BASSO_MAX},
+    # instagram: nella griglia il contatore delle views copre ~y 1500-1680 (screenshot di Fra 13/12): pannello sopra
+    "instagram": {"LOGO_Y": LOGO_Y, "CENTRO_Y": 1230, "LARGO_MAX": LARGO_MAX, "BASSO_MAX": 1480},
     "tiktok": {"LOGO_Y": LOGO_Y, "CENTRO_Y": 1120, "LARGO_MAX": 760, "BASSO_MAX": 1400},
     "youtube": {"LOGO_Y": 260, "CENTRO_Y": 980, "LARGO_MAX": W - 160, "BASSO_MAX": 1380},
 }
+
+
+# Fra 14/12: titolo di copertina corto, al massimo 4 righe (mai 5, mai tagliato). ~40 caratteri = 4 righe a 112 px.
+MAX_CARATTERI = 40
+RIEMPITIVI = [" ranked by scale", " ranked by speed", " ranked", " in classifica", " en ranking", " clasificados",
+              " clasificadas", " classificati", " classificate", " in the universe", " nell'universo", " dell'universo",
+              " del universo", " ever photographed", " mai fotografate", " jamás fotografiadas"]
+_CORTI = {}
+PREPOSIZIONI = {"using", "with", "from", "in", "on", "at", "by", "for", "of", "to", "con", "usando", "da", "di", "del",
+                "della", "dello", "nel", "nella", "su", "per", "a", "al", "de", "en", "por", "para", "desde", "y", "e",
+                "and", "but", "ma", "pero", "where", "dove", "donde", "che", "que", "which"}
+
+
+def _senza_emoji(t):
+    import re
+    return re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F\u200D]", "", t).replace("  ", " ").strip(" -:|")
+
+
+def titolo_corto(titolo, lingua=None, chiave=None):
+    """Titolo da copertina di al massimo MAX_CARATTERI (4 righe). Prima Gemini (se c'e' la chiave: riscrive in breve,
+    stessa lingua, numeri intatti), poi regole fisse: via emoji e riempitivi, poi la parte del titolo prima o dopo
+    i due punti che ci sta. Mai puntini, mai parole tagliate."""
+    t = _senza_emoji(titolo or "")
+    if t in _CORTI:
+        return _CORTI[t]
+    if len(t) <= MAX_CARATTERI:
+        return t
+    chiave = chiave if chiave is not None else os.environ.get("GEMINI_API_KEY")
+    if chiave:
+        try:
+            import scrittore
+            r = scrittore.gemini(chiave, "Rewrite this Shorts cover title much shorter, same language, punchy, max "
+                                 f"{MAX_CARATTERI} characters, no emoji, keep the key number if any, never spoil a "
+                                 "ranking winner. Reply JSON {\"titolo\": \"...\"}.\nTitle: " + t, 0.3)
+            nuovo = _senza_emoji(str(r.get("titolo", "")))
+            if 8 <= len(nuovo) <= MAX_CARATTERI:
+                _CORTI[t] = nuovo
+                return nuovo
+        except Exception as e:
+            print("   titolo corto: Gemini non risponde,", str(e)[:80])
+    low = t
+    for r in RIEMPITIVI:
+        i = low.lower().find(r)
+        if i >= 0:
+            low = (low[:i] + low[i + len(r):]).strip(" -:|")
+    if len(low) > MAX_CARATTERI and ":" in low:
+        testa, coda = [x.strip() for x in low.split(":", 1)]
+        if len(testa.split()) >= 3:
+            low = testa
+        elif len(testa) + len(coda) + 2 <= MAX_CARATTERI + 8:
+            low = testa + ": " + coda
+        else:
+            low = coda[:1].upper() + coda[1:]
+    if len(low) > MAX_CARATTERI:  # frase intera piu' corta fino a una virgola
+        low = low.split(",")[0].strip()
+    if len(low) > MAX_CARATTERI:  # ultima spiaggia: via il complemento finale ("... using an Earth-sized lens")
+        parole = low.split()
+        tagli = [i for i, p in enumerate(parole) if i >= 3 and p.lower() in PREPOSIZIONI
+                 and len(" ".join(parole[:i])) <= MAX_CARATTERI + 8]
+        if tagli:
+            low = " ".join(parole[:tagli[-1]])
+    _CORTI[t] = low if len(low) <= MAX_CARATTERI + 8 else t
+    return _CORTI[t]
 
 
 def _righe(titolo, soglia=11):
@@ -100,6 +164,22 @@ def _intesta(font, dim, colori_box=None):
         "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"]
 
 
+MAX_RIGHE = 4  # Fra 14/12: mai piu' di 4 righe; se libass ne fa 5, il testo si rimpicciolisce finche' ci sta
+
+
+def _n_righe(path, font, dim, alto):
+    """Righe che libass ha disegnato: dall'altezza del testo, misurando una e due righe di prova alla stessa misura."""
+    prova = path + ".prova.ass"
+    alt = []
+    for t in ("HÀ", "HÀ\\NHÀ"):
+        with open(prova, "w", encoding="utf-8") as f:
+            f.write("\n".join(_intesta(font, dim) + [f"Dialogue: 1,0:00:00.00,0:00:10.00,T,,0,0,0,,{{\\pos({W // 2},{H // 2})}}{t}", ""]))
+        a = _ingombro(ass=prova)
+        alt.append(a[3] - a[1])
+    passo = max(alt[1] - alt[0], 1)
+    return 1 + max(0, round((alto - alt[0]) / passo))
+
+
 def _ass(path, titolo, accento, box, font):
     """Titolo grande + pannello colorato + trattino d'accento. Il pannello si misura sul testo disegnato davvero:
     stesso centro del testo, stessa larghezza piu' un margine fisso, in qualunque lingua."""
@@ -121,7 +201,7 @@ def _ass(path, titolo, accento, box, font):
         with open(path, "w", encoding="utf-8") as f:
             f.write("\n".join(_intesta(font, dim) + [riga_t, ""]))
         x0, y0, x1, y1 = _ingombro(ass=path)
-        if (x1 - x0 <= LARGO_MAX and y1 - y0 <= alto_max) or dim <= 56:
+        if (x1 - x0 <= LARGO_MAX and y1 - y0 <= alto_max and _n_righe(path, font, dim, y1 - y0) <= MAX_RIGHE) or dim <= 56:
             break
         dim -= 6
     sopra = max(0, y1 + MARGINE_Y - BASSO_MAX)  # il pannello non esce dalla zona visibile del social
@@ -147,6 +227,7 @@ def crea(sorgente, titolo, out, palette=None, secondo=None, cartella=None, pulit
     """sorgente: video (o immagine). secondo: istante del fotogramma (default: 70% della durata).
     pulita=True: la sorgente e' una clip senza scritte (video nuovi); False: un video gia' montato.
     piattaforma: instagram | tiktok | youtube (impaginazione di PIATTAFORME)."""
+    titolo = titolo_corto(titolo, editor.LINGUA)
     g = globals()
     prima = {k: g[k] for k in PIATTAFORME["instagram"]}
     g.update(PIATTAFORME.get(piattaforma) or PIATTAFORME["instagram"])
