@@ -93,10 +93,10 @@ def titolo_corto(titolo, lingua=None, chiave=None):
     stessa lingua, numeri intatti), poi regole fisse: via emoji e riempitivi, poi la parte del titolo prima o dopo
     i due punti che ci sta. Mai puntini, mai parole tagliate."""
     t = _senza_emoji(titolo or "")
-    if len(t) <= MAX_CARATTERI:
-        return t
     if t in _CORTI:
         return _CORTI[t]
+    if len(t) <= MAX_CARATTERI:
+        return t
     chiave = chiave if chiave is not None else os.environ.get("GEMINI_API_KEY")
     if chiave:
         try:
@@ -155,6 +155,22 @@ def _intesta(font, dim, colori_box=None):
         "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"]
 
 
+MAX_RIGHE = 4  # Fra 14/12: mai piu' di 4 righe; se libass ne fa 5, il testo si rimpicciolisce finche' ci sta
+
+
+def _n_righe(path, font, dim, alto):
+    """Righe che libass ha disegnato: dall'altezza del testo, misurando una e due righe di prova alla stessa misura."""
+    prova = path + ".prova.ass"
+    alt = []
+    for t in ("HÀ", "HÀ\\NHÀ"):
+        with open(prova, "w", encoding="utf-8") as f:
+            f.write("\n".join(_intesta(font, dim) + [f"Dialogue: 1,0:00:00.00,0:00:10.00,T,,0,0,0,,{{\\pos({W // 2},{H // 2})}}{t}", ""]))
+        a = _ingombro(ass=prova)
+        alt.append(a[3] - a[1])
+    passo = max(alt[1] - alt[0], 1)
+    return 1 + max(0, round((alto - alt[0]) / passo))
+
+
 def _ass(path, titolo, accento, box, font):
     """Titolo grande + pannello colorato + trattino d'accento. Il pannello si misura sul testo disegnato davvero:
     stesso centro del testo, stessa larghezza piu' un margine fisso, in qualunque lingua."""
@@ -176,7 +192,7 @@ def _ass(path, titolo, accento, box, font):
         with open(path, "w", encoding="utf-8") as f:
             f.write("\n".join(_intesta(font, dim) + [riga_t, ""]))
         x0, y0, x1, y1 = _ingombro(ass=path)
-        if (x1 - x0 <= LARGO_MAX and y1 - y0 <= alto_max) or dim <= 56:
+        if (x1 - x0 <= LARGO_MAX and y1 - y0 <= alto_max and _n_righe(path, font, dim, y1 - y0) <= MAX_RIGHE) or dim <= 56:
             break
         dim -= 6
     sopra = max(0, y1 + MARGINE_Y - BASSO_MAX)  # il pannello non esce dalla zona visibile del social
