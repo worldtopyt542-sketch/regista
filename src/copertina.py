@@ -68,10 +68,65 @@ SECONDO_MONTATO = 0.0  # primissimo fotogramma: il gancio (TOP 5, sottotitoli) e
 #   -> titolo piu' in alto e piu' stretto, lontano dalle icone
 # - youtube: Shorts mostrati interi 9:16, il titolo di YouTube copre il fondo -> titolo al centro, logo in alto
 PIATTAFORME = {
-    "instagram": {"LOGO_Y": LOGO_Y, "CENTRO_Y": CENTRO_Y, "LARGO_MAX": LARGO_MAX, "BASSO_MAX": BASSO_MAX},
+    # instagram: nella griglia il contatore delle views copre ~y 1500-1680 (screenshot di Fra 13/12): pannello sopra
+    "instagram": {"LOGO_Y": LOGO_Y, "CENTRO_Y": 1230, "LARGO_MAX": LARGO_MAX, "BASSO_MAX": 1480},
     "tiktok": {"LOGO_Y": LOGO_Y, "CENTRO_Y": 1120, "LARGO_MAX": 760, "BASSO_MAX": 1400},
     "youtube": {"LOGO_Y": 260, "CENTRO_Y": 980, "LARGO_MAX": W - 160, "BASSO_MAX": 1380},
 }
+
+
+# Fra 14/12: titolo di copertina corto, al massimo 4 righe (mai 5, mai tagliato). ~40 caratteri = 4 righe a 112 px.
+MAX_CARATTERI = 40
+RIEMPITIVI = [" ranked by scale", " ranked by speed", " ranked", " in classifica", " en ranking", " clasificados",
+              " clasificadas", " classificati", " classificate", " in the universe", " nell'universo", " dell'universo",
+              " del universo", " ever photographed", " mai fotografate", " jamás fotografiadas"]
+_CORTI = {}
+
+
+def _senza_emoji(t):
+    import re
+    return re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F\u200D]", "", t).replace("  ", " ").strip(" -:|")
+
+
+def titolo_corto(titolo, lingua=None, chiave=None):
+    """Titolo da copertina di al massimo MAX_CARATTERI (4 righe). Prima Gemini (se c'e' la chiave: riscrive in breve,
+    stessa lingua, numeri intatti), poi regole fisse: via emoji e riempitivi, poi la parte del titolo prima o dopo
+    i due punti che ci sta. Mai puntini, mai parole tagliate."""
+    t = _senza_emoji(titolo or "")
+    if len(t) <= MAX_CARATTERI:
+        return t
+    if t in _CORTI:
+        return _CORTI[t]
+    chiave = chiave if chiave is not None else os.environ.get("GEMINI_API_KEY")
+    if chiave:
+        try:
+            import scrittore
+            r = scrittore.gemini(chiave, "Rewrite this Shorts cover title much shorter, same language, punchy, max "
+                                 f"{MAX_CARATTERI} characters, no emoji, keep the key number if any, never spoil a "
+                                 "ranking winner. Reply JSON {\"titolo\": \"...\"}.\nTitle: " + t, 0.3)
+            nuovo = _senza_emoji(str(r.get("titolo", "")))
+            if 8 <= len(nuovo) <= MAX_CARATTERI:
+                _CORTI[t] = nuovo
+                return nuovo
+        except Exception as e:
+            print("   titolo corto: Gemini non risponde,", str(e)[:80])
+    low = t
+    for r in RIEMPITIVI:
+        i = low.lower().find(r)
+        if i >= 0:
+            low = (low[:i] + low[i + len(r):]).strip(" -:|")
+    if len(low) > MAX_CARATTERI and ":" in low:
+        testa, coda = [x.strip() for x in low.split(":", 1)]
+        if len(testa.split()) >= 3:
+            low = testa
+        elif len(testa) + len(coda) + 2 <= MAX_CARATTERI + 8:
+            low = testa + ": " + coda
+        else:
+            low = coda[:1].upper() + coda[1:]
+    if len(low) > MAX_CARATTERI:  # ultima spiaggia: frase intera piu' corta fino a una virgola
+        low = low.split(",")[0].strip()
+    _CORTI[t] = low if len(low) <= MAX_CARATTERI + 8 else t
+    return _CORTI[t]
 
 
 def _righe(titolo, soglia=11):
@@ -147,6 +202,7 @@ def crea(sorgente, titolo, out, palette=None, secondo=None, cartella=None, pulit
     """sorgente: video (o immagine). secondo: istante del fotogramma (default: 70% della durata).
     pulita=True: la sorgente e' una clip senza scritte (video nuovi); False: un video gia' montato.
     piattaforma: instagram | tiktok | youtube (impaginazione di PIATTAFORME)."""
+    titolo = titolo_corto(titolo, editor.LINGUA)
     g = globals()
     prima = {k: g[k] for k in PIATTAFORME["instagram"]}
     g.update(PIATTAFORME.get(piattaforma) or PIATTAFORME["instagram"])
