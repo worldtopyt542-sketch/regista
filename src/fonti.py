@@ -126,12 +126,33 @@ def query_suono(query):
     return fuori
 
 
-def _suono_da(items, usati, dest, secondi, video):
+# podcast e puntate parlate: NON sono suoni dello spazio (n098 16/12: "HWHAP Ep432 ISS Stem Cells" come Giove)
+PODCAST = re.compile(r"\bep\.?\s?\d+|\bepisode\b|podcast|hwhap|houston,? we have|small steps,? giant leaps"
+                     r"|gravity assist|\binterview\b|\bpanel\b|news conference|briefing")
+
+
+def soggetto_suono(query):
+    """La parola chiave del soggetto (saturn, jupiter, perseus, pulsar...): deve stare nel titolo del suono."""
+    parole = [w for w in re.findall(r"[a-z0-9]+", query.lower().replace("'s ", " ")) if w not in PAROLE_VUOTE]
+    return parole[0] if parole else ""
+
+
+def pertinente(d, soggetto):
+    """Un suono vale solo se il titolo (o le parole chiave) nomina il soggetto e non e' un podcast."""
+    titolo = str(d.get("title", "")).lower()
+    testo = titolo + " " + str(d.get("description", "")).lower()
+    if PODCAST.search(testo):
+        return False
+    chiavi = " ".join(str(k) for k in (d.get("keywords") or [])).lower()
+    return not soggetto or soggetto in titolo.replace("_", " ") or soggetto in chiavi
+
+
+def _suono_da(items, usati, dest, secondi, video, soggetto=""):
     for it in items[:15]:
         d = it["data"][0]
         nid = "nasa:" + d["nasa_id"]
         testo = " ".join(str(d.get(k, "")) for k in ("title", "description", "secondary_creator")).lower()
-        if nid in usati or any(p in testo for p in SOSPETTI):
+        if nid in usati or any(p in testo for p in SOSPETTI) or not pertinente(d, soggetto):
             continue
         if video and not any(p in testo for p in VIDEO_SUONO):
             continue
@@ -174,7 +195,7 @@ def nasa_suono(query, usati, dest, secondi=3.5):
             except Exception as e:
                 print("   suoni NASA:", str(e)[:120])
                 continue
-            wav, info = _suono_da(items, usati, dest, secondi, video)
+            wav, info = _suono_da(items, usati, dest, secondi, video, soggetto_suono(query))
             if wav:
                 if q != query or video:
                     print(f"   suono trovato con '{q}'" + (" (da un video)" if video else ""))
