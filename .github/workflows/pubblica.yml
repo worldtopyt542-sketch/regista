@@ -69,6 +69,18 @@ jobs:
         run: python src/pubblica.py
       - if: always()
         run: .github/salva-stato.sh "Stato pubblicazioni" pubblica.json
+      - name: Ispirazioni da /linka (video di altri canali -> spunti e idee)
+        continue-on-error: true  # un link che non si apre non deve fermare il bot
+        timeout-minutes: 15
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          if python src/ispirazione.py --da-fare; then
+            pip install -q yt-dlp
+            python src/ispirazione.py
+            .github/salva-stato.sh "Ispirazioni" ispirazioni.json
+          fi
       - name: Rilancia subito il prossimo giro (il bot non resta mai spento tra un giro e l'altro)
         if: always()
         env:

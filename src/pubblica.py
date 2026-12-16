@@ -729,7 +729,38 @@ def testo_scaletta(st, tutti, cfg, adesso=None, cache=None, massimo=25):
 
 COMANDI = [{"command": "vota", "description": "Video da decidere, uno alla volta: prima i 👍, poi i nuovi"},
            {"command": "scaletta", "description": "Prossimi post: quando e su quali piattaforme"},
+           {"command": "linka", "description": "Mandami un Reel/Short/TikTok che ti piace: ne prendo spunto"},
            {"command": "soglie", "description": "Quanto manca alla monetizzazione, per lingua e social"}]
+
+
+def video_di(m):
+    """file_id del video mandato o inoltrato in chat (anche come file), None se non c'e'."""
+    doc = m.get("document") or {}
+    v = m.get("video") or (doc if (doc.get("mime_type") or "").startswith("video/") else None)
+    return v and v.get("file_id")
+
+
+def linka(token, st, m, u, link, testo):
+    """/linka (Fra 16/12): il link (o il video) di un altro canale finisce in coda per src/ispirazione.py, che lo
+    analizza al giro dopo e ne fa spunti e idee per i video futuri. Senza link il bot aspetta il prossimo messaggio."""
+    chat = m["chat"]["id"]
+    fid = video_di(m)
+    if not link and not fid:
+        carosello.stato_di(st, chat)["attesa_link"] = True
+        tg(token, "sendMessage", chat_id=chat, text="🔗 Incollami il link del video che ti piace (Reel, Short, TikTok...). "
+           "Se vuoi, scrivi nello stesso messaggio cosa ti piace (gancio, grafica, ritmo...). Va bene anche il video inoltrato.")
+        return 0
+    nota = URL_RE.sub("", testo.replace("/linka", "", 1)).strip()[:500]
+    voci = [{"url": x} for x in link] or [{"file_id": fid}]
+    coda = st.setdefault("ispirazioni", [])
+    for v in voci:
+        coda.append({**v, "nota": nota, "chat": chat, "chi": nome_di(u["message"].get("from") or {}),
+                     "data": dt.datetime.utcnow().isoformat(timespec="seconds")})
+    st["ispirazioni"] = coda[-50:]
+    tg(token, "sendMessage", chat_id=chat, reply_to_message_id=m["message_id"],
+       text=f"💡 Ricevuto ({len(voci)}): lo guardo entro pochi minuti e ti scrivo cosa ne prendo. "
+            "Le idee finiscono nei prossimi video, con il nostro look e le nostre fonti (niente copia e incolla).")
+    return len(voci)
 
 
 def testi_gruppo(g, lingua):
@@ -932,9 +963,13 @@ def main(attesa=0):
             continue
         if u.get("message"):
             m = u["message"]
-            testo = m.get("text") or ""
+            testo = m.get("text") or m.get("caption") or ""
             nuovi = URL_RE.findall(testo)
-            if nuovi:
+            sc = carosello.stato_di(st, m["chat"]["id"])
+            if testo.startswith("/linka") or (sc.get("attesa_link") and (nuovi or video_di(m))):
+                sc.pop("attesa_link", None)
+                linka(token, st, m, u, nuovi, testo)
+            elif nuovi:
                 st["coda_link"] = list(dict.fromkeys(st["coda_link"] + nuovi))[-50:]
                 tg(token, "sendMessage", chat_id=m["chat"]["id"],
                    text=f"📥 {len(nuovi)} link in coda per il clipper (licenza verificata prima di clippare).")
@@ -1009,7 +1044,8 @@ def main(attesa=0):
             continue
         if dato.split(":")[0] in ("dev", "nodev"):  # modifiche proposte dall'analista: basta il ✅ di uno
             azione, pid = dato.split(":", 1)
-            prop = (comune.linee_guida().get("proposte") or {}).get(pid)
+            prop = ((comune.linee_guida().get("proposte") or {}).get(pid)
+                    or (comune.ispirazioni().get("proposte") or {}).get(pid))  # anche quelle nate da /linka
             fatte = st.setdefault("proposte_fatte", {})
             if pid in fatte or not prop:
                 tg(token, "answerCallbackQuery", callback_query_id=q["id"], text="Gia' deciso")

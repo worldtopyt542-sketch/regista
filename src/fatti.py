@@ -313,6 +313,8 @@ def tema_scaletta(v):
 def prossime(arch, quanti, formato=None, numero=None):
     """Le prossime voci della scaletta non ancora fatte (facoltativo: solo un formato, o un numero preciso)."""
     voci = carica(SCALETTA, {}).get("video") or []
+    idee = comune.idee_ispirate()  # video nati dai link /linka: prima della scaletta (Fra 16/12)
+    voci = idee + voci
     if numero:  # "12", "39,40,41" o "39-48": rifa' quei video (anche gia' fatti) col format di oggi
         scelti = []
         for pezzo in str(numero).replace(" ", "").split(","):
@@ -323,6 +325,18 @@ def prossime(arch, quanti, formato=None, numero=None):
         return [per_n[n] for n in dict.fromkeys(scelti) if n in per_n]
     fatte = set(arch.get("scaletta_fatte") or [])
     return [v for v in voci if v["n"] not in fatte and (not formato or v.get("formato") == formato)][:quanti]
+
+
+def ispirate_in_pausa(arch, cfg):
+    """Con la pausa sui video nuovi escono lo stesso le idee nate da /linka (config ispirazioni), N al giro."""
+    icfg = cfg.get("ispirazioni") or {}
+    if not icfg.get("anche_in_pausa", True):
+        return []
+    fatte = set(arch.get("scaletta_fatte") or [])
+    scelte = [v for v in comune.idee_ispirate() if v["n"] not in fatte][:int(icfg.get("al_giorno", 1))]
+    if scelte:
+        print("Pausa sui nuovi, ma escono le idee da /linka:", ", ".join(v["titolo"] for v in scelte))
+    return scelte
 
 
 def rifiniture(arch, tutti, feedback, voci, massimo=3, storico=None):
@@ -482,7 +496,8 @@ def main():
         scaletta = ammiraglia.scelta(arch, quanti, cfg)
         print("Canale di punta: i migliori ancora da fare ->", ", ".join(str(v["n"]) for v in scaletta) or "nessuno")
     else:
-        scaletta = [] if pausa else prossime(arch, quanti, os.environ.get("FORMATO") or None, os.environ.get("NUMERO") or None)
+        scaletta = ispirate_in_pausa(arch, cfg) if pausa else prossime(arch, quanti, os.environ.get("FORMATO") or None,
+                                                                         os.environ.get("NUMERO") or None)
     da_rifinire = []
     if fcfg.get("rifiniture_max", 3):
         try:

@@ -6,6 +6,7 @@ RADICE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG = os.path.join(RADICE, "config.json")
 ARCHIVIO = os.path.join(RADICE, "archivio.json")
 PRONTE = os.path.join(RADICE, "pronte")
+ISPIRAZIONI = os.path.join(RADICE, "ispirazioni.json")  # video di altri canali mandati con /linka (src/ispirazione.py)
 LINEE_GUIDA = os.path.join(RADICE, "linee_guida.json")  # cosa e' piaciuto / non piaciuto (scritto da src/feedback.py)  # un file per gruppo di clip (scritto da clipper/fatti, letto da pubblica)
 
 BOTTONI = [[{"text": "✅ Pubblica", "callback_data": "ok"}, {"text": "❌ Scarta", "callback_data": "no"}]]
@@ -207,6 +208,23 @@ def stile_unito():
     return out
 
 
+def ispirazioni():
+    return carica(ISPIRAZIONI, {})
+
+
+def spunti_ispirazione(massimo=8):
+    """Regole prese dai video mandati con /linka, le piu' recenti prima, senza doppioni."""
+    out = []
+    for rec in reversed(ispirazioni().get("lista") or []):
+        out += [s for s in rec.get("spunti") or [] if s not in out]
+    return out[:massimo]
+
+
+def idee_ispirate():
+    """Video nostri nati dai link /linka, in formato scaletta (n da 10001): fatti.prossime li fa per primi."""
+    return [i for rec in ispirazioni().get("lista") or [] for i in rec.get("idee") or []]
+
+
 def regole_prompt():
     lg = linee_guida()
     regole, prove = lg.get("regole") or [], lg.get("da_provare") or []
@@ -222,6 +240,10 @@ def regole_prompt():
     if views:
         testo += ("\nREAL VIEWS of our published videos say (data, not opinions: follow unless a team rule above "
                   "says otherwise):\n" + "\n".join(f"- {r}" for r in views[:8]))
+    spunti = spunti_ispirazione()
+    if spunti:
+        testo += ("\nINSPIRATION from other creators' videos the owners loved (apply the mechanism to our topic, never "
+                  "copy their titles or sentences; team rules above win):\n" + "\n".join(f"- {r}" for r in spunti))
     if prove:
         testo += "\nThe owners disagree on some points: try these compromises today:\n" + "\n".join(f"- {r}" for r in prove[:5])
     return testo
