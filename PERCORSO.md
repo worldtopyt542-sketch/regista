@@ -40,7 +40,7 @@ Aggiornato: 14 dicembre 2026
 | Scaletta di 100 video spazio, seguita in ordine dal bot | ✅ | scaletta.json |
 | Ogni voce della scaletta con filmati in alta qualita' | ✅ | 97 su 100 coperti con Pixabay (04/12) |
 | Formato Storia (un soggetto in 5 battute) | ✅ | scaletta: formato storia |
-| Space Sounds (sonificazioni NASA come payoff) | ⬜ | prova n098 16/12: 3 suoni su 5 erano puntate di podcast NASA, ora scartati (fonti.pertinente: soggetto nel titolo, niente podcast); da rifare n098 |
+| Space Sounds (sonificazioni NASA come payoff) | ⬜ | n098 rifatto 16/12: 0 suoni veri nella NASA Image Library per quei soggetti; ora sotto 3 suoni il video si salta (fatti.suoni_minimi). Servono fonti di suoni nuove (es. Chandra/SVS) |
 | Cosmic Drift: ambient spaziale lento, musica chill originale, nome piccolo per scena | ⬜ | src/ambient.py, Fra ha scelto la prova 1 (05/12) |
 | Scale Check (confronti di grandezza) | ⬜ | src/scala.py + scala.json, scaletta n. 101-104, da provare su Actions |
 | Facts piu' corti: 70-85 parole, video 30-40 s | ⬜ | scrittore.PAROLE, da verificare su Actions |
