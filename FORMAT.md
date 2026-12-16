@@ -77,7 +77,9 @@ Countdown di 5 suoni veri: la voce annuncia la voce (8-12 parole, finisce con "L
 suono vero dalla NASA Image and Video Library (`media_type=audio`, pubblico dominio), preso dal punto piu' forte
 (`fonti.nasa_suono`), con il timbro "REAL SOUND / SUONO VERO / SONIDO REAL" mentre suona. Niente musica di sottofondo
 e niente avatar sulle voci col suono, cosi' si sente pulito. Se per una voce non c'e' un suono NASA, la voce resta
-normale. Credito "NASA (sound)" nella descrizione. Durata del suono: `fatti.secondi_suono`. Prova: workflow
+normale. Niente podcast o puntate parlate: il titolo deve nominare il soggetto (`fonti.pertinente`). Se la Image
+Library non ha niente si cercano le sonificazioni di NASA SVS (`fonti.svs_suono`). Sotto `fatti.suoni_minimi` (3)
+suoni veri il video si salta. Credito "NASA (sound)" nella descrizione. Durata del suono: `fatti.secondi_suono`. Prova: workflow
 "Off Scale Facts" con `formato` = `suoni`.
 
 ## Scaletta (100 video spazio)

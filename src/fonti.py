@@ -200,6 +200,52 @@ def nasa_suono(query, usati, dest, secondi=3.5):
                 if q != query or video:
                     print(f"   suono trovato con '{q}'" + (" (da un video)" if video else ""))
                 return wav, info
+    return svs_suono(query, usati, dest, secondi)
+
+
+def svs_suono(query, usati, dest, secondi=3.5):
+    """Riserva per Space Sounds: sonificazioni del NASA Scientific Visualization Studio (pubblico dominio). Solo pagine
+    che sono sonificazioni/registrazioni (VIDEO_SUONO) e nominano il soggetto; prima un file audio, poi il filmato
+    piu' leggero con l'audio. (n098 16/12: nella Image Library nessun suono per Saturno, Giove, Perseus, pulsar)"""
+    soggetto = soggetto_suono(query)
+    for q in [f"{soggetto} sonification", f"{soggetto} sound"] if soggetto else []:
+        try:
+            risultati = _get_json(f"{SVS}/api/search/?" + urllib.parse.urlencode({"search": q, "limit": 15})).get("results", [])
+        except Exception as e:
+            print("   suoni SVS:", str(e)[:120])
+            continue
+        for r in risultati:
+            sid = f"svs:{r.get('id')}"
+            d = {"title": r.get("title", ""), "description": r.get("description", "")}
+            testo = f"{d['title']} {d['description']}".lower()
+            if (sid in usati or any(p in testo for p in SOSPETTI) or not any(p in testo for p in VIDEO_SUONO)
+                    or not pertinente(d, soggetto)):
+                continue
+            try:
+                pagina = _get_json(f"{SVS}/api/{r['id']}/")
+            except Exception:
+                continue
+            audio, film = [], []
+            for g in pagina.get("media_groups") or []:
+                for it in g.get("items") or []:
+                    ins = it.get("instance") or it.get("media") or {}
+                    url = str(ins.get("url") or "").replace("http://", "https://")
+                    if url.lower().endswith(AUDIO):
+                        audio.append(url)
+                    elif url.lower().endswith(".mp4") and not any(x in url.lower() for x in SVS_ESCLUSI):
+                        film.append(((ins.get("width") or 0) * (ins.get("height") or 0), url))
+            for src in audio + [u for _, u in sorted(film)][:2]:
+                grezzo = dest + ".src" + os.path.splitext(src)[1]
+                try:
+                    scarica(src, grezzo, max_mb=150)
+                    taglia_suono(grezzo, dest, secondi)  # un filmato senza audio fallisce qui e si passa oltre
+                except Exception as e:
+                    print("   suono SVS non usabile:", str(e)[:120])
+                    continue
+                usati.add(sid)
+                print(f"   suono trovato su SVS con '{q}'")
+                return dest, {"id": sid, "credito": "NASA",
+                              "fonte": f"NASA's Scientific Visualization Studio (sound), {d['title']}: {SVS}/{r['id']}/"}
     return None, None
 
 

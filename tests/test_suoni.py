@@ -67,6 +67,24 @@ class TestSuoni(unittest.TestCase):
             wav, info = fonti.nasa_suono("Saturn's radio emissions", set(), "/tmp/s.wav")
         self.assertEqual(info["id"], "nasa:a1")
 
+    def test_riserva_svs(self):
+        def finto_json(url, headers=None):
+            if "images-api" in url:
+                return {"collection": {"items": []}}
+            if "/api/search/" in url:
+                return {"results": [{"id": 1, "title": "Pulsar fly-through", "description": "animation"},
+                                    {"id": 2, "title": "Sonification of a Pulsar", "description": ""}]}
+            return {"media_groups": [{"items": [{"instance": {"url": "https://svs/2/pulsar_1080p.mp4", "width": 1920, "height": 1080}},
+                                                {"instance": {"url": "https://svs/2/pulsar_sound.mp3"}}]}]}
+
+        scaricati = []
+        with mock.patch.object(fonti, "_get_json", finto_json), \
+                mock.patch.object(fonti, "scarica", lambda u, d, max_mb=0: scaricati.append(u)), \
+                mock.patch.object(fonti, "taglia_suono", lambda *a: None):
+            wav, info = fonti.nasa_suono("a pulsar's beat", set(), "/tmp/s.wav")
+        self.assertEqual(info["id"], "svs:2")  # la pagina senza sonificazione e' scartata
+        self.assertEqual(scaricati, ["https://svs/2/pulsar_sound.mp3"])  # prima il file audio
+
 
 if __name__ == "__main__":
     unittest.main()
