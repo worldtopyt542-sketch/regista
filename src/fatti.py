@@ -125,6 +125,9 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
             if wav:
                 suoni[k] = wav
                 crediti.append(info)
+    minimo = fcfg.get("suoni_minimi", 3)
+    if s.get("suoni") and len(suoni) < minimo:  # n098 16/12: un Space Sounds senza suoni non va su Telegram
+        raise RuntimeError(f"Space Sounds: solo {len(suoni)} suoni NASA veri trovati (minimo {minimo}), video saltato")
     base = {"titolo": s["titolo"], "descrizione": s.get("descrizione", ""), "hashtags": s.get("hashtags") or [],
             "frasi": [seg["testo"] for seg in segs], "etichette": [seg["label"] for seg in segs]}
     lunghe = scrittore.frasi_lunghe(s) if fcfg.get("tiktok_lungo", True) else None
