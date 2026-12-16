@@ -44,6 +44,29 @@ class TestSuoni(unittest.TestCase):
         with mock.patch.object(fonti, "_get_json", lambda url, headers=None: {"collection": {"items": []}}):
             self.assertEqual(fonti.nasa_suono("nothing", set(), "/tmp/s.wav"), (None, None))
 
+    def test_podcast_e_soggetto_sbagliato_scartati(self):
+        # n098 (16/12): puntate del podcast NASA prese come suoni di Saturno, Giove e Terra
+        self.assertFalse(fonti.pertinente({"title": "HWHAP Ep432 ISS Stem Cells"}, "jupiter"))
+        self.assertFalse(fonti.pertinente({"title": "Ep437 Cosmic Perspectives", "keywords": ["Saturn"]}, "saturn"))
+        self.assertFalse(fonti.pertinente({"title": "Mars Rover Landing"}, "saturn"))
+        self.assertTrue(fonti.pertinente({"title": "Saturn Radio Emissions"}, "saturn"))
+        self.assertTrue(fonti.pertinente({"title": "Chorus waves", "keywords": ["Earth", "plasma"]}, "earth"))
+        self.assertEqual(fonti.soggetto_suono("the Perseus black hole"), "perseus")
+
+    def test_salta_il_podcast_e_prende_il_suono_vero(self):
+        def finto_json(url, headers=None):
+            if "search" in url and "media_type=audio" in url:
+                return {"collection": {"items": [_item("p1", "HWHAP Ep437 Saturn"), _item("a1", "Saturn Radio Emissions")]}}
+            if "search" in url:
+                return {"collection": {"items": []}}
+            return ["https://x/a1~orig.mp3"]
+
+        with mock.patch.object(fonti, "_get_json", finto_json), \
+                mock.patch.object(fonti, "scarica", lambda u, d, max_mb=0: None), \
+                mock.patch.object(fonti, "taglia_suono", lambda *a: None):
+            wav, info = fonti.nasa_suono("Saturn's radio emissions", set(), "/tmp/s.wav")
+        self.assertEqual(info["id"], "nasa:a1")
+
 
 if __name__ == "__main__":
     unittest.main()
