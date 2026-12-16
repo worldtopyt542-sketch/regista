@@ -36,6 +36,27 @@ class TestLungo(unittest.TestCase):
         self.assertEqual(lungo.crediti_uniti(["🎥 Footage:\n- NASA", "🎥 Footage:\n- ESA/Webb (CC BY 4.0)"]),
                          ["🎥 Footage:", "- NASA", "- ESA/Webb (CC BY 4.0)"])
 
+    def test_senza_chiave_titoli_invariati(self):
+        os.environ.pop("GEMINI_API_KEY", None)
+        self.assertEqual(lungo.traduci_titoli("it", ["Top 5 Biggest Storms"]), ["Top 5 Biggest Storms"])
+        t, corto = lungo.titolo_video("it", "Planets", 10, ["a"])
+        self.assertTrue(t and corto)
+
+    def test_righe_senza_parole_spezzate(self):
+        from PIL import Image, ImageDraw
+        d = ImageDraw.Draw(Image.new("RGB", (10, 10)))
+        righe, px = lungo._righe_che_entrano(d, "I PIANETI PIU' ESTREMI", 560, 176)
+        self.assertEqual(" ".join(righe), "I PIANETI PIU' ESTREMI")
+        self.assertNotIn("I", righe)  # mai una parola corta da sola in testa
+
+    def test_miniatura_senza_fotogrammi_del_video(self):
+        import tempfile
+        from PIL import Image
+        c = tempfile.mkdtemp()
+        f = lungo.sfondo_pulito(["Saturno: 5 fatti", "Anelli di Saturno"], os.path.join(c, "f.png"))
+        lungo.copertina("it", "Titolo", f, os.path.join(c, "m.jpg"), 1280, 720, corto="I pianeti piu' estremi")
+        self.assertEqual(Image.open(os.path.join(c, "m.jpg")).size, (1280, 720))
+
 
 if __name__ == "__main__":
     unittest.main()

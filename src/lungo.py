@@ -128,22 +128,47 @@ def descrizione(lingua, titolo, righe_capitoli, crediti, cat):
 
 
 def titolo_video(lingua, cat, n, titoli):
-    """Titolo del lungo: Gemini se c'e' la chiave (corto, curioso, numero vero), altrimenti uno schema fisso."""
+    """(titolo, testo miniatura): Gemini se c'e' la chiave (corto, curioso, numero vero), altrimenti uno schema fisso.
+    Il testo della miniatura e' di 2-4 parole (Fra 14/12: copertine con titolo corto, mai spoiler)."""
     base = INTRO.get(lingua, INTRO["en"]).format(n=n, cat=cat)
     chiave = (os.environ.get("GEMINI_API_KEY") or "").strip()
     if not chiave:
-        return base
+        return base, base
     try:
         import scrittore
-        lingue = {k: v.get("nome", k) for k, v in comune.lingue(carica(CONFIG, {})).items()}
-        out = scrittore.gemini(chiave, "Write a YouTube title (max 70 characters) in " + lingue.get(lingua, "English")
+        out = scrittore.gemini(chiave, "Write a YouTube title (max 70 characters) in " + nome_lingua(lingua)
                                + f" for a {n}-chapter space compilation about '{cat}'. Chapters: " + "; ".join(titoli)
-                               + '. Curious, concrete, no clickbait lies, no emoji. Return ONLY JSON: {"titolo": "..."}', 0.6)
-        t = str(out.get("titolo") or "").strip()
-        return t[:90] if t else base
+                               + ". Curious, concrete, no clickbait lies, no emoji. Also write the thumbnail text: 2-4 "
+                               "words in the same language, punchy, no numbers from a ranking, no spoilers. "
+                               'Return ONLY JSON: {"titolo": "...", "miniatura": "..."}', 0.6)
+        t = str(out.get("titolo") or "").strip()[:90] or base
+        m = str(out.get("miniatura") or "").strip()
+        return t, (m if m and len(m.split()) <= 5 else t)
     except Exception as e:
         print("   titolo AI non riuscito:", str(e)[:120])
-        return base
+        return base, base
+
+
+def nome_lingua(lingua):
+    return {k: v.get("nome", k) for k, v in comune.lingue(carica(CONFIG, {})).items()}.get(lingua, "English")
+
+
+def traduci_titoli(lingua, titoli):
+    """Titoli dei capitoli nella lingua del video: un gruppo senza versioni[lingua].titolo ha il titolo in inglese
+    (13/12: due capitoli del lungo IT erano in inglese nel pannello e nella descrizione). Senza chiave restano com'erano."""
+    chiave = (os.environ.get("GEMINI_API_KEY") or "").strip()
+    if not titoli or not chiave or lingua == "en":
+        return list(titoli)
+    try:
+        import scrittore
+        out = scrittore.gemini(chiave, "Translate these short video titles into " + nome_lingua(lingua)
+                               + ". Keep numbers and names exact, keep them short and natural. "
+                               'Return ONLY JSON: {"titoli": [...]} in the same order.\n' + json.dumps(titoli), 0.2)
+        tr = [str(x).strip() for x in out.get("titoli") or []]
+        return [t or o for t, o in zip(tr, titoli)] if len(tr) == len(titoli) else list(titoli)
+    except Exception as e:
+        print("   traduzione titoli non riuscita:", str(e)[:120])
+        return list(titoli)
 
 
 def font(px):
@@ -194,31 +219,72 @@ def pannello(lingua, numero, totale, titolo, out):
     img.save(out)
 
 
-def copertina(lingua, titolo, fotogramma, out, larghezza=W, altezza=H):
-    """Intro (1920x1080) e miniatura (1280x720): fotogramma sfocato, titolo grande, logo."""
-    from PIL import Image, ImageDraw, ImageFilter, ImageEnhance
-    sf = Image.open(fotogramma).convert("RGB")
+def sfondo_pulito(titoli, out, seme=0):
+    """Fondo 16:9 tutto nostro per intro e miniatura: il pianeta citato piu' spesso nei capitoli (3D generato),
+    altrimenti la nebulosa generata. Mai un fotogramma dei video montati: li' ci sono classifica e scritte (Fra 13/12)."""
+    import collections
+    import animazione, pianeti
+    conta = collections.Counter(p for p in map(pianeti.riconosci, titoli) if p)
+    if conta:
+        nome = conta.most_common(1)[0][0]
+        anelli = pianeti.PIANETI[nome][2]
+        img = pianeti.scena(pianeti.stelle(seme, H, W), scala=0.5 if anelli else 0.68, anelli=anelli,
+                            atm=pianeti.ATMOSFERA.get(nome), fx=0.72, fy=0.5)(pianeti.texture(nome, seme), 0.6)
+    else:
+        img = animazione.immagine(seme, H, W)
+    return animazione.salva_png(img, out)
+
+
+def _righe_che_entrano(d, testo, larghezza, px_max, px_min=40, max_righe=4):
+    """(righe, px): il carattere piu' grande per cui il testo, a capo, sta in max_righe righe larghe al massimo cosi'."""
+    for px in range(px_max, px_min - 1, -4):
+        for chars in range(40, 5, -1):  # righe piu' larghe possibile: meno righe, niente "I" da sola
+            righe = textwrap.wrap(testo, chars, break_long_words=False)
+            if len(righe) <= max_righe and all(d.textlength(r, font=font(px)) <= larghezza for r in righe):
+                return righe, px
+    return textwrap.wrap(testo, 30)[:max_righe], px_min
+
+
+def copertina(lingua, titolo, sfondo, out, larghezza=W, altezza=H, corto=None):
+    """Intro (1920x1080: fondo scurito, titolo al centro) e miniatura (1280x720: testo corto a sinistra su blu
+    notte, il soggetto nitido a destra). Fondo = sfondo_pulito, niente spoiler."""
+    from PIL import Image, ImageDraw, ImageEnhance
+    sf = Image.open(sfondo).convert("RGB")
     r = max(larghezza / sf.width, altezza / sf.height)
     sf = sf.resize((int(sf.width * r) + 1, int(sf.height * r) + 1))
     sf = sf.crop(((sf.width - larghezza) // 2, (sf.height - altezza) // 2,
                   (sf.width - larghezza) // 2 + larghezza, (sf.height - altezza) // 2 + altezza))
     k = larghezza / W
-    nitida = k < 1  # la miniatura resta nitida (si vede il soggetto), l'intro e' sfocata sotto al titolo
-    img = ImageEnhance.Brightness(sf.filter(ImageFilter.GaussianBlur(2 if nitida else 18))).enhance(
-        0.7 if nitida else 0.55).convert("RGBA")
-    d = ImageDraw.Draw(img)
-    righe = textwrap.wrap(titolo.upper(), 22)[:3]
-    y = altezza // 2 - len(righe) * int(70 * k)
-    for riga in righe:
-        d.text((larghezza // 2, y), riga, font=font(int(118 * k)), fill="white", anchor="mm",
-               stroke_width=int(6 * k), stroke_fill="black")
-        y += int(140 * k)
+    col = accento(lingua)
+    if k < 1:  # miniatura
+        notte = Image.new("RGB", (larghezza, altezza), (6, 10, 28))
+        sfum = Image.new("L", (larghezza, altezza))  # 255 = blu notte (sinistra), 0 = soggetto (destra)
+        ds = ImageDraw.Draw(sfum)
+        for x in range(larghezza):
+            ds.line([(x, 0), (x, altezza)], fill=int(255 * max(0.0, min(1.0, (0.55 * larghezza - x) / (0.17 * larghezza)))))
+        img = Image.composite(notte, sf, sfum).convert("RGBA")
+        d = ImageDraw.Draw(img)
+        righe, px = _righe_che_entrano(d, (corto or titolo).upper(), int(larghezza * 0.44), int(118 * k / 0.6667))
+        passo = int(px * 1.15)
+        y = (altezza - passo * len(righe)) // 2 + 20
+        for i, riga in enumerate(righe):
+            d.text((int(60 * k / 0.6667), y), riga, font=font(px), fill=col if i == 1 and len(righe) > 2 else "white",
+                   stroke_width=max(3, px // 20), stroke_fill="black")
+            y += passo
+    else:
+        img = ImageEnhance.Brightness(sf).enhance(0.45).convert("RGBA")
+        d = ImageDraw.Draw(img)
+        righe, px = _righe_che_entrano(d, titolo.upper(), larghezza - 240, 118, 60, 3)
+        y = altezza // 2 - (len(righe) - 1) * int(px * 1.18) // 2
+        for riga in righe:
+            d.text((larghezza // 2, y), riga, font=font(px), fill="white", anchor="mm", stroke_width=6, stroke_fill="black")
+            y += int(px * 1.18)
     lp = logo_png()
     if lp:
         logo = Image.open(lp).convert("RGBA")
         logo.thumbnail((int(190 * k), int(190 * k)))
         img.alpha_composite(logo, (int(40 * k), int(40 * k)))
-    d.rectangle([0, altezza - int(18 * k), larghezza, altezza], fill=accento(lingua))
+    d.rectangle([0, altezza - int(18 * k), larghezza, altezza], fill=col)
     img.convert("RGB").save(out, quality=92)
 
 
@@ -288,34 +354,36 @@ def monta(lingua, numeri, cat, assets, tutti, cartella):
         g = gruppo_di(n, tutti, lingua)
         if n in video and g:  # senza crediti non si pubblica (licenze)
             v = (g.get("versioni") or {}).get(lingua) or {}
-            scelti.append((n, video[n], v.get("titolo") or g.get("titolo", f"#{n}"), g.get("crediti", "")))
+            scelti.append((n, video[n], v.get("titolo"), g.get("titolo", f"#{n}"), g.get("crediti", "")))
     if len(scelti) < MIN_CAPITOLI:
         print(f"   {lingua}: solo {len(scelti)} capitoli con video e crediti, serve {MIN_CAPITOLI}")
         return None
+    mancano = [i for i, s in enumerate(scelti) if not s[2]]
+    tradotti = traduci_titoli(lingua, [scelti[i][3] for i in mancano])
+    titoli = [s[2] for s in scelti]
+    for i, t in zip(mancano, tradotti):
+        titoli[i] = t
     pezzi, durate = [], []
-    for i, (n, a, titolo, _) in enumerate(scelti):
+    for i, ((n, a, *_), titolo) in enumerate(zip(scelti, titoli)):
         src = scarica(a["url"], os.path.join(cartella, a["name"]))
         png = os.path.join(cartella, f"pannello_{lingua}_{i}.png")
         pannello(lingua, i + 1, len(scelti), titolo, png)
         out = os.path.join(cartella, f"cap_{lingua}_{i:02d}.mp4")
         durate.append(capitolo(src, png, out, taglia_fine=i < len(scelti) - 1))
         pezzi.append(out)
-        if i == 0:
-            fotogramma = os.path.join(cartella, f"fotogramma_{lingua}.jpg")
-            ff("-ss", "3", "-i", src, "-frames:v", "1", fotogramma)
         os.remove(src)
-    titoli = [t for _, _, t, _ in scelti]
-    titolo = titolo_video(lingua, cat, len(scelti), titoli)
+    titolo, corto = titolo_video(lingua, cat, len(scelti), titoli)
+    fondo = sfondo_pulito(titoli, os.path.join(cartella, f"fondo_{lingua}.png"))
     jpg_intro = os.path.join(cartella, f"intro_{lingua}.jpg")
-    copertina(lingua, titolo, fotogramma, jpg_intro)
+    copertina(lingua, titolo, fondo, jpg_intro)
     mini = os.path.join(cartella, f"miniatura_{lingua}.jpg")
-    copertina(lingua, titolo, fotogramma, mini, 1280, 720)
+    copertina(lingua, titolo, fondo, mini, 1280, 720, corto=corto)
     intro(jpg_intro, os.path.join(cartella, f"intro_{lingua}.mp4"))
     finale = os.path.join(cartella, f"lungo_{lingua}.mp4")
     unisci([os.path.join(cartella, f"intro_{lingua}.mp4")] + pezzi, finale)
-    desc = descrizione(lingua, titolo, capitoli(titoli, durate), crediti_uniti(c for *_, c in scelti), cat)
+    desc = descrizione(lingua, titolo, capitoli(titoli, durate), crediti_uniti(s[4] for s in scelti), cat)
     return {"video": finale, "miniatura": mini, "titolo": titolo, "descrizione": desc,
-            "durata": durata(finale), "numeri": [n for n, *_ in scelti]}
+            "durata": durata(finale), "numeri": [s[0] for s in scelti]}
 
 
 def main():
