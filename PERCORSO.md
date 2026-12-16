@@ -4,7 +4,7 @@ La strada del canale, a target. Le percentuali contano solo cio' che e' **verifi
 Actions o pubblicato davvero). Formato rigido: `## Target N — nome · **X%**` e righe con ✅ o ⬜, perche' la
 mappa di Fra (Egghead) lo legge con uno script. Lo aggiornate tutti e due, nella stessa PR del lavoro.
 
-Aggiornato: 14 dicembre 2026
+Aggiornato: 16 dicembre 2026
 
 ---
 
@@ -127,6 +127,7 @@ Aggiornato: 14 dicembre 2026
 | Proposta automatica ogni giorno alle 13:00, anche senza voti | ⬜ | pubblica.proposta_giornaliera |
 | Feedback di entrambi analizzati ogni notte (consenso) -> regole per i video dopo | ⬜ | src/feedback.py, linee_guida.json |
 | Modifiche di codice proposte su Telegram: un ✅ di uno dei due -> Issue a entrambi | ⬜ | team.github |
+| /linka su Telegram: Reel/Short/TikTok di altri canali -> spunti nei prompt, idee prima della scaletta, migliorie grafiche col ✅ | ⬜ | src/ispirazione.py, da provare col primo link vero |
 | Prima settimana con almeno 10 video al giorno pubblicati | ⬜ | |
 
 ## Target 6 — Pubblicatore nostro, senza Buffer · **0%**
