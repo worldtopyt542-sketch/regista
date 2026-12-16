@@ -763,6 +763,25 @@ def linka(token, st, m, u, link, testo):
     return len(voci)
 
 
+def avvia_ispirazioni(filo=None):
+    """I link di /linka si analizzano subito, in un filo a parte, mentre il bot continua ad ascoltare (prima
+    aspettavano la fine del giro, fino a 50 minuti). Il filo scrive solo ispirazioni.json; il passo del workflow
+    resta come rete di sicurezza. Ritorna il filo in corso (o None)."""
+    if filo and filo.is_alive():
+        return filo
+    try:
+        import ispirazione
+        if not (os.environ.get("GEMINI_API_KEY") and ispirazione.da_fare()):
+            return None
+        import threading
+        filo = threading.Thread(target=ispirazione.main, name="ispirazione")  # non daemon: il giro aspetta che finisca
+        filo.start()
+        return filo
+    except Exception as e:
+        print("   ispirazione:", e)
+        return None
+
+
 def testi_gruppo(g, lingua):
     """(titolo, descrizione, hashtag, credito, lingua) dal file del gruppo: niente piu' parsing della didascalia."""
     v = g["versioni"][lingua]
@@ -1212,6 +1231,7 @@ if __name__ == "__main__":
     minuti = int(os.environ.get("ASCOLTO_MINUTI", "50"))
     fine = time.time() + minuti * 60
     ultimo_pronte = time.time()
+    analisi = None  # filo dell'analisi dei link /linka
     while True:
         if time.time() - ultimo_pronte > 180:  # video nuovi prodotti mentre ascolto: entrano nel carosello
             carosello.aggiorna_pronte()
@@ -1221,5 +1241,6 @@ if __name__ == "__main__":
         except Exception:
             traceback.print_exc()
             time.sleep(20)
+        analisi = avvia_ispirazioni(analisi)
         if time.time() > fine:
             break

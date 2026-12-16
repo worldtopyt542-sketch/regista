@@ -47,6 +47,17 @@ class TestLinka(unittest.TestCase):
         self.assertEqual(self.st["ispirazioni"][0]["file_id"], "VID")
         self.assertIsNone(pubblica.video_di({"document": {"mime_type": "image/png", "file_id": "X"}}))
 
+    def test_analisi_subito_in_un_filo(self):
+        fatto = []
+        with mock.patch.dict(os.environ, {"GEMINI_API_KEY": "k"}), \
+                mock.patch.object(ispirazione, "da_fare", lambda: [{"url": "a"}]), \
+                mock.patch.object(ispirazione, "main", lambda: fatto.append(1)):
+            filo = pubblica.avvia_ispirazioni()
+            filo.join()
+        self.assertEqual(fatto, [1])
+        with mock.patch.object(ispirazione, "da_fare", lambda: []):
+            self.assertIsNone(pubblica.avvia_ispirazioni())
+
     def test_comando_nel_menu(self):
         self.assertIn("linka", [c["command"] for c in pubblica.COMANDI])
 
