@@ -41,11 +41,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -q requests numpy pillow  # numpy/pillow: copertine rifatte al momento di pubblicare
+      - run: pip install -q requests numpy pillow yt-dlp  # numpy/pillow: copertine rifatte; yt-dlp: link di /linka
       - name: ffmpeg (copertina come primo fotogramma)
         run: which ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
       - env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}  # /linka: analisi subito, mentre il bot ascolta
           UPLOAD_POST_API_KEY: ${{ secrets.UPLOAD_POST_API_KEY }}
           UPLOAD_POST_USER: ${{ secrets.UPLOAD_POST_USER }}
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
@@ -76,8 +77,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
         run: |
-          if python src/ispirazione.py --da-fare; then
-            pip install -q yt-dlp
+          if python src/ispirazione.py --da-fare; then  # rete di sicurezza: di solito li ha gia' fatti il bot
             python src/ispirazione.py
             .github/salva-stato.sh "Ispirazioni" ispirazioni.json
           fi
