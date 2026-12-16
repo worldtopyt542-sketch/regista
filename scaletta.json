@@ -1362,28 +1362,28 @@
   {
    "n": 98,
    "categoria": "Sounds",
-   "titolo": "5 Scariest Space Sounds Recorded by NASA",
+   "titolo": "5 Real Space Sounds Recorded by NASA",
    "gancio": "These are real sounds recorded by NASA.",
    "voci": [
-    "Saturn's radio emissions",
-    "Jupiter's magnetosphere",
-    "the Perseus black hole",
-    "Earth's chorus waves",
-    "a pulsar's beat"
+    "Sputnik's beep",
+    "Voyager's interstellar plasma",
+    "Juno's Ganymede flyby",
+    "Perseverance's Mars wind",
+    "Cassini's Saturn ring crossing"
    ],
    "formato": "suoni"
   },
   {
    "n": 99,
    "categoria": "Sounds",
-   "titolo": "The Sound of a Black Hole",
-   "gancio": "Have you ever heard the actual sound of a black hole?",
+   "titolo": "What Voyager Heard in Interstellar Space",
+   "gancio": "Voyager is 24 billion km away, and it is still sending sounds.",
    "voci": [
-    "the Perseus cluster",
-    "pressure waves",
-    "57 octaves higher",
-    "M87 sonification",
-    "why space has sound"
+    "Voyager's launch",
+    "Voyager at Jupiter",
+    "Voyager crossing the heliopause",
+    "Voyager's interstellar plasma waves",
+    "Voyager's golden record"
    ],
    "formato": "suoni"
   },
@@ -1394,10 +1394,10 @@
    "gancio": "For the first time, we can hear the wind on Mars.",
    "voci": [
     "Perseverance microphones",
-    "the wind",
-    "the laser zaps",
+    "Perseverance hears the Martian wind",
+    "Perseverance laser zaps",
     "Ingenuity buzzing",
-    "sound travels slower on Mars"
+    "Perseverance driving on Mars"
    ],
    "formato": "suoni"
   },
