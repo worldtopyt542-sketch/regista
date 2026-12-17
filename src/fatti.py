@@ -508,7 +508,7 @@ def main():
         scaletta = ispirate_in_pausa(arch, cfg) if pausa else prossime(arch, quanti, os.environ.get("FORMATO") or None,
                                                                          os.environ.get("NUMERO") or None)
     da_rifinire = []
-    if fcfg.get("rifiniture_max", 3):
+    if fcfg.get("rifiniture_max", 3) and numero_in != "spinta":  # le Modifiche escono in tutte le lingue, non nel giro IT
         try:
             pub = carica(os.path.join(RADICE, "pubblica.json"), {})
             trascrivi_modifiche(pub.get("feedback") or [], chiavi, set(arch.get("feedback_rifiniti") or []))
