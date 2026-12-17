@@ -22,6 +22,7 @@ SCORRI = {"en": "SWIPE", "it": "SCORRI", "es": "DESLIZA", "hi": "स्वाइ
 SALVA = {"en": "SAVE IT  ·  FOLLOW FOR MORE", "it": "SALVALO  ·  SEGUICI PER ALTRI", "es": "GUÁRDALO  ·  SÍGUENOS",
          "hi": "सेव करें  ·  और के लिए फॉलो करें"}
 FOTO = {"en": "Image", "it": "Immagine", "es": "Imagen", "hi": "Image"}
+ILLUSTRAZIONE = {"en": "Illustration", "it": "Illustrazione", "es": "Ilustración", "hi": "चित्रण"}
 
 
 def conf(cfg=None):
@@ -87,10 +88,96 @@ def stelle(w, h, seme=0):
     return Image.blend(im, alone.filter(ImageFilter.GaussianBlur(220)), 0.45)
 
 
+# ---------- buchi neri disegnati (Fra 17/12: le foto NASA dei buchi neri sono quasi nere, non si capisce) ----------
+BUCO_NERO = ("black hole", "quasar", "sagittarius a", "sgr a", "m87", "ton 618", "event horizon", "singularity",
+             "buco nero", "buchi neri", "agujero negro", "agujeros negros", "ब्लैक होल")
+PALETTE_BN = [  # stop di colore (intensita' -> rgb): oro caldo, rosso brace, bianco-azzurro (quasar)
+    [(0, (0, 0, 0)), (.18, (90, 18, 4)), (.42, (230, 90, 20)), (.7, (255, 190, 80)), (1, (255, 248, 225))],
+    [(0, (0, 0, 0)), (.2, (80, 6, 10)), (.45, (210, 45, 25)), (.72, (255, 140, 60)), (1, (255, 235, 200))],
+    [(0, (0, 0, 0)), (.2, (20, 30, 90)), (.45, (80, 130, 230)), (.72, (180, 215, 255)), (1, (250, 252, 255))],
+]
+
+
+def e_buco_nero(*testi):
+    t = " ".join(x or "" for x in testi).lower()
+    return any(k in t for k in BUCO_NERO)
+
+
+_DISEGNI = {}
+
+
+def buco_nero(w, h, seme=0):
+    """Buco nero disegnato da noi (stile 'Interstellar'): ombra nera, anello di fotoni, disco di accrescimento
+    inclinato che passa davanti all'ombra, immagine del disco piegata dalla gravita' sopra e sotto, bagliore.
+    Sta nella meta' alta della slide (il testo e' in basso). seme cambia taglia, inclinazione, colori, posizione."""
+    import numpy as np
+    if (w, h, seme) in _DISEGNI:
+        return _DISEGNI[(w, h, seme)].copy()
+    rnd = random.Random(seme * 7919 + 13)
+    R = w * rnd.uniform(.13, .17)
+    cx = w * (.5 + rnd.uniform(-.06, .06))
+    cy = h * (.34 if h > w * 1.5 else .36) + rnd.uniform(-.03, .03) * h
+    tilt = np.radians(rnd.uniform(-14, 14))
+    k = rnd.uniform(.17, .28)  # schiacciamento del disco (quanto lo vediamo di taglio)
+    pal = PALETTE_BN[0] if seme % 3 != 2 else PALETTE_BN[rnd.choice((1, 2))]
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    x, y = (xx - cx) / R, (yy - cy) / R
+    u = x * np.cos(tilt) + y * np.sin(tilt)
+    v = -x * np.sin(tilt) + y * np.cos(tilt)
+    r = np.hypot(u, v)
+    th = np.arctan2(v, u)
+    fase = [rnd.uniform(0, 6.28) for _ in range(4)]
+
+    def striature(rr, tt):  # filamenti di gas che girano
+        return (1 + .28 * np.sin(14 * np.log(rr + 1e-3) + 3 * tt + fase[0]) + .18 * np.sin(31 * np.log(rr + 1e-3)
+                - 5 * tt + fase[1]) + .12 * np.sin(57 * rr + fase[2])).clip(.3, 2)
+
+    def liscio(a, b, t):
+        t = ((t - a) / (b - a)).clip(0, 1)
+        return t * t * (3 - 2 * t)
+
+    doppler = 1 + .6 * (-u / np.maximum(r, 1e-3))  # il lato che viene verso di noi e' piu' luminoso
+    rd = np.hypot(u, v / k)  # raggio nel piano del disco
+    disco = (rd / 1.6) ** -2.1 * liscio(1.05, 1.6, rd) * (1 - liscio(4.2, 5.6, rd)) * striature(rd, np.arctan2(v / k, u))
+    disco *= 1 + .6 * (-u / np.maximum(rd, 1e-3))
+    arco = np.exp(-((r - 1.28) / .2) ** 2) * (1 - liscio(1.6, 2.1, r)) * striature(r, th) * doppler
+    arco *= np.where(v < 0, 1.0, .32)  # sopra: il retro del disco piegato dalla gravita'; sotto: piu' sottile
+    anello = 1.6 * np.exp(-((r - 1.04) / .035) ** 2) * (.7 + .3 * doppler)
+    fuori = liscio(.97, 1.02, r)  # 0 dentro l'ombra
+    davanti = (v > 0).astype(np.float32)
+    lum = (disco * (1 - davanti) + arco + anello) * fuori + disco * davanti
+    lum = 1 - np.exp(-1.15 * lum)  # tone mapping
+    xs = np.array([s[0] for s in pal], np.float32)
+    rgb = np.stack([np.interp(lum, xs, [s[1][i] for s in pal]) for i in range(3)], -1)
+    cielo = np.asarray(stelle(w, h, seme), np.float32) * (.25 + .75 * liscio(1.05, 3, r))[..., None] * fuori[..., None]
+    base = np.maximum(rgb, cielo)
+    im = Image.fromarray(base.clip(0, 255).astype("uint8"))
+    alone = im.filter(ImageFilter.GaussianBlur(R * .5))
+    ombra = (1 - liscio(.9, 1.0, r)) * (1 - (disco * davanti * 3).clip(0, 1))  # l'ombra resta nera, bagliore compreso
+    out = (np.asarray(im, np.float32) + .75 * np.asarray(alone, np.float32)) * (1 - .97 * ombra)[..., None]
+    im = Image.fromarray(out.clip(0, 255).astype("uint8"))
+    _DISEGNI[(w, h, seme)] = im
+    return im.copy()
+
+
+def schiarisci(im):
+    """Foto quasi nera (tipico dello spazio profondo): contrasto e luce, senza bruciare le stelle."""
+    from PIL import ImageOps, ImageStat
+    if sum(ImageStat.Stat(im.convert("L").resize((64, 64))).mean) >= 45:
+        return im
+    im = ImageOps.autocontrast(im, cutoff=(0, 0.5))
+    return im.point(lambda p: int(255 * (p / 255) ** 0.7))
+
+
 def sfondo(foto, w, h, seme=0):
-    """Foto riempita al formato (taglio al centro) e scurita in basso, dove sta il testo."""
+    """Foto riempita al formato (taglio al centro) e scurita in basso, dove sta il testo.
+    foto = 'disegno:buco_nero:<n>' -> buco nero disegnato da noi. Foto troppo scura -> schiarita."""
+    disegno = isinstance(foto, str) and foto.startswith("disegno:buco_nero")
     try:
-        im = Image.open(foto).convert("RGB")
+        if disegno:
+            im = buco_nero(w, h, int(foto.rsplit(":", 1)[-1] or 0))
+        else:
+            im = schiarisci(Image.open(foto).convert("RGB"))
         s = max(w / im.width, h / im.height)
         im = im.resize((max(w, round(im.width * s)), max(h, round(im.height * s))), Image.LANCZOS)
         x, y = (im.width - w) // 2, (im.height - h) // 2
@@ -99,8 +186,9 @@ def sfondo(foto, w, h, seme=0):
         im = stelle(w, h, seme)
     velo = Image.new("L", (w, h))
     dv = ImageDraw.Draw(velo)
-    for yy in range(h):  # 25% in alto -> 82% in basso
-        dv.line((0, yy, w, yy), fill=int(255 * (0.25 + 0.57 * (yy / h) ** 1.4)))
+    alto = 0.0 if disegno else 0.25
+    for yy in range(h):  # 25% in alto (0 sul disegno) -> 82% in basso
+        dv.line((0, yy, w, yy), fill=int(255 * (alto + (0.82 - alto) * (yy / h) ** 1.4)))
     return Image.composite(Image.new("RGB", (w, h), (1, 8, 20)), im, velo)
 
 
@@ -178,7 +266,8 @@ def slide_fatto(c, s, cod, foto, social, n, tot, cfg=None):
     scrivi(d, (x0 + 30, y + 30), rt, ft, "white", 1.3, ombra=False)
     if s.get("credito"):
         fc = font(cod, 26)
-        d.text((x0, y + alto_t + 16), f"{FOTO.get(cod, 'Image')}: {s['credito']}", font=fc, fill=(255, 255, 255, 190))
+        t = ILLUSTRAZIONE.get(cod, "Illustration") if s["credito"] == "illustrazione" else f"{FOTO.get(cod, 'Image')}: {s['credito']}"
+        d.text((x0, y + alto_t + 16), t, font=fc, fill=(255, 255, 255, 190))
     if n < tot:
         freccia(d, x1 - 30, y0 + 120 if social == "instagram" else y1 - 40, acc, 24)
     return im
@@ -255,7 +344,8 @@ Rules:
   "query": 2-4 English words to find a real NASA photo of that subject.
 - "query_copertina": 2-4 words for a striking NASA photo for the cover (not the #1 subject).
 - "domanda": a question for the comments, max 12 words. "descrizione": 1-2 sentence caption. "hashtags": 6 hashtags.
-Tone: {tono} Write like a human creator, not like an AI. {regole}
+Tone: {tono} Write like a human creator, not like an AI.
+LANGUAGE: write every text value in ENGLISH, even if the notes below are in another language (it gets translated later). {regole}
 Reply JSON only: {{"titolo":"","sottotitolo":"","slide":[{{"etichetta":"","nome":"","testo":"","query":""}}],
 "query_copertina":"","domanda":"","descrizione":"","hashtags":[]}}"""
 
@@ -284,8 +374,9 @@ def traduci(chiave, c, cfg=None):
     base = {"titolo": c["titolo"], "sottotitolo": c.get("sottotitolo", ""), "domanda": c.get("domanda", ""),
             "descrizione": c.get("descrizione", ""), "hashtags": c.get("hashtags") or [],
             "nomi": [s["nome"] for s in c["slide"]], "testi": [s["testo"] for s in c["slide"]]}
-    t = scrittore.traduci(chiave, base, {k: v["nome"] for k, v in L.items() if k != "en"})
-    t["en"] = base
+    # anche l'inglese passa dal traduttore (Fra 17/12: il carosello EN era uscito in italiano perche' Gemini
+    # aveva scritto la base nella lingua delle note del team): se la base e' gia' inglese resta com'e'.
+    t = scrittore.traduci(chiave, base, {k: v["nome"] for k, v in L.items()})
     out = {}
     for cod in L:
         x = t.get(cod) or base
@@ -293,6 +384,25 @@ def traduci(chiave, c, cfg=None):
                     "descrizione": x["descrizione"], "hashtags": x["hashtags"],
                     "slide": [dict(s, nome=x["nomi"][i], testo=x["testi"][i]) for i, s in enumerate(c["slide"])]}
     return out
+
+
+def immagini(c, voce, cartella):
+    """Foto NASA, ma i buchi neri li disegniamo noi (Fra 17/12): le loro foto vere sono quasi nere e non si capisce
+    di cosa si parla. Carosello sui buchi neri -> tutte le slide disegnate (ognuna diversa); altrimenti solo le
+    slide su un buco nero. Ritorna (foto, crediti) come foto_nasa."""
+    base = int(voce.get("n") or 0) * 10
+    if e_buco_nero(voce.get("titolo"), c.get("titolo"), c.get("query_copertina")):
+        foto = {"copertina": f"disegno:buco_nero:{base}"}
+        for i, s in enumerate(c["slide"]):
+            foto[i] = f"disegno:buco_nero:{base + i + 1}"
+            s["credito"] = "illustrazione"
+        return foto, []
+    foto, crediti = foto_nasa(c, cartella)
+    for i, s in enumerate(c["slide"]):
+        if e_buco_nero(s.get("query"), s.get("nome")):
+            foto[i] = f"disegno:buco_nero:{base + i + 1}"
+            s["credito"] = "illustrazione"
+    return foto, crediti
 
 
 def foto_nasa(c, cartella):
@@ -399,7 +509,7 @@ def produci():
         os.makedirs(lavoro, exist_ok=True)
         print(f"Carosello n{voce['n']:03d}: {voce['titolo']}")
         c = contenuto(chiave, voce, cfg)
-        foto, crediti = foto_nasa(c, lavoro)
+        foto, crediti = immagini(c, voce, lavoro)
         tutte = traduci(chiave, c, cfg)
         if solo:
             tutte = {k: v for k, v in tutte.items() if k in solo}
@@ -462,8 +572,8 @@ def giro(st, cfg_pub, adesso=None, cfg=None):
     esiti = []
     for cid, car in sorted(carica_tutti().items()):
         s = stato.setdefault(cid, {"fatti": {}})
-        if s.get("ok") is False:
-            continue
+        if s.get("ok") is False or car["creato"] < str(conf(cfg).get("look_dal", "")):
+            continue  # fatti prima del look di oggi (buchi neri disegnati, lingua giusta): non escono
         creato = dt.datetime.fromisoformat(car["creato"]).replace(tzinfo=dt.timezone.utc)
         auto = conf(cfg).get("auto") and adesso - creato >= dt.timedelta(hours=conf(cfg).get("attesa_ore", 6))
         if not s.get("ok") and not auto:
@@ -473,8 +583,8 @@ def giro(st, cfg_pub, adesso=None, cfg=None):
                 continue
             if not v.get("instagram"):
                 continue
-            credito = "📸 Images: NASA (public domain)" + "".join("\n" + c.split(": ", 1)[-1] for c in car.get("crediti", [])[:7]) \
-                      + "\nNASA does not endorse this channel."
+            credito = ("📸 Images: NASA (public domain)" + "".join("\n" + c.split(": ", 1)[-1] for c in car["crediti"][:7])
+                       + "\nNASA does not endorse this channel.") if car.get("crediti") else ""
             tags = " ".join(v.get("hashtags") or [])
             buffer.CHIAVE = buffer.chiave_lingua(lingua)
             r = []
@@ -504,21 +614,34 @@ ESEMPIO = {"titolo": "5 stars that make the Sun look tiny", "sottotitolo": "Numb
            ])]}
 
 
+ESEMPIO_BN = {"titolo": "5 biggest black holes ever found", "sottotitolo": "The last one could swallow our whole Solar System",
+              "domanda": "Would you look into one?",
+              "slide": [{"etichetta": f"#{5 - i}", "nome": n, "testo": t, "credito": "illustrazione"} for i, (n, t) in enumerate([
+                  ("Sagittarius A*", "The black hole at the centre of our galaxy weighs 4 million Suns, packed in a space smaller than Mercury's orbit."),
+                  ("M87*", "The first black hole ever photographed: 6.5 billion Suns, 55 million light-years away."),
+                  ("NGC 4889", "About 21 billion Suns. Its event horizon is roughly 120 billion km across."),
+                  ("Phoenix A", "Maybe 100 billion Suns: its event horizon would be wider than 50 Solar Systems out to Neptune."),
+                  ("TON 618", "66 billion Suns, and the gas around it shines like 140 trillion Suns."),
+              ])]}
+
+
 def anteprima(lingue=("en", "hi")):
     """python src/caroselli.py anteprima -> slide di prova (sfondo stellato, niente rete) in anteprima/caroselli/."""
     out = os.path.join(RADICE, "anteprima", "caroselli")
     tutte = []
+    bn = {"copertina": "disegno:buco_nero:10", **{i: f"disegno:buco_nero:{11 + i}" for i in range(5)}}
     for cod in lingue:
         tutte += [p for ps in disegna(ESEMPIO, cod, {}, out, "esempio").values() for p in ps]
-    for social in FORMATI:  # un foglio unico per social, per guardarle tutte insieme
-        ps = [p for p in tutte if f"_en_{social}_" in p]
+        tutte += [p for ps in disegna(ESEMPIO_BN, cod, bn, out, "buchi_neri").values() for p in ps]
+    for social, nome in [(s, n) for s in FORMATI for n in ("esempio", "buchi_neri")]:  # un foglio per social e tema
+        ps = [p for p in tutte if os.path.basename(p).startswith(f"{nome}_en_{social}_")]
         ims = [Image.open(p) for p in ps]
         w, h = ims[0].size
         s = 360 / w
         foglio = Image.new("RGB", (int(w * s) * len(ims) + 10 * (len(ims) - 1), int(h * s)), "white")
         for i, im in enumerate(ims):
             foglio.paste(im.resize((int(w * s), int(h * s))), (i * (int(w * s) + 10), 0))
-        foglio.save(os.path.join(out, f"foglio_{social}.jpg"), quality=88)
+        foglio.save(os.path.join(out, f"foglio_{social}" + ("_buchi_neri" if nome == "buchi_neri" else "") + ".jpg"), quality=88)
     print("Anteprime in", out)
 
 
