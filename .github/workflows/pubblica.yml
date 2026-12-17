@@ -56,6 +56,17 @@ jobs:
           YT_REFRESH_TOKEN_EN: ${{ secrets.YT_REFRESH_TOKEN_EN }}
           YT_REFRESH_TOKEN_IT: ${{ secrets.YT_REFRESH_TOKEN_IT }}
           YT_REFRESH_TOKEN_ES: ${{ secrets.YT_REFRESH_TOKEN_ES }}
+          YT_REFRESH_TOKEN_HI: ${{ secrets.YT_REFRESH_TOKEN_HI }}
+          IG_TOKEN_EN: ${{ secrets.IG_TOKEN_EN }}  # Instagram senza Buffer (src/instagram_diretto.py)
+          IG_TOKEN_IT: ${{ secrets.IG_TOKEN_IT }}
+          IG_TOKEN_ES: ${{ secrets.IG_TOKEN_ES }}
+          IG_TOKEN_HI: ${{ secrets.IG_TOKEN_HI }}
+          TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}  # TikTok senza Buffer (dopo l'audit di TikTok)
+          TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+          TIKTOK_REFRESH_TOKEN_EN: ${{ secrets.TIKTOK_REFRESH_TOKEN_EN }}
+          TIKTOK_REFRESH_TOKEN_IT: ${{ secrets.TIKTOK_REFRESH_TOKEN_IT }}
+          TIKTOK_REFRESH_TOKEN_ES: ${{ secrets.TIKTOK_REFRESH_TOKEN_ES }}
+          TIKTOK_REFRESH_TOKEN_HI: ${{ secrets.TIKTOK_REFRESH_TOKEN_HI }}
           BUFFER_API_KEY_EN: ${{ secrets.BUFFER_API_KEY_EN }}
           BUFFER_API_KEY_IT: ${{ secrets.BUFFER_API_KEY_IT }}
           BUFFER_API_KEY_ES: ${{ secrets.BUFFER_API_KEY_ES }}

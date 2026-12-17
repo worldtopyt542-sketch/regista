@@ -141,8 +141,8 @@ def canali_lingua(lingua, cfg):
 
 def ha_destinazione(lingua, cfg):
     if cfg.get("servizio", "buffer") == "buffer":
-        import buffer, youtube_diretto
-        if "youtube" in cfg.get("diretto", []) and youtube_diretto.attivo(lingua):
+        import buffer, diretto
+        if diretto.attivi(lingua, cfg):
             return True
         return bool(buffer.chiave_lingua(lingua)) or canali_lingua(lingua, cfg) != []
     return bool((cfg.get("profili") or {}).get(lingua) or (lingua == "en" and os.environ.get("UPLOAD_POST_USER")))
@@ -159,19 +159,18 @@ def pubblica_buffer(percorso, titolo, desc, tags, canale, lingua, cfg, lungo=Non
     prova = cfg.get("prova")  # modalita' prova: solo YouTube, video privato, nessun effetto sull'algoritmo
     servizi = ["youtube"] if prova else cfg.get("piattaforme", ["tiktok", "instagram", "youtube"])
     esiti = []
-    if "youtube" in servizi and "youtube" in cfg.get("diretto", []):  # YouTube senza Buffer (src/youtube_diretto.py)
-        import youtube_diretto
-        if youtube_diretto.attivo(lingua):
-            servizi = [s for s in servizi if s != "youtube"]
-            try:
-                vid = youtube_diretto.carica((per_social or {}).get("youtube", percorso), titolo, testo_post(titolo, desc, tags, credito), tags.split(),
-                                             lingua, "private" if prova else "public")
-                esiti.append({"servizio": "youtube", "ok": True, "id": vid, "diretto": True})
-            except Exception as e:
-                esiti.append({"servizio": "youtube", "ok": False, "errore": str(e)[:500], "diretto": True})
     import testi_post
     invito = comune.brand().get("invito_instagram")
     testi = lambda srv: testi_post.tutti(srv, titolo, desc, tags, credito, lingua, invito)  # testo su misura per social
+    import diretto  # social senza Buffer (config pubblica.diretto + secret del canale): src/diretto.py
+    for srv in diretto.attivi(lingua, cfg, servizi):
+        if srv == "tiktok" and lungo:
+            f_srv = lungo  # TikTok paga da 1 minuto: anche diretto esce la versione lunga
+        else:
+            f_srv = (per_social or {}).get(srv, percorso)
+        t_titolo, t_testo = testi([srv])[srv]
+        esiti.append(diretto.pubblica(srv, f_srv, t_titolo, t_testo, tags.split(), lingua, bool(prova), cfg))
+        servizi = [s for s in servizi if s != srv]
     tiktok_lungo = bool(lungo) and "tiktok" in servizi
     if tiktok_lungo:
         servizi = [s for s in servizi if s != "tiktok"]
@@ -700,10 +699,8 @@ def piattaforme_lingua(lingua, cfg, cache):
             finally:
                 buffer.CHIAVE = prima
             out = [x for x in servizi if x in attivi]
-        if "youtube" in servizi and "youtube" in cfg.get("diretto", []) and "youtube" not in out:
-            import youtube_diretto
-            if youtube_diretto.attivo(lingua):
-                out.append("youtube")
+        import diretto
+        out += [x for x in diretto.attivi(lingua, cfg, servizi) if x not in out]
     except Exception as e:
         print("   piattaforme", lingua, e)
     cache[lingua] = out
@@ -944,6 +941,8 @@ def main(attesa=0):
     for k, v in {"ultimo_update": 0, "coda_link": [], "pubblicati": [], "programmati": [], "log": [],
                  "gruppi_fatti": [], "in_attesa": [], "membri": {}, "richieste": {}, "feedback": [], "extra": {}}.items():
         st.setdefault(k, v)
+    import diretto
+    diretto.STATO = st.setdefault("token_diretti", {})  # token Instagram/TikTok rinnovati da soli (stato cifrato)
     chat = carica(os.path.join(RADICE, "archivio.json"), {}).get("chat_id")
     tutti = comune.gruppi()
     membri = [c for c in [chat, *[int(m) for m in st["membri"]]] if c]  # proprietario + autorizzati

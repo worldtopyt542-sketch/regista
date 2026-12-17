@@ -353,7 +353,12 @@
   "proposta_giornaliera": {"ora": "13:00", "fuso": "Europe/Rome", "quanti": 5},
   "servizio": "buffer",
   "diretto": [],
-  "_diretto": "piattaforme pubblicate senza Buffer quando ci sono i secret (YouTube: YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN_<LINGUA>). Spento: senza la verifica di Google i video caricati via API restano privati. Rimettere [\"youtube\"] solo dopo la verifica.",
+  "_diretto": "social pubblicati senza Buffer (src/diretto.py, PUBBLICATORE.md) quando il canale ha i secret: youtube (YT_*, dopo l'audit di Google, senza audit i video restano privati), instagram (IG_TOKEN_<LINGUA>, subito), tiktok (TIKTOK_*, dopo l'audit di TikTok). Un canale si collega con python src/collega.py.",
+  "tiktok_auditato": false,
+  "_tiktok_auditato": "true solo quando TikTok approva l'app: prima i post diretti escono solo privati",
+  "instagram_nel_feed": true,
+  "instagram_trial": false,
+  "_instagram_trial": "true = i Reel diretti escono come Trial Reels (prima a chi non ci segue, Instagram li promuove se vanno)",
   "piattaforme": [
    "tiktok",
    "instagram",
