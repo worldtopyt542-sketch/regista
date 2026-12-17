@@ -813,15 +813,23 @@ def programma_gruppo(token, st, g, cfg, avvisi, chi=""):
         if not ha_destinazione(lingua, cfg):
             avvisi.add(lingua)
             continue
-        quando, slot = prossimo_slot(lingua, occupati, cfg, dopo=None if lingua == punta else primo)
+        sp = ammiraglia.conf_spinta({"pubblica": cfg}) if g.get("spinta") else {}
+        if sp.get("lingua") == lingua:  # Fra 17/12: video in piu' solo su quei social, nei loro orari in piu'
+            cfg_sp = dict(cfg, orari=dict(cfg.get("orari") or {}, **{lingua + "+": sp.get("orari") or
+                                                                        (cfg.get("orari") or {}).get(lingua) or ORARI["en"]}))
+            quando, slot = prossimo_slot(lingua + "+", occupati, cfg_sp)
+        else:
+            quando, slot = prossimo_slot(lingua, occupati, cfg, dopo=None if lingua == punta else primo)
         if lingua == punta and quando - dt.datetime.now(dt.timezone.utc) < dt.timedelta(hours=24):
             primo = quando  # (se il canale di punta e' pieno per giorni, le altre lingue non restano ferme)
         occupati.add(slot)
         breve = scegli_breve(st, v, lingua)
         st["programmati"].append({"gruppo": g["id"], "lingua": lingua, "file_id": v["file_id_breve"] if breve else v["file_id"],
                                   "msg": v.get("msg", ""), "copie": v.get("copie", []), "file_id_tiktok": v.get("file_id_tiktok"),
-                                  "breve": breve, "slot": slot, "quando": quando.astimezone(dt.timezone.utc).isoformat()})
-        righe.append(f"{lingua.upper()} {quando:%d/%m %H:%M}" + (" (30 s)" if breve else ""))
+                                  "breve": breve, "slot": slot, "quando": quando.astimezone(dt.timezone.utc).isoformat(),
+                                  **({"solo": list(sp.get("servizi") or ["youtube"])} if sp.get("lingua") == lingua else {})})
+        righe.append(f"{lingua.upper()} {quando:%d/%m %H:%M}" + (" (30 s)" if breve else "")
+                     + (" solo " + "+".join(sp.get("servizi") or ["youtube"]) if sp.get("lingua") == lingua else ""))
     st.setdefault("gruppi_fatti", []).append(g["id"])
     segna_gruppo(token, g, "🕒 " + (" · ".join(righe) or "nessun canale configurato") + (f" · da {chi}" if chi else ""))
 

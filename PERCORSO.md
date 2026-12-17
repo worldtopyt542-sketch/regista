@@ -81,6 +81,7 @@ Aggiornato: 16 dicembre 2026
 | I video migliori prima sul canale Hindi (prima quelli gia' usciti in IT/EN/ES, i piu' visti davanti; poi classifiche estreme) | ⬜ | src/ammiraglia.py, workflow Off Scale Facts numero=ammiraglia lingue=hi |
 | Avvio del canale Hindi: i video gia' rifatti escono da soli in un ordine studiato (soggetto indiano per primo), 2 in coda alla volta | ⬜ | config pubblica.avvio_punta, pubblica.avvio_punta |
 | Video da ~30 s alternati a quelli piu' lunghi in ogni canale (Hindi per primo) | ⬜ | scrittore.frasi_brevi, fatti.breve_lingue, pubblica.scegli_breve |
+| Spinta YouTube IT (Fra 17/12): 2 video in piu' al giorno solo su YouTube IT, soggetti migliori mai fatti, orari in piu' 10:30 e 16:00 | ⬜ | config pubblica.spinta, ammiraglia.scelta(spinta=True), workflow Off Scale Facts numero=spinta (ogni mattina) |
 | Planning di pubblicazione: orari per giorno (weekend al mattino), fasi del canale nuovo (HI 1 -> 2 -> 3 al giorno), orari che imparano dalle views | ⬜ | config pubblica.orari (giorni, fasi), pubblica.ore_del_giorno, statistiche.orari_migliori |
 | Pagine HI su TikTok, Instagram, YouTube collegate a Buffer | ⬜ | account Buffer gratuito HI, secret BUFFER_API_KEY_HI gia' su GitHub (scade 12/12/2027, in config scadenze); scaletta n105-n108 con soggetti per l'India |
 | Foto profilo e copertina YouTube per lingua, modello ES con bollino nel colore del canale (2560x1440, testo nell'area sicura 1546x423) | ✅ | src/banner.py, src/profilo_social.py (bollino nel colore del canale, modello HI) |
