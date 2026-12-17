@@ -131,7 +131,7 @@ Aggiornato: 16 dicembre 2026
 | /linka su Telegram: Reel/Short/TikTok di altri canali -> spunti nei prompt, idee prima della scaletta, migliorie grafiche col ✅ | ⬜ | src/ispirazione.py, da provare col primo link vero |
 | Prima settimana con almeno 10 video al giorno pubblicati | ⬜ | |
 
-## Target 6 — Pubblicatore nostro, senza Buffer · **0%**
+## Target 6 — Pubblicatore nostro, senza Buffer · **15%**
 
 Milestone decisa da Fra il 12/12: per ora si resta su Buffer, poi software nostro per pubblicare e leggere gli insight (Issue #71).
 
@@ -139,7 +139,9 @@ Milestone decisa da Fra il 12/12: per ora si resta su Buffer, poi software nostr
 |---|---|---|
 | App sviluppatore Google, Meta e TikTok create e collegate ai canali delle 3 lingue | ⬜ | guida-app-pubblicazione.md, lo fa l'amico |
 | YouTube diretto attivo (codice pronto) | ⬜ | src/youtube_diretto.py, secret YT_*, pubblica.diretto |
-| Instagram diretto (Graph API, account Business, app in modalita' sviluppo) | ⬜ | |
+| Codice diretto per YouTube, Instagram e TikTok + collega.py per canale | ✅ | PUBBLICATORE.md, src/diretto.py |
+| Instagram diretto (Graph API, account Business, app in modalita' sviluppo) | ⬜ | codice pronto, servono app Meta e IG_TOKEN_* |
+| Audit YouTube chiesto (senza audit i video API restano privati) | ⬜ | modulo yt_api_form |
 | Insight veri per post (views, salvataggi, reach) da YouTube e Instagram dentro statistiche.json | ⬜ | src/statistiche.py |
 | TikTok diretto dopo l'audit di TikTok (senza audit i post escono solo privati) | ⬜ | serve sito + privacy policy |
 | Buffer spento: tutte le lingue e piattaforme pubblicate dal nostro codice | ⬜ | |

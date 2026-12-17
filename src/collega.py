@@ -1,0 +1,61 @@
+# ==== Collega un canale al nostro pubblicatore: l'unico passo con le mani di una persona ====
+# Il metodo: tu crei il canale (username, password, foto) e lo colleghi UNA volta con questo comando sul tuo PC.
+# Il login lo fai tu nella pagina ufficiale del social (la password non passa mai da qui ne' da Claude);
+# lo script prende il token e lo mette da solo nei secret di GitHub con `gh` (se c'e'), poi fa tutto il bot.
+# Uso (nella cartella di regista):
+#   python src/collega.py youtube it client.json     (JSON del client OAuth Google, una volta per progetto)
+#   python src/collega.py instagram it               (incolli il token generato nel pannello dell'app Meta)
+#   python src/collega.py tiktok it                  (servono TIKTOK_CLIENT_KEY e TIKTOK_CLIENT_SECRET nell'ambiente)
+# Canale di un altro tema nello stesso repo: aggiungi --prefisso CUCINA_ (secret IG_TOKEN_CUCINA_IT ecc.)
+import getpass, os, shutil, subprocess, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import diretto
+
+
+def metti_secret(nome, valore):
+    """Scrive il secret nel repo con la GitHub CLI; senza gh lo stampa da incollare in Settings > Secrets > Actions."""
+    if shutil.which("gh"):
+        r = subprocess.run(["gh", "secret", "set", nome, "--body", valore], capture_output=True, text=True)
+        if r.returncode == 0:
+            print(f"   ✅ secret {nome} salvato su GitHub")
+            return True
+        print(f"   gh non ha salvato {nome}: {r.stderr.strip()[:200]}")
+    print(f"   Mettilo a mano in Settings > Secrets > Actions:\n   {nome} = {valore}")
+    return False
+
+
+def collega(social, lingua, argomenti):
+    suf = diretto.suffisso(lingua)
+    if social == "youtube":
+        import youtube_diretto
+        if not argomenti:
+            sys.exit("Serve il JSON del client OAuth Google: python src/collega.py youtube it client.json")
+        r = youtube_diretto.autorizza(argomenti[0])
+        metti_secret("YT_CLIENT_ID", r["YT_CLIENT_ID"])
+        metti_secret("YT_CLIENT_SECRET", r["YT_CLIENT_SECRET"])
+        metti_secret(f"YT_REFRESH_TOKEN_{suf}", r["refresh"])
+    elif social == "instagram":
+        import instagram_diretto
+        print("Pannello app Meta > Instagram > Configurazione API > Genera token, per l'account giusto.")
+        tok = getpass.getpass("Incolla il token (non si vede mentre scrivi): ").strip()
+        os.environ[f"IG_TOKEN_{suf}"] = tok
+        nome = instagram_diretto._chiama("GET", "me", fields="username", access_token=tok).get("username")
+        print(f"   Token valido per @{nome}")
+        metti_secret(f"IG_TOKEN_{suf}", tok)
+    elif social == "tiktok":
+        import tiktok_diretto
+        metti_secret(f"TIKTOK_REFRESH_TOKEN_{suf}", tiktok_diretto.autorizza())
+    else:
+        sys.exit("Social: youtube, instagram o tiktok")
+    print(f"Fatto. Ricorda: '{social}' deve stare in config pubblica.diretto perche' il bot lo usi senza Buffer.")
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if "--prefisso" in a:
+        i = a.index("--prefisso")
+        diretto.PREFISSO = a[i + 1]
+        a = a[:i] + a[i + 2:]
+    if len(a) < 2:
+        sys.exit(__doc__ or "Uso: python src/collega.py <youtube|instagram|tiktok> <lingua> [client.json] [--prefisso X_]")
+    collega(a[0], a[1], a[2:])

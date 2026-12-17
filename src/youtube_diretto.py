@@ -3,6 +3,7 @@
 # (uno per canale). Il refresh token si ottiene una volta sul PC: python src/youtube_diretto.py autorizza client.json
 import json, os, sys
 import requests
+import diretto
 
 TOKEN = "https://oauth2.googleapis.com/token"
 UPLOAD = "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status"
@@ -10,7 +11,7 @@ SCOPE = "https://www.googleapis.com/auth/youtube.upload"
 
 
 def refresh_token(lingua):
-    return (os.environ.get(f"YT_REFRESH_TOKEN_{lingua.upper()}") or "").strip()
+    return (os.environ.get(f"YT_REFRESH_TOKEN_{diretto.suffisso(lingua)}") or "").strip()
 
 
 def attivo(lingua):
@@ -87,6 +88,7 @@ def autorizza(client_json, porta=8765):
         sys.exit("Nessun refresh token: " + json.dumps(r)[:300])
     print("\nRefresh token (mettilo nel secret YT_REFRESH_TOKEN_<LINGUA> su GitHub):\n" + r["refresh_token"])
     print(f"\nYT_CLIENT_ID = {c['client_id']}\nYT_CLIENT_SECRET = {c['client_secret']}")
+    return {"YT_CLIENT_ID": c["client_id"], "YT_CLIENT_SECRET": c["client_secret"], "refresh": r["refresh_token"]}
 
 
 if __name__ == "__main__":
