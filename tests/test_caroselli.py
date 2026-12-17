@@ -98,6 +98,29 @@ class Caroselli(unittest.TestCase):
         self.assertIn("en", visto)
         self.assertEqual(out["en"]["titolo"], "Black holes")
 
+    def test_controllo_lingua(self):  # Fra 17/12: mai piu' un post nella lingua sbagliata
+        import comune
+        it = "Nel buco nero come Magellano: cosa succede se ci cadi dentro, passo dopo passo, fino al centro"
+        en = "What happens if you fall into a black hole, step by step, all the way to the centre of it"
+        self.assertFalse(comune.lingua_ok(it, "en"))
+        self.assertTrue(comune.lingua_ok(it, "it"))
+        self.assertTrue(comune.lingua_ok(en, "en"))
+        self.assertFalse(comune.lingua_ok(en, "es"))
+        self.assertFalse(comune.lingua_ok(en, "hi"))
+        self.assertTrue(comune.lingua_ok("ब्लैक होल में गिरने पर क्या होता है, NASA", "hi"))
+        car = {"id": "a", "creato": "2026-12-18T00:00:00", "titolo": "T", "crediti": [],
+               "lingue": {"en": {"titolo": it, "descrizione": it, "instagram": ["u1"]}}}
+        cfg = {"caroselli": {"ora_utc": 0, "auto": True, "attesa_ore": 0, "piattaforme": ["instagram"]}}
+        ora = dt.datetime(2026, 12, 18, 15, tzinfo=dt.timezone.utc)
+        st = {}
+        with mock.patch.object(c, "carica_tutti", return_value={"a": car}), \
+             mock.patch("buffer.pubblica_carosello", side_effect=AssertionError("non deve pubblicare")):
+            self.assertEqual(c.giro(st, {}, ora, cfg), [])
+        self.assertEqual(st["caroselli"]["a"]["fatti"]["en"]["saltato"], "lingua sbagliata")
+        import pubblica
+        with self.assertRaises(RuntimeError):
+            pubblica.pubblica("v.mp4", it, it, "#a", "", "en", {})
+
 
 if __name__ == "__main__":
     unittest.main()
