@@ -279,3 +279,35 @@ def look_ok(g, cfg=None):
         return True
     creato = str((g or {}).get("creato") or "")[:19].replace(" ", "T")
     return not creato or creato >= dal[:19]  # tutti i format scrivono 'creato': senza, non si sa e si lascia passare
+
+
+# ---------- controllo lingua (Fra 17/12: il carosello EN era uscito in italiano, mai piu') ----------
+PAROLE_LINGUA = {
+    "en": set("the of and is are was in to it that this with for you your from be by on at its than one what which "
+              "would could if into how why".split()),
+    "it": set("il lo la gli le di del della dei delle che è e un una per con non sono più come nel nella dal dalla "
+              "questo questa anche se ti tuo sua suo".split()),
+    "es": set("el la los las de del que es y un una por con para no son más como en se su lo al este esta muy "
+              "también te tu".split()),
+}
+
+
+def lingua_ok(testo, cod):
+    """True se il testo e' davvero nella lingua cod. Hindi: soprattutto lettere devanagari. en/it/es: le parole
+    piu' comuni della lingua giusta devono battere quelle delle altre. Testi troppo corti per dirlo: True."""
+    lettere = [ch for ch in testo or "" if ch.isalpha()]
+    if not lettere:
+        return True
+    deva = sum(1 for ch in lettere if "\u0900" <= ch <= "\u097f") / len(lettere)
+    if cod == "hi":
+        return deva >= 0.3
+    if deva > 0.2:
+        return False
+    if cod not in PAROLE_LINGUA:
+        return True
+    import re
+    parole = re.findall(r"[a-zàèéìíòóùúñü']+", testo.lower())
+    punti = {k: sum(p in v for p in parole) for k, v in PAROLE_LINGUA.items()}
+    if max(punti.values()) < 3:
+        return True  # troppo poco testo per giudicare
+    return punti[cod] >= max(punti.values()) and punti[cod] > 0

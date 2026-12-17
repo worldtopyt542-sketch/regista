@@ -204,6 +204,8 @@ def pubblica_buffer(percorso, titolo, desc, tags, canale, lingua, cfg, lungo=Non
 
 
 def pubblica(percorso, titolo, desc, tags, canale, lingua, cfg, lungo=None, per_social=None):
+    if not comune.lingua_ok(f"{titolo} {desc}", lingua):  # Fra 17/12: mai un post nella lingua sbagliata
+        raise RuntimeError(f"testo non in {lingua.upper()}: non pubblico (titolo: {titolo[:60]})")
     if cfg.get("servizio", "buffer") == "buffer":
         return pubblica_buffer(percorso, titolo, desc, tags, canale, lingua, cfg, lungo, per_social)
     return pubblica_uploadpost(percorso, titolo, desc, tags, canale, lingua, cfg)

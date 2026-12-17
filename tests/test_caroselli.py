@@ -58,6 +58,69 @@ class Caroselli(unittest.TestCase):
             self.assertEqual(c.giro({}, {}, ora - dt.timedelta(hours=4), cfg), [])  # auto: attesa non finita
             self.assertEqual(len(c.giro({}, {}, ora, cfg)), 1)  # auto dopo attesa_ore
 
+    def test_buchi_neri_disegnati(self):  # Fra 17/12: niente foto quasi nere, buchi neri veri disegnati
+        self.assertTrue(c.e_buco_nero("5 Biggest Black Holes Ever Found"))
+        self.assertTrue(c.e_buco_nero("I 5 buchi neri piu' grandi"))
+        self.assertFalse(c.e_buco_nero("Earth at Night Seen From Space"))
+        cont = {"titolo": "5 biggest black holes", "slide": [{"nome": "TON 618", "query": "quasar"}] * 2}
+        cont["slide"] = [dict(x) for x in cont["slide"]]
+        with mock.patch.object(c, "foto_nasa", side_effect=AssertionError("niente foto NASA")):
+            foto, crediti = c.immagini(cont, {"n": 1, "titolo": "5 Biggest Black Holes"}, "/tmp")
+        self.assertEqual(crediti, [])
+        self.assertEqual(len(set(foto.values())), 3)  # ogni slide diversa
+        self.assertTrue(all(s["credito"] == "illustrazione" for s in cont["slide"]))
+        im = c.sfondo(foto["copertina"], 540, 675)
+        self.assertEqual(im.size, (540, 675))
+        px = im.convert("L").getpixel((int(im.width * 0.5), int(im.height * 0.36)))
+        self.assertLess(px, 40)  # ombra nera al centro
+        self.assertGreater(max(im.convert("L").getdata()), 200)  # disco luminoso
+
+    def test_look_dal_ferma_i_vecchi(self):
+        car = {"id": "a", "creato": "2026-12-17T09:56:00", "titolo": "T", "crediti": [],
+               "lingue": {"en": {"titolo": "T", "instagram": ["u1"]}}}
+        cfg = {"caroselli": {"ora_utc": 0, "auto": True, "attesa_ore": 0, "piattaforme": ["instagram"],
+                             "look_dal": "2026-12-17T15:45:00"}}
+        ora = dt.datetime(2026, 12, 18, 15, tzinfo=dt.timezone.utc)
+        with mock.patch.object(c, "carica_tutti", return_value={"a": car}), \
+             mock.patch("buffer.pubblica_carosello", return_value=[{"servizio": "instagram", "ok": True}]):
+            self.assertEqual(c.giro({}, {}, ora, cfg), [])
+
+    def test_inglese_passa_dal_traduttore(self):  # la base scritta in italiano non deve finire sul canale EN
+        cont = {"titolo": "I buchi neri", "sottotitolo": "s", "domanda": "d", "descrizione": "x", "hashtags": [],
+                "slide": [{"nome": "n", "testo": "t"}]}
+        visto = {}
+        def finto(chiave, dati, lingue):
+            visto.update(lingue)
+            return {k: dict(dati, titolo="Black holes" if k == "en" else dati["titolo"]) for k in lingue}
+        cfg = {"lingue": {"en": {"nome": "English"}, "it": {"nome": "Italiano"}}}
+        with mock.patch("scrittore.traduci", side_effect=finto), mock.patch("comune.lingue", return_value=cfg["lingue"]):
+            out = c.traduci("k", cont, cfg)
+        self.assertIn("en", visto)
+        self.assertEqual(out["en"]["titolo"], "Black holes")
+
+    def test_controllo_lingua(self):  # Fra 17/12: mai piu' un post nella lingua sbagliata
+        import comune
+        it = "Nel buco nero come Magellano: cosa succede se ci cadi dentro, passo dopo passo, fino al centro"
+        en = "What happens if you fall into a black hole, step by step, all the way to the centre of it"
+        self.assertFalse(comune.lingua_ok(it, "en"))
+        self.assertTrue(comune.lingua_ok(it, "it"))
+        self.assertTrue(comune.lingua_ok(en, "en"))
+        self.assertFalse(comune.lingua_ok(en, "es"))
+        self.assertFalse(comune.lingua_ok(en, "hi"))
+        self.assertTrue(comune.lingua_ok("ब्लैक होल में गिरने पर क्या होता है, NASA", "hi"))
+        car = {"id": "a", "creato": "2026-12-18T00:00:00", "titolo": "T", "crediti": [],
+               "lingue": {"en": {"titolo": it, "descrizione": it, "instagram": ["u1"]}}}
+        cfg = {"caroselli": {"ora_utc": 0, "auto": True, "attesa_ore": 0, "piattaforme": ["instagram"]}}
+        ora = dt.datetime(2026, 12, 18, 15, tzinfo=dt.timezone.utc)
+        st = {}
+        with mock.patch.object(c, "carica_tutti", return_value={"a": car}), \
+             mock.patch("buffer.pubblica_carosello", side_effect=AssertionError("non deve pubblicare")):
+            self.assertEqual(c.giro(st, {}, ora, cfg), [])
+        self.assertEqual(st["caroselli"]["a"]["fatti"]["en"]["saltato"], "lingua sbagliata")
+        import pubblica
+        with self.assertRaises(RuntimeError):
+            pubblica.pubblica("v.mp4", it, it, "#a", "", "en", {})
+
 
 if __name__ == "__main__":
     unittest.main()
