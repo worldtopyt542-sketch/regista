@@ -49,17 +49,35 @@ def fatte(arch, lingua):
     return set(((arch or {}).get("fatte_lingua") or {}).get(lingua) or [])
 
 
-def scelta(arch, quanti, cfg=None, stat=None, voci=None):
-    """Le prossime voci della scaletta da fare nella lingua di punta, dalla migliore. Mai oltre 'massimo'."""
+def conf_spinta(cfg=None):
+    """Spinta (Fra 17/12): un canale che va meglio degli altri riceve video in piu', solo su certi social.
+    config pubblica.spinta = {"lingua": "it", "servizi": ["youtube"], "quanti": 2, "massimo": 40, "orari": {...}}."""
+    cfg = carica(CONFIG, {}) if cfg is None else cfg
+    return (cfg.get("pubblica") or {}).get("spinta") or {}
+
+
+def scelta(arch, quanti, cfg=None, stat=None, voci=None, spinta=False):
+    """Le prossime voci della scaletta da fare nella lingua di punta, dalla migliore. Mai oltre 'massimo'.
+    spinta=True: per la lingua di pubblica.spinta, solo soggetti MAI fatti in nessuna lingua (cosi' quel canale non
+    ripete un video che ha gia'), contati nel suo 'massimo' a parte (spinta_fatte)."""
     a = conf(cfg)
     lingua = a.get("lingua")
+    if spinta:
+        sp = conf_spinta(cfg)
+        a = dict(a, massimo=sp.get("massimo", 40))
+        lingua = sp.get("lingua")
     if not lingua:
         return []
     voci = (carica(SCALETTA, {}).get("video") or []) if voci is None else voci
     gia = fatte(arch, lingua)
-    resto = max(0, int(a.get("massimo") or 30) - len(gia))
+    if spinta:
+        gia |= set((arch or {}).get("scaletta_fatte") or [])
+        resto = max(0, int(a["massimo"]) - len(set((arch or {}).get("spinta_fatte") or [])))
+    else:
+        resto = max(0, int(a.get("massimo") or 30) - len(gia))
     views = views_per_numero(stat)
-    candidati = [v for v in voci if v["n"] not in gia and v.get("formato", "top5") in ("top5", "storia", "suoni", "scala")]
+    formati = ("top5", "storia", "scala") if spinta else ("top5", "storia", "suoni", "scala")  # Space Sounds fermo (#93)
+    candidati = [v for v in voci if v["n"] not in gia and v.get("formato", "top5") in formati]
     candidati.sort(key=lambda v: punteggio(v, views, a), reverse=True)
     return candidati[:min(quanti, resto)]
 

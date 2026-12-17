@@ -3,6 +3,7 @@ name: Off Scale Facts (NASA + natura)
 on:
   schedule:
     - cron: "37 0 * * *"   # parte all'01:37 (GitHub ritarda anche di ore); i 5 video arrivano insieme alle 06:00 (fatti.ora_invio)
+    - cron: "17 7 * * *"   # spinta (Fra 17/12): 2 video in piu' solo per YouTube IT (config pubblica.spinta)
   workflow_dispatch:
     inputs:
       quanti:
@@ -89,7 +90,7 @@ jobs:
           TEMPO_MAX_MIN: "270"  # poi niente video nuovi: il job (330 min) chiude pulito e la catena va avanti
           QUANTI: ${{ github.event.inputs.quanti }}
           FORMATO: ${{ github.event.inputs.formato }}
-          NUMERO: ${{ github.event.inputs.numero }}
+          NUMERO: ${{ github.event.inputs.numero || (github.event.schedule == '17 7 * * *' && 'spinta' || '') }}
           LINGUE: ${{ github.event.inputs.lingue }}
         run: python src/fatti.py
       - name: Salva l'archivio (anti-doppioni) e i video pronti

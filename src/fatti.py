@@ -461,6 +461,10 @@ def main():
         return ambient.main()
     cfg = carica(CONFIG, {})
     solo = [c.strip() for c in (os.environ.get("LINGUE") or "").split(",") if c.strip() in lingue(cfg)]
+    numero_in = (os.environ.get("NUMERO") or "").strip()
+    if numero_in == "spinta" and not solo:  # Fra 17/12: video in piu' solo per il canale che va meglio (YouTube IT)
+        import ammiraglia
+        solo = [c for c in [ammiraglia.conf_spinta(cfg).get("lingua")] if c in lingue(cfg)]
     if solo:  # es. lingue=hi: solo il canale di punta (le altre lingue di quel numero sono gia' uscite)
         cfg["lingue"] = {c: lingue(cfg)[c] for c in solo}
         print("Solo le lingue:", ", ".join(solo))
@@ -491,7 +495,12 @@ def main():
     if pausa:
         print("Pausa sui video nuovi (fatti.pausa_nuovi): solo Modifiche dei video votati")
         quanti = 0
-    if (os.environ.get("NUMERO") or "").strip() == "ammiraglia":  # i migliori, prima sul canale di punta
+    if numero_in == "spinta":
+        import ammiraglia
+        quanti = int(os.environ.get("QUANTI") or ammiraglia.conf_spinta(cfg).get("quanti", 2))
+        scaletta = ammiraglia.scelta(arch, quanti, cfg, spinta=True)
+        print("Spinta", ",".join(solo), ": i migliori mai fatti ->", ", ".join(str(v["n"]) for v in scaletta) or "nessuno")
+    elif numero_in == "ammiraglia":  # i migliori, prima sul canale di punta
         import ammiraglia
         scaletta = ammiraglia.scelta(arch, quanti, cfg)
         print("Canale di punta: i migliori ancora da fare ->", ", ".join(str(v["n"]) for v in scaletta) or "nessuno")
@@ -544,7 +553,7 @@ def main():
         cartelle.append(cartella)
         try:
             # solo il canale di punta (lingue=hi): e' lo stesso video gia' uscito nelle altre lingue, il titolo si ripete
-            s = scrittore.scrivi(chiavi["gemini"], tema, [] if solo else arch["titoli"], cfg.get("modello_gemini", "auto"),
+            s = scrittore.scrivi(chiavi["gemini"], tema, [] if solo and numero_in != "spinta" else arch["titoli"], cfg.get("modello_gemini", "auto"),
                                  spunti=spunti.get(tema), brand=brand, regole=comune.regole_prompt(),
                                  lungo=fcfg.get("tiktok_lungo", True))
             print("  Titolo:", s["titolo"])
@@ -564,7 +573,7 @@ def main():
             tutti_ok = all(v[2] for v in versioni.values())
             gruppo = {"id": comune.nuovo_gruppo(), "creato": datetime.datetime.utcnow().isoformat(), "formato": "facts", "scaletta": voce and voce["n"],
                       "titolo": s["titolo"], "punteggio": 0, "critic_ok": tutti_ok, "auto": bool(soglia_auto and tutti_ok),
-                      "fonte": None, "crediti": crediti_testo(crediti), "variante": var,
+                      "fonte": None, "crediti": crediti_testo(crediti), "variante": var, "spinta": numero_in == "spinta",
                       "verifica": [it.get("verifica", "") for it in s["items"]],
                       "versioni": {cod: {"titolo": t["titolo"],
                                          "descrizione": con_fonti(t.get("descrizione", ""),
@@ -592,6 +601,8 @@ def main():
                 arch["feedback_rifiniti"] = (arch.get("feedback_rifiniti") or []) + rif["chiavi_fb"]
             elif voce:
                 arch["scaletta_fatte"] = sorted(set(arch.get("scaletta_fatte") or []) | {voce["n"]})
+                if numero_in == "spinta":
+                    arch["spinta_fatte"] = sorted(set(arch.get("spinta_fatte") or []) | {voce["n"]})
             if voce and not rif:  # per lingua: il canale di punta sa quali numeri ha gia' (ammiraglia.scelta)
                 fl = arch.setdefault("fatte_lingua", {})
                 for cod in versioni:
