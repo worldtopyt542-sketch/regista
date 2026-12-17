@@ -344,14 +344,22 @@ def copertina_per(g, lingua, video, cfg, tiktok=False, nomi=None, piattaforma="i
     return scarica_copertina(nome_copertina(g, lingua, tiktok=tiktok, nomi=nomi, breve=breve))
 
 
-def con_copertina(video, jpg):
+def fotogrammi_copertina(srv, cfg):
+    """Fra 17/12: su YouTube la copertina resta ~0,5 s (config pubblica.secondi_copertina_youtube): gli Shorts senza
+    Programma Partner fanno solo scegliere un fotogramma, e cosi' YouTube la propone piu' spesso. Altrove 2 fotogrammi."""
+    if srv == "youtube":
+        return max(FOTOGRAMMI_COPERTINA, round(float(cfg.get("secondi_copertina_youtube", 0.5)) * 30))
+    return FOTOGRAMMI_COPERTINA
+
+
+def con_copertina(video, jpg, fotogrammi=FOTOGRAMMI_COPERTINA):
     """Mette la copertina come primi fotogrammi del video (YouTube, Instagram e TikTok prendono il primo fotogramma;
     Buffer non ha un campo per la copertina, solo thumbnailOffset). Se qualcosa va storto resta il video com'e'."""
     if not jpg:
         return video
     import subprocess
     out = tempfile.mktemp(suffix="_cop.mp4", dir=os.path.dirname(video) or None)  # uno per social
-    durata = FOTOGRAMMI_COPERTINA / 30
+    durata = fotogrammi / 30
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-framerate", "30", "-t", f"{durata:.4f}", "-i", jpg,
            "-i", video, "-f", "lavfi", "-t", f"{durata:.4f}", "-i", "anullsrc=r=44100:cl=stereo", "-filter_complex",
            "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,fps=30,format=yuv420p[c];"
@@ -1156,7 +1164,8 @@ def main(attesa=0):
             per_social = None
             if g_pub and cfg.get("copertina_primo_fotogramma", True):  # una copertina per social (Fra 12/12)
                 per_social = {srv: con_copertina(video, copertina_per(g_pub, p["lingua"], video, cfg, nomi=nomi_anteprime(),
-                                                                      piattaforma=srv, breve=bool(p.get("breve"))))
+                                                                      piattaforma=srv, breve=bool(p.get("breve"))),
+                                                 fotogrammi_copertina(srv, cfg))
                               for srv in (p.get("solo") or cfg.get("piattaforme", ["tiktok", "instagram", "youtube"]))}
             if p.get("gruppo") in tutti:
                 testi = testi_gruppo(tutti[p["gruppo"]], p["lingua"])

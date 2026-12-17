@@ -43,6 +43,12 @@ class TestSpinta(unittest.TestCase):
         self.assertNotIn("solo", st["programmati"][0])
         self.assertTrue(st["programmati"][0]["slot"].startswith("it|"))
 
+    def test_copertina_piu_lunga_solo_su_youtube(self):
+        self.assertEqual(pubblica.fotogrammi_copertina("youtube", {"secondi_copertina_youtube": 0.5}), 15)
+        self.assertEqual(pubblica.fotogrammi_copertina("instagram", {"secondi_copertina_youtube": 0.5}),
+                         pubblica.FOTOGRAMMI_COPERTINA)
+        self.assertEqual(pubblica.fotogrammi_copertina("youtube", {}), 15)
+
 
 if __name__ == "__main__":
     unittest.main()
