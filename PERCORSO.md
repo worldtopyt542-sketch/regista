@@ -27,6 +27,7 @@ Aggiornato: 16 dicembre 2026
 | Titolo in un solo rettangolo centrato, loghi veri dei social nel finale, sigla IT/ES accanto al logo | ⬜ | editor.righe_testata, assets/social, logo.sigla |
 | Giro vero su Actions dopo il merge, video controllati a occhio | ⬜ | n001 ok il 09/12 (Issue #111); sottotitoli: punteggiatura staccata riattaccata ("A*", non "A *") |
 | Anteprima con un video CC vero nella CI | ⬜ | |
+| Grafica da /linka (16/12): zoom lento +15% in 4 s con curva morbida, stelle in parallasse nei primi 3 s, riquadro fonte che sfuma dopo 2.5 s | ⬜ | Issue #182/#183, editor.zoom_espr/righe_particelle/righe_fonte; aspetta l'ok di Fra sull'anteprima |
 
 ## Target 2 — I format · **55%**
 

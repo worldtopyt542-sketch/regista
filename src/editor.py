@@ -341,7 +341,8 @@ def marchia(video, out, chiusura=0.0):
 FONTE_DETTA = {"en": "SOURCE", "it": "FONTE", "es": "FUENTE", "hi": "स्रोत"}
 
 
-FONTE_FS, FONTE_PAD_X, FONTE_PAD_Y, FONTE_X, FONTE_BASSO = 30, 20, 12, 44, H - SICURA_GIU + 10  # sopra la descrizione dell'app
+FONTE_FS, FONTE_PAD_X, FONTE_PAD_Y, FONTE_X, FONTE_BASSO = 30, 20, 12, 48, H - SICURA_GIU + 10  # sopra la descrizione dell'app
+FONTE_SEC, FONTE_SFUMA = 2.5, 0.3  # Issue #182: il riquadro fonte resta 2.5 s per scena, poi sfuma e libera la vista
 
 
 def percorso_font(font=None):
@@ -366,10 +367,46 @@ def righe_fonte(testo, dur, acc, font=None):
     forma = (f"m {r} 0 l {w - r} 0 b {w - k} 0 {w} {r - k} {w} {r} b {w} {h - r + k} {w - k} {h} {w - r} {h} "
              f"l {r} {h} b {k} {h} 0 {h - r + k} 0 {r} b 0 {r - k} {k} 0 {r} 0")
     parola, _, resto = testo.partition(":")
-    return [f"Dialogue: 0,{t_ass(0)},{t_ass(dur)},Fonte,,0,0,0,,{{\\an7\\pos({x0},{y0})\\bord0\\shad0"
+    fine = min(dur, FONTE_SEC + FONTE_SFUMA)
+    fad = f"\\fad(120,{round(FONTE_SFUMA * 1000)})" if fine < dur else ""
+    return [f"Dialogue: 0,{t_ass(0)},{t_ass(fine)},Fonte,,0,0,0,,{{\\an7\\pos({x0},{y0})\\bord0\\shad0{fad}"
             f"\\1c&H1A0E0B&\\1a&H30&\\p1}}{forma}{{\\p0}}",
-            f"Dialogue: 1,{t_ass(0)},{t_ass(dur)},Fonte,,0,0,0,,{{\\an4\\pos({x0 + FONTE_PAD_X},{y0 + h // 2})"
-            f"\\bord0\\shad0\\fs{fs}\\c{acc}&}}{parola}:{{\\c&H00FFFFFF&}}{resto}"]
+            f"Dialogue: 1,{t_ass(0)},{t_ass(fine)},Fonte,,0,0,0,,{{\\an4\\pos({x0 + FONTE_PAD_X},{y0 + h // 2})"
+            f"\\bord0\\shad0{fad}\\fs{fs}\\c{acc}&}}{parola}:{{\\c&H00FFFFFF&}}{resto}"]
+
+
+PARTICELLE_SEC, PARTICELLE_N = 3.0, 54  # Issue #182: stelle in parallasse nei primi 3 s del video (fatte col codice)
+
+
+def _cerchio(r):
+    k = r * 0.55
+    return (f"m {r} 0 b {r} {k} {k} {r} 0 {r} b {-k} {r} {-r} {k} {-r} 0 "
+            f"b {-r} {-k} {-k} {-r} 0 {-r} b {k} {-r} {r} {-k} {r} 0")
+
+
+def righe_particelle(dur, seme=7):
+    """Stelline che partono dal centro e scappano verso i bordi: le vicine sono piu' grandi, piu' chiare e piu'
+    veloci (parallasse), cosi' l'immagine sembra avere profondita'. Tutto dentro la zona sicura."""
+    import math, random
+    rnd = random.Random(seme)
+    fine = min(dur, PARTICELLE_SEC)
+    cx, cy = W // 2 - 70, (SICURA_SU + SICURA_GIU) // 2
+    righe = []
+    for i in range(PARTICELLE_N):
+        z = rnd.random() ** 1.6  # 0 = lontana, 1 = vicina
+        a = rnd.uniform(0, 2 * math.pi)
+        d0 = rnd.uniform(40, 260)
+        d1 = d0 + 180 + 900 * z
+        x0, y0 = cx + d0 * math.cos(a), cy + d0 * math.sin(a)
+        x1, y1 = cx + d1 * math.cos(a), cy + d1 * math.sin(a)
+        t0 = rnd.uniform(0, fine * 0.35)
+        r = round(2 + 5 * z, 1)
+        alfa = format(round(0xB0 - 0x90 * z), "02X")  # le lontane piu' trasparenti
+        ms = round((fine - t0) * 1000)
+        righe.append(f"Dialogue: 0,{t_ass(t0)},{t_ass(fine)},Fonte,,0,0,0,,{{\\an5\\bord0\\shad0\\blur{1 + z:.1f}"
+                     f"\\clip(0,{SICURA_SU},{SICURA_DX},{SICURA_GIU})\\1c&H00FFFFFF&\\1a&H{alfa}&"
+                     f"\\move({x0:.0f},{y0:.0f},{x1:.0f},{y1:.0f},0,{ms})\\fad(150,400)\\p1}}{_cerchio(r)}{{\\p0}}")
+    return righe
 
 
 def righe_classifica(classifica, attuale, dur, acc):
@@ -435,7 +472,7 @@ def righe_testata(titolo, dur, box_ass, font):
 
 
 def scrivi_ass(path, gruppi, etichetta, dur, credito, hook="", font=None, cap=84, cta="", testata="", fonte="",
-               lingua="en", classifica=None, attuale=-1, timbro="", timbro_da=None):
+               lingua="en", classifica=None, attuale=-1, timbro="", timbro_da=None, particelle=False):
     """fonte: organizzazione delle immagini (NASA, ESA/Hubble...) mostrata in un riquadro piccolo in basso a sinistra.
     classifica: [(numero, nome)] dei Top 5 per la lista laterale; attuale: indice in corso (-1 tutte svelate, -2 nessuna).
     timbro: scritta grande del gancio (es. 'TOP 5') che entra con uno scatto nei primi secondi."""
@@ -469,6 +506,8 @@ def scrivi_ass(path, gruppi, etichetta, dur, credito, hook="", font=None, cap=84
         f"Style: Timbro,{font},{round(230 * k)},{acc},&H000000FF,&H00000000,&HA0000000,-1,0,0,0,100,100,0,0,1,12,6,5,0,0,0,1",
         "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
     ]
+    if particelle:  # sotto a tutto il resto (layer 0, scritte prima)
+        righe += righe_particelle(dur)
     if testata:
         righe += righe_testata(pulisci(testata).upper(), dur, box_ass, font)
     if etichetta:  # "#3 BOOTES VOID": numero grande, nome sotto piu' piccolo e bianco
@@ -506,17 +545,27 @@ def scrivi_ass(path, gruppi, etichetta, dur, credito, hook="", font=None, cap=84
         f.write("\n".join(righe) + "\n")
 
 
+ZOOM, ZOOM_SEC = 0.15, 4.0  # Issue #182: zoom lento +15% in 4 s, curva morbida (parte e arriva piano)
+
+
+def zoom_espr(zoom=None, sec=None):
+    """Espressione ffmpeg del fattore di zoom: 1 -> 1+ZOOM in ZOOM_SEC secondi con curva cubica, poi fermo."""
+    zoom, sec = ZOOM if zoom is None else zoom, ZOOM_SEC if sec is None else sec
+    return f"(1+{zoom}*(3*pow(min(t/{sec},1),2)-2*pow(min(t/{sec},1),3)))"
+
+
 def monta_segmento(clip, audio, parole, testo, etichetta, credito, out, n, hook="", font=None, cta="",
                    testata="", stacco=False, centro=0.5, fonte="", lingua="en", avatar=None, classifica=None,
-                   attuale=-1, timbro="", chiusura=None, timbro_da=None):
+                   attuale=-1, timbro="", chiusura=None, timbro_da=None, particelle=False):
     """stacco=True: lampo bianco + whoosh all'inizio del segmento (cambio scena dei format di riferimento)."""
     dur = durata(audio) + (1.4 if chiusura else 0.25)  # con la chiusura resta un attimo dopo la voce
     if chiusura:
         cta = ""  # l'invito e' nella schermata di chiusura
     ass = os.path.join(WORK, f"seg{n}.ass")
     scrivi_ass(ass, gruppi_parole(parole, testo, dur), etichetta, dur, credito, hook, font, cta=cta, testata=testata,
-               fonte=fonte, lingua=lingua, classifica=classifica, attuale=attuale, timbro=timbro, timbro_da=timbro_da)
-    z = f"(1+0.08*t/{dur:.2f})"  # zoom lento da 1.00 a 1.08
+               fonte=fonte, lingua=lingua, classifica=classifica, attuale=attuale, timbro=timbro, timbro_da=timbro_da,
+               particelle=particelle)
+    z = zoom_espr()
     c = min(max(float(centro or 0.5), 0.0), 1.0)  # dove sta il soggetto (0 = sinistra, 1 = destra)
     vf = (f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}:x='(iw-ow)*{c:.3f}':y='(ih-oh)/2',"
           f"scale=w='trunc({W}*{z}/2)*2':h='trunc({H}*{z}/2)*2':eval=frame,crop={W}:{H},"

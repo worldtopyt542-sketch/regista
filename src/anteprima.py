@@ -43,7 +43,8 @@ def facts(out_dir):
         parole = [(i * passo, (i + 1) * passo, x) for i, x in enumerate(w)]
         pz = os.path.join(out_dir, f"facts_seg{n}.mp4")
         editor.monta_segmento(sorgente(os.path.join(out_dir, "sorgente.mp4"), 6), mp3, parole, frase, etichetta,
-                              "Footage: NASA", pz, n, testata="5 Scariest Things Found in Space", stacco=n > 0)
+                              "Footage: NASA", pz, n, testata="5 Scariest Things Found in Space", stacco=n > 0,
+                              fonte="NASA", particelle=n == 0)
         pezzi.append(pz)
     out = os.path.join(out_dir, "anteprima_facts.mp4")
     editor.unisci(pezzi, out, musica=True)
