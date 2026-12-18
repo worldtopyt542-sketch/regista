@@ -36,7 +36,9 @@ def collega(social, lingua, argomenti):
         metti_secret(f"YT_REFRESH_TOKEN_{suf}", r["refresh"])
     elif social == "instagram":
         import instagram_diretto
-        print("Pannello app Meta > Instagram > Configurazione API > Genera token, per l'account giusto.")
+        print("Pannello app Meta > Instagram > Configurazione API > Genera token, per l'account giusto.\n"
+              "Permessi: instagram_business_basic, instagram_business_content_publish e "
+              "instagram_business_manage_insights (quest'ultimo serve ai numeri veri, src/analista.py).")
         tok = getpass.getpass("Incolla il token (non si vede mentre scrivi): ").strip()
         os.environ[f"IG_TOKEN_{suf}"] = tok
         nome = instagram_diretto._chiama("GET", "me", fields="username", access_token=tok).get("username")
@@ -47,7 +49,8 @@ def collega(social, lingua, argomenti):
         metti_secret(f"TIKTOK_REFRESH_TOKEN_{suf}", tiktok_diretto.autorizza())
     else:
         sys.exit("Social: youtube, instagram o tiktok")
-    print(f"Fatto. Ricorda: '{social}' deve stare in config pubblica.diretto perche' il bot lo usi senza Buffer.")
+    print(f"Fatto. I numeri veri di questo canale si leggono da subito (src/analista.py). Per PUBBLICARE senza Buffer "
+          f"'{social}' deve stare anche in config pubblica.diretto.")
 
 
 if __name__ == "__main__":

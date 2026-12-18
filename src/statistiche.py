@@ -511,12 +511,21 @@ def main():
     token = os.environ.get("TELEGRAM_BOT_TOKEN")
     if token and (settimanale or os.environ.get("RESOCONTO") == "1"):
         import feedback
-        feedback.manda(token, comune.destinatari(), resoconto(stat, posts) + "\n\n" + soglie(stat, carica(CONFIG, {}).get("soglie")))
+        feedback.manda(token, comune.destinatari(), resoconto(stat, posts) + "\n\n" + riassunto_veri(stat) + soglie(stat, carica(CONFIG, {}).get("soglie")))
         stat["ultimo_resoconto"] = oggi.isoformat()
     vecchi = sorted(stat["post"], key=lambda k: stat["post"][k]["data"])[:-3000]  # tetto: 3000 post
     for k in vecchi:
         stat["post"].pop(k)
     salva(STATISTICHE, stat)
+
+
+def riassunto_veri(stat):
+    try:
+        import analista  # i numeri veri li legge ogni ora il workflow "Numeri veri dei canali" (numeri.json)
+        t = analista.riassunto(analista.carica())
+        return t + "\n\n" if t else ""
+    except Exception:
+        return ""
 
 
 def lezioni_from(stat):

@@ -22,17 +22,34 @@ def attivo(lingua):
     return bool(os.environ.get("TIKTOK_CLIENT_KEY") and os.environ.get("TIKTOK_CLIENT_SECRET") and refresh_token(lingua))
 
 
+SCOPE = "user.info.basic,user.info.stats,video.list,video.publish,video.upload"  # stats e list: src/analista.py
+
+
+def accesso_salvato(lingua, adesso=None):
+    """Il token d'accesso ancora valido (24 ore) salvato dall'ultimo rinnovo, o "" se non c'e'. Serve all'analista:
+    dal 05/11/2026 TikTok cambia il refresh token a ogni rinnovo, quindi chi non lo possiede non deve rinnovarlo."""
+    adesso = adesso or dt.datetime.now(dt.timezone.utc)
+    s = diretto.token_salvato(f"tt_{lingua}")
+    if s.get("accesso") and s.get("scade") and dt.datetime.fromisoformat(s["scade"]) > adesso + dt.timedelta(minutes=10):
+        return s["accesso"]
+    return ""
+
+
 def accesso(lingua):
-    """Token d'accesso (24 ore) dal refresh token; TikTok puo' dare un refresh nuovo: lo salvo nello stato."""
+    """Token d'accesso (24 ore) dal refresh token; TikTok da' un refresh nuovo a ogni rinnovo: lo salvo nello stato."""
+    if accesso_salvato(lingua):
+        return accesso_salvato(lingua)
     r = requests.post(f"{API}/oauth/token/", timeout=60, headers={"Content-Type": "application/x-www-form-urlencoded"},
                       data={"client_key": os.environ["TIKTOK_CLIENT_KEY"], "client_secret": os.environ["TIKTOK_CLIENT_SECRET"],
                             "grant_type": "refresh_token", "refresh_token": refresh_token(lingua)})
     j = r.json()
     if "access_token" not in j:
         raise RuntimeError(f"TikTok token: {str(j)[:300]}")
-    if j.get("refresh_token"):
-        diretto.salva_token(f"tt_{lingua}", {"refresh": j["refresh_token"],
-                                             "rinnovato": dt.datetime.now(dt.timezone.utc).isoformat()})
+    adesso = dt.datetime.now(dt.timezone.utc)
+    vecchio = diretto.token_salvato(f"tt_{lingua}")
+    diretto.salva_token(f"tt_{lingua}", {"refresh": j.get("refresh_token") or vecchio.get("refresh") or refresh_token(lingua),
+                                         "rinnovato": adesso.isoformat(), "accesso": j["access_token"],
+                                         "scade": (adesso + dt.timedelta(seconds=int(j.get("expires_in", 86400)))).isoformat()})
     return j["access_token"]
 
 
@@ -100,7 +117,7 @@ def autorizza(porta=8766):
     chiave, segreto = os.environ["TIKTOK_CLIENT_KEY"], os.environ["TIKTOK_CLIENT_SECRET"]
     redirect = os.environ.get("TIKTOK_REDIRECT", f"http://localhost:{porta}/")
     url = "https://www.tiktok.com/v2/auth/authorize/?" + urllib.parse.urlencode({
-        "client_key": chiave, "scope": "user.info.basic,video.publish,video.upload", "response_type": "code",
+        "client_key": chiave, "scope": SCOPE, "response_type": "code",
         "redirect_uri": redirect, "state": "regista"})
     codice = {}
 
