@@ -1,7 +1,7 @@
 # ==== ANALISTA: i numeri VERI di ogni canale, social per social e lingua per lingua (Fra 18/12, PERCORSO Target 5) ====
 # Buffer da' poche metriche e solo per alcuni social: qui le leggiamo dalla fonte, con le API ufficiali e gli stessi
 # collegamenti del pubblicatore nostro (src/diretto.py, src/collega.py). Per ogni canale (lingua x social) salva in
-# statistiche.json -> "canali":
+# numeri.json (stato tutto suo, cosi' il giro orario non tocca statistiche.json ne' la coda di "fatti") -> "canali":
 #   - "conto": iscritti/follower e totali del canale
 #   - "giorni": views, minuti guardati, iscritti guadagnati per giorno (YouTube Analytics)
 #   - "video": ogni video/Reel/TikTok con i numeri di adesso ("ultimo") e la sua curva ("serie": 1h, 6h, 24h, 3g, 7g, 30g)
@@ -10,13 +10,14 @@
 # riassunto per il resoconto settimanale. Senza collegamenti legge comunque YouTube pubblico con YOUTUBE_API_KEY.
 # Token: chi li rinnova e' uno solo. Se un social sta in config pubblica.diretto li possiede il Pubblicatore e qui si
 # leggono soltanto (TikTok: solo col token d'accesso ancora valido, perche' dal 05/11/2026 il refresh ruota a ogni uso);
-# altrimenti li possiede l'analista e li salva in statistiche.json -> "_token_diretti" (stato cifrato).
+# altrimenti li possiede l'analista e li salva in numeri.json -> "_token_diretti" (stato cifrato).
 import datetime as dt, os, statistics, sys
 import requests
 
 sys.path.insert(0, os.path.dirname(__file__))
 import comune, diretto
 
+NUMERI = os.path.join(comune.RADICE, "numeri.json")
 SERIE = [("1h", 1), ("6h", 6), ("24h", 24), ("3g", 72), ("7g", 168), ("30g", 720)]
 GIORNI_VIDEO = 35       # oltre, un video non si rilegge piu' (la curva e' finita)
 GIORNI_STORICO = 400    # quanti giorni di "giorni" tenere
@@ -262,8 +263,9 @@ def prepara_token(stat, pub, srv, cfg_pub):
     return True
 
 
-def aggiorna(stat, pub=None, cfg=None, adesso=None):
-    """Legge tutti i canali che si possono leggere. Ritorna {"<lingua> <social>": esito} per i log."""
+def aggiorna(stat, pub=None, cfg=None, adesso=None, post=None):
+    """Legge tutti i canali che si possono leggere. stat = numeri.json; post = statistiche.json -> "post" (per trovare
+    i canali YouTube dai video del bot). Ritorna {"<lingua> <social>": esito} per i log."""
     cfg = cfg if cfg is not None else comune.carica(comune.CONFIG, {})
     cfg_pub = cfg.get("pubblica") or {}
     esiti = {}
@@ -271,7 +273,7 @@ def aggiorna(stat, pub=None, cfg=None, adesso=None):
     chiave = (os.environ.get("YOUTUBE_API_KEY") or "").strip()
     if chiave:
         try:
-            for lingua, cid in canali_youtube(stat, chiave, cfg).items():
+            for lingua, cid in canali_youtube({"post": post or {}}, chiave, cfg).items():
                 esiti[f"{lingua} youtube"] = f"{leggi_youtube_pubblico(stat, lingua, cid, chiave, adesso)} video"
         except Exception as e:
             esiti["youtube pubblico"] = f"errore: {str(e)[:150]}"
@@ -389,15 +391,20 @@ def riassunto(stat):
     return "\n".join(righe) if len(righe) > 1 else ""
 
 
+def carica():
+    return comune.carica(NUMERI, {}) or {}
+
+
 def main():
-    """Giro di ogni ora (workflow "Numeri veri"): legge i canali e salva statistiche.json. pubblica.json si legge soltanto."""
+    """Giro di ogni ora (workflow "Numeri veri dei canali"): legge i canali e salva numeri.json.
+    pubblica.json e statistiche.json si leggono soltanto."""
     import json
-    stat = comune.carica(os.path.join(comune.RADICE, "statistiche.json"), {}) or {}
-    stat.setdefault("post", {})
+    stat = carica()
+    post = (comune.carica(os.path.join(comune.RADICE, "statistiche.json"), {}) or {}).get("post") or {}
     pub = comune.carica(os.path.join(comune.RADICE, "pubblica.json"), {}) or {}
-    print("Numeri veri:", json.dumps(aggiorna(stat, pub), ensure_ascii=False, indent=1))
+    print("Numeri veri:", json.dumps(aggiorna(stat, pub, post=post), ensure_ascii=False, indent=1))
     print(riassunto(stat) or "Nessun canale letto: servono YOUTUBE_API_KEY o i collegamenti di src/collega.py")
-    comune.salva(os.path.join(comune.RADICE, "statistiche.json"), stat)
+    comune.salva(NUMERI, stat)
 
 
 if __name__ == "__main__":

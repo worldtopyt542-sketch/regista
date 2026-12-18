@@ -41,7 +41,7 @@ Noi il calendario lo abbiamo gia': `pubblica.py` gira ogni 15 minuti, sceglie gl
 
 ## Numeri veri (src/analista.py, Fra 18/12)
 Gli stessi collegamenti servono anche a LEGGERE: il workflow "Numeri veri dei canali" gira ogni ora e scrive in
-`statistiche.json` -> `canali` (lingua x social: conto, giorni, video con la curva 1h/6h/24h/3g/7g/30g, pubblico) e `analisi`.
+`numeri.json` (stato suo, gruppo di concurrency suo) -> `canali` (lingua x social: conto, giorni, video con la curva 1h/6h/24h/3g/7g/30g, pubblico) e `analisi`.
 - Senza collegamenti: YouTube pubblico (iscritti e views di tutti i video del canale) con `YOUTUBE_API_KEY`.
   Canali presi dai video del bot o da `config.json` -> `analista.youtube` (`{"it": "@handle"}` o `"UC..."`).
 - YouTube Analytics (% guardata, minuti, iscritti guadagnati, paesi, eta', fonti di traffico): ricollegare il canale con

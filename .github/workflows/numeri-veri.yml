@@ -3,7 +3,7 @@ name: Numeri veri dei canali
 # Ogni ora legge i numeri VERI di ogni canale (lingua x social) con le API ufficiali: src/analista.py.
 # Ogni ora perche' la curva di ogni video (views a 1h, 6h, 24h, 3 giorni, 7 giorni) dice quanto spinge l'algoritmo.
 # Senza collegamenti legge YouTube pubblico (YOUTUBE_API_KEY); con src/collega.py anche YouTube Analytics, Instagram
-# e TikTok. Scrive solo statistiche.json (pubblica.json si legge soltanto: i token li rinnova il Pubblicatore).
+# e TikTok. Scrive solo numeri.json (stato suo): pubblica.json e statistiche.json si leggono soltanto.
 on:
   schedule:
     - cron: "41 * * * *"
@@ -13,7 +13,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: fatti  # statistiche.json lo scrivono anche Off Scale Facts e il Revisore: mai insieme
+  group: numeri  # gruppo suo: non tocca la coda di Off Scale Facts (un run nuovo annullerebbe quello in attesa)
   cancel-in-progress: false
 
 env:
@@ -26,7 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Stato del bot (ramo stato)
-        run: .github/carica-stato.sh statistiche.json pubblica.json
+        run: .github/carica-stato.sh numeri.json statistiche.json pubblica.json
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -52,5 +52,5 @@ jobs:
           TIKTOK_REFRESH_TOKEN_HI: ${{ secrets.TIKTOK_REFRESH_TOKEN_HI }}
           PYTHONUNBUFFERED: "1"
         run: python src/analista.py
-      - name: Salva statistiche.json
-        run: .github/salva-stato.sh "Numeri veri $(date -u +%F\ %H:%M)" statistiche.json
+      - name: Salva numeri.json
+        run: .github/salva-stato.sh "Numeri veri $(date -u +%F\ %H:%M)" numeri.json

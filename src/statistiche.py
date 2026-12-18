@@ -481,12 +481,6 @@ def main():
     n = nuovi_post(pub, comune.gruppi(), stat)
     print(f"Statistiche: {n} post nuovi, {len(stat['post'])} in tutto")
     aggiorna_metriche(stat)
-    try:  # numeri veri dalla fonte, canale per canale (src/analista.py)
-        import analista
-        print("Numeri veri:", json.dumps(analista.aggiorna(stat, pub, carica(CONFIG, {})), ensure_ascii=False))
-        print(analista.riassunto(stat))
-    except Exception as e:
-        print("   analista non riuscito:", str(e)[:200])
     stat["_tipi_buffer"] = sorted(set(stat.get("_tipi_buffer") or []) | TIPI_VISTI)
     stat["diagnosi"] = diagnosi(stat)
     print("Diagnosi views:", json.dumps(stat["diagnosi"], ensure_ascii=False))
@@ -527,8 +521,8 @@ def main():
 
 def riassunto_veri(stat):
     try:
-        import analista
-        t = analista.riassunto(stat)
+        import analista  # i numeri veri li legge ogni ora il workflow "Numeri veri dei canali" (numeri.json)
+        t = analista.riassunto(analista.carica())
         return t + "\n\n" if t else ""
     except Exception:
         return ""
