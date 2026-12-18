@@ -38,3 +38,15 @@ Noi il calendario lo abbiamo gia': `pubblica.py` gira ogni 15 minuti, sceglie gl
 2. Audit YouTube (chiederlo ora), poi YouTube diretto.
 3. Insight veri nello `statistiche.json`.
 4. Sito + audit TikTok, poi TikTok diretto. Buffer spento.
+
+## Numeri veri (src/analista.py, Fra 18/12)
+Gli stessi collegamenti servono anche a LEGGERE: il workflow "Numeri veri dei canali" gira ogni ora e scrive in
+`statistiche.json` -> `canali` (lingua x social: conto, giorni, video con la curva 1h/6h/24h/3g/7g/30g, pubblico) e `analisi`.
+- Senza collegamenti: YouTube pubblico (iscritti e views di tutti i video del canale) con `YOUTUBE_API_KEY`.
+  Canali presi dai video del bot o da `config.json` -> `analista.youtube` (`{"it": "@handle"}` o `"UC..."`).
+- YouTube Analytics (% guardata, minuti, iscritti guadagnati, paesi, eta', fonti di traffico): ricollegare il canale con
+  `python src/collega.py youtube <lingua> client.json` (dal 18/12 chiede anche i permessi di sola lettura). L'app Google
+  deve stare "In produzione" nella schermata di consenso: in "Test" Google fa scadere il token dopo 7 giorni.
+- Instagram: token con `instagram_business_manage_insights` (views, reach, salvataggi, condivisioni, follower online per ora).
+- TikTok: scope `user.info.stats` e `video.list`. Dal 05/11/2026 TikTok cambia il refresh token a ogni rinnovo: se TikTok
+  e' in `pubblica.diretto` l'analista usa solo il token d'accesso salvato dal Pubblicatore, altrimenti tiene lui la catena.

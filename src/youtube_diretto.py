@@ -7,7 +7,9 @@ import diretto
 
 TOKEN = "https://oauth2.googleapis.com/token"
 UPLOAD = "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status"
-SCOPE = "https://www.googleapis.com/auth/youtube.upload"
+# upload + sola lettura dei numeri veri (src/analista.py: YouTube Analytics). Un canale collegato prima del 18/12
+# va ricollegato una volta con collega.py per avere anche i permessi di lettura.
+SCOPE = " ".join("https://www.googleapis.com/auth/" + s for s in ("youtube.upload", "youtube.readonly", "yt-analytics.readonly"))
 
 
 def refresh_token(lingua):

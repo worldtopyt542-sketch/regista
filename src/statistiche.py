@@ -481,6 +481,12 @@ def main():
     n = nuovi_post(pub, comune.gruppi(), stat)
     print(f"Statistiche: {n} post nuovi, {len(stat['post'])} in tutto")
     aggiorna_metriche(stat)
+    try:  # numeri veri dalla fonte, canale per canale (src/analista.py)
+        import analista
+        print("Numeri veri:", json.dumps(analista.aggiorna(stat, pub, carica(CONFIG, {})), ensure_ascii=False))
+        print(analista.riassunto(stat))
+    except Exception as e:
+        print("   analista non riuscito:", str(e)[:200])
     stat["_tipi_buffer"] = sorted(set(stat.get("_tipi_buffer") or []) | TIPI_VISTI)
     stat["diagnosi"] = diagnosi(stat)
     print("Diagnosi views:", json.dumps(stat["diagnosi"], ensure_ascii=False))
@@ -511,12 +517,21 @@ def main():
     token = os.environ.get("TELEGRAM_BOT_TOKEN")
     if token and (settimanale or os.environ.get("RESOCONTO") == "1"):
         import feedback
-        feedback.manda(token, comune.destinatari(), resoconto(stat, posts) + "\n\n" + soglie(stat, carica(CONFIG, {}).get("soglie")))
+        feedback.manda(token, comune.destinatari(), resoconto(stat, posts) + "\n\n" + riassunto_veri(stat) + soglie(stat, carica(CONFIG, {}).get("soglie")))
         stat["ultimo_resoconto"] = oggi.isoformat()
     vecchi = sorted(stat["post"], key=lambda k: stat["post"][k]["data"])[:-3000]  # tetto: 3000 post
     for k in vecchi:
         stat["post"].pop(k)
     salva(STATISTICHE, stat)
+
+
+def riassunto_veri(stat):
+    try:
+        import analista
+        t = analista.riassunto(stat)
+        return t + "\n\n" if t else ""
+    except Exception:
+        return ""
 
 
 def lezioni_from(stat):
