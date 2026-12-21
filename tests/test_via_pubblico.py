@@ -26,7 +26,7 @@ class ViaPubblico(unittest.TestCase):
             locale = quando.astimezone(ZoneInfo(o["tz"]))
             self.assertIn(f"{locale:%H:%M}", pubblica.ore_del_giorno(o, locale.date()))  # sab/dom: orari del weekend
             for giorno in (o.get("giorni") or {}).values():
-                self.assertEqual(len(giorno), 3, lingua)
+                self.assertEqual(len(giorno), len(o["ore"]), lingua)  # Andrea 21/12: weekend come i feriali
             self.assertGreater(quando, dt.datetime.now(dt.timezone.utc))
 
     def test_pubblico_su_tutte_le_piattaforme(self):

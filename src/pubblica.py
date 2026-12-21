@@ -873,6 +873,68 @@ def avvio_punta(token, st, tutti, cfg, avvisi, adesso=None):
     return fatti
 
 
+def slot_e_coperti(lingua, st, cfg, da, a):
+    """Orari di punta di quella lingua tra da e a (UTC) e quanti video normali (non 'solo' un social) ci sono gia'."""
+    o = (cfg.get("orari") or {}).get(lingua) or ORARI.get(lingua) or ORARI["en"]
+    tz = ZoneInfo(o["tz"])
+    slot = 0
+    for d in range(-1, 3):
+        g = (da.astimezone(tz) + dt.timedelta(days=d)).date()
+        for hm in ore_del_giorno(o, g, ore_imparate(lingua, o)):
+            h, m = map(int, hm.split(":"))
+            if da < dt.datetime(g.year, g.month, g.day, h, m, tzinfo=tz) <= a:
+                slot += 1
+    coperti = sum(1 for p in st["programmati"] if p.get("lingua") == lingua and not p.get("solo")
+                  and da < dt.datetime.fromisoformat(p["quando"]) <= a)
+    return slot, coperti
+
+
+def ora_limite(cfg, adesso):
+    """True se oggi e' passato l'orario-limite (pubblica.senza_ok.ora, nel suo fuso)."""
+    so = cfg.get("senza_ok") or {}
+    if not so.get("ora"):
+        return False
+    locale = adesso.astimezone(ZoneInfo(so.get("fuso", "Europe/Rome")))
+    h, m = map(int, so["ora"].split(":"))
+    return (locale.hour, locale.minute) >= (h, m)
+
+
+def senza_ok(token, st, tutti, cfg, avvisi, membri=(), adesso=None):
+    """Andrea 21/12: ogni giorno devono uscire video. Dopo l'orario-limite (config pubblica.senza_ok), se nelle
+    prossime 24 ore una lingua ha orari di punta senza video, il Pubblicatore mette in programma da solo i video
+    pronti non ancora decisi, nell'ordine di /vota (prima quelli con 👍, poi il punteggio del revisore piu' alto).
+    Mai quelli con un 👎, con un blocco del revisore o con la grafica vecchia. Ritorna i gruppi messi in programma."""
+    adesso = adesso or dt.datetime.now(dt.timezone.utc)
+    if not ora_limite(cfg, adesso):
+        return []
+    fino = adesso + dt.timedelta(hours=24)
+    mancano = {}
+    for lingua in (cfg.get("orari") or {}):
+        if ha_destinazione(lingua, cfg):
+            slot, coperti = slot_e_coperti(lingua, st, cfg, adesso, fino)
+            if slot > coperti:
+                mancano[lingua] = slot - coperti
+    if not mancano:
+        return []
+    no = {f.get("gruppo") for f in st.get("feedback") or [] if f.get("voto") == "giu"}
+    fatti = []
+    for gid in ordine_vota(st, tutti, membri):
+        g = tutti.get(gid) or {}
+        if not any(n > 0 for n in mancano.values()):
+            break
+        if gid in no or g.get("spinta") or (g.get("revisione") or {}).get("blocchi"):
+            continue
+        lingue = [c for c, v in (g.get("versioni") or {}).items() if v.get("file_id")]
+        if not any(mancano.get(c, 0) > 0 for c in lingue):
+            continue
+        programma_gruppo(token, st, g, cfg, avvisi, "⏰ orario-limite, nessun ✅")
+        fatti.append(gid)
+        for c in lingue:
+            if c in mancano:
+                mancano[c] -= 1
+    return fatti
+
+
 def recupera(st, tutti, cfg, adesso=None):
     """Canale collegato tardi (Fra 12/12: Instagram ES): rimette in programma, SOLO su quei social, i video gia'
     pubblicati in quella lingua sugli altri canali, dal piu' vecchio, uno ogni 'ogni_ore'. Una volta sola per 'id'.
@@ -1142,6 +1204,10 @@ def main(attesa=0):
         if gid in tutti or gid in st["gruppi_fatti"]:
             st["in_attesa"].remove(gid)
     avvio_punta(token, st, tutti, cfg, avvisi)  # Fra 13/12: il canale di punta parte da solo, in un ordine studiato
+    try:  # Andrea 21/12: ogni giorno escono video, anche se nessuno mette ✅ (config pubblica.senza_ok)
+        senza_ok(token, st, tutti, cfg, avvisi, membri)
+    except Exception as e:
+        print("   senza ok:", str(e)[:300])
     for gid, g in tutti.items():
         if g.get("auto") and gid not in st["gruppi_fatti"] and auto_pronto(g, st, dt.datetime.now(dt.timezone.utc)):
             programma_gruppo(token, st, g, cfg, avvisi, "🧐 revisore" if (g.get("revisione") or {}).get("auto") else "")
