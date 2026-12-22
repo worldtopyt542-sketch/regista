@@ -141,6 +141,12 @@ class Caroselli(unittest.TestCase):
         self.assertIn("en", visto)
         self.assertEqual(out["en"]["titolo"], "Black holes")
 
+    def test_titoletti_tradotti(self):  # 22/12: carosello hindi con "THE DENSITY" sulle slide
+        base = {"nomi": ["The Density", "TON 618"]}
+        self.assertFalse(c.nomi_tradotti({"nomi": ["THE DENSITY", "TON 618"]}, base, "hi"))
+        self.assertTrue(c.nomi_tradotti({"nomi": ["घनत्व", "TON 618"]}, base, "hi"))
+        self.assertTrue(c.nomi_tradotti(base, base, "en"))
+
     def test_controllo_lingua(self):  # Fra 17/12: mai piu' un post nella lingua sbagliata
         import comune
         it = "Nel buco nero come Magellano: cosa succede se ci cadi dentro, passo dopo passo, fino al centro"
