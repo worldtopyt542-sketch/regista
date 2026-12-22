@@ -176,7 +176,7 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
                                       chiusura=fine if ultimo else None,
                                       classifica=classifica, attuale=-2 if n == 0 else -1 if ultimo else n - 1,
                                       timbro="TOP 5" if classifica and n == 0 else WHAT_IF.get(cod, "WHAT IF?") if s.get("whatif") and n == 0 else SUONO_VERO.get(cod, "REAL SOUND") if n in suoni else "",
-                                      timbro_da=da_suono)
+                                      timbro_da=da_suono, particelle=n == 0)
                 pezzi.append(pz)
             os.makedirs(os.path.dirname(video), exist_ok=True)
             editor.unisci(pezzi, video, musica=(var.get("musica") or True) if fcfg.get("musica", True) and not suoni else False)
