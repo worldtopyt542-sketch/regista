@@ -8,7 +8,7 @@ class LinguaSbagliata(RuntimeError):
     pass
 
 
-SICUREZZA = 0.8  # quota minima dell'altra lingua, contata solo tra quelle che pubblichiamo
+SICUREZZA = 0.6  # quota minima dell'altra lingua, tra quelle che pubblichiamo (prova 22/12: frasi giuste >= .95 nella loro)
 MIN_PAROLE = 6   # frasi piu' corte ("TON 618. Ascolta.") sono quasi solo nomi: Whisper da solo non basta a fermarle
 _MODELLO = None  # None = da caricare, False = non disponibile
 
