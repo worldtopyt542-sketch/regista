@@ -8,10 +8,10 @@ import comune, fatti, lingua_voce, scrittore  # noqa: E402
 GIUSTE = {
     "en": ["The space shuttle flew 135 missions.", "TON 618 is 66 billion times heavier than the Sun.", "Like and follow for more!"],
     "it": ["Top 5 animali andati nello spazio per primi. Aspetta il numero 1.", "Kepler-452b è il 60% più grande della Terra.",
-           "Metti like e segui per altri video!", "TON 618, James Webb Space Telescope", "Oumuamua ha sorpreso tutti nel 2017."],
+           "Sopravviveresti vicino a una magnetar? Diccelo nei commenti!", "Metti like e segui per altri video!", "TON 618, James Webb Space Telescope", "Oumuamua ha sorpreso tutti nel 2017."],
     "es": ["Los 5 lugares más fríos del universo. Espera al número uno.", "TON 618 pesa 66 mil millones de soles.",
            "Dale like y síguenos para más.", "Un agujero negro no perdona."],
-    "hi": ["ब्लैक होल में गिरने पर क्या होता है?", "NASA का James Webb टेलीस्कोप सबसे दूर देखता है।", "TON 618"],
+    "hi": ["ब्लैक होल में गिरने पर क्या होता है?", "NASA का James Webb टेलीस्कोप सबसे दूर देखता है।", "TON 618", "🔭 James Webb और Hubble की खोजें"],
 }
 
 
@@ -25,6 +25,17 @@ class Frasi(unittest.TestCase):
         self.assertFalse(comune.frase_ok("Aspetta il numero uno, è il più grande della Terra.", "es"))
         self.assertFalse(comune.frase_ok("Espera al número uno, es el más grande de los planetas.", "it"))
         self.assertFalse(comune.frase_ok(GIUSTE["hi"][0], "en"))
+
+
+    def test_nessun_falso_allarme_sulle_frasi_vere(self):
+        n = 0
+        for voci in comune.carica(os.path.join(comune.RADICE, "bonus_post.json"), {}).values():
+            for v in voci if isinstance(voci, list) else []:
+                for cod, f in v.items():
+                    if cod in GIUSTE:
+                        n += 1
+                        self.assertTrue(comune.frase_ok(f, cod), (cod, f))
+        self.assertGreater(n, 80)
 
 
 class Traduttore(unittest.TestCase):
@@ -46,6 +57,12 @@ class Traduttore(unittest.TestCase):
         with mock.patch.object(scrittore, "gemini", side_effect=RuntimeError("Gemini HTTP 429")) as g:
             self.assertEqual(scrittore.traduci("k", self.dati, {"it": "Italian"}), {})
         self.assertEqual(g.call_count, 1)
+
+    def test_una_frase_dubbia_non_toglie_la_lingua(self):
+        dubbia = dict(self.it, frasi=[self.it["frasi"][0], "Hasta los muy pequeños."])
+        with mock.patch.object(scrittore, "gemini", return_value={"it": dubbia}) as g:
+            self.assertEqual(scrittore.traduci("k", self.dati, {"it": "Italian"}), {"it": dubbia})
+        self.assertEqual(g.call_count, 3)  # prima si riprova comunque
 
     def test_copione_non_in_inglese_scartato(self):
         s = {"titolo": "सूरज के 5 सबसे डरावने सच", "hook": "x", "hook_query": "q", "finale": "x", "items": []}
@@ -79,8 +96,11 @@ class Voce(unittest.TestCase):
         self.assertEqual(self._parla(lunga, [{}]), ["it-IT-IsabellaNeural"])  # senza Whisper vale il testo
 
     def test_testo_sbagliato_non_si_legge(self):
-        with self.assertRaises(lingua_voce.LinguaSbagliata):
-            self._parla("The orange tank held over 500,000 gallons of fuel.", [])
+        en = "The orange tank held over 500,000 gallons of fuel."
+        with mock.patch.object(lingua_voce, "_modello", return_value=False), self.assertRaises(lingua_voce.LinguaSbagliata):
+            self._parla(en, [])
+        with mock.patch.object(lingua_voce, "_modello", return_value=True), self.assertRaises(lingua_voce.LinguaSbagliata):
+            self._parla(en, [{"it": .1, "en": .9}] * 2)
 
     def test_urdu_vale_hindi(self):
         self.assertIsNone(lingua_voce.altra_lingua(lingua_voce.quote([("ur", .7), ("hi", .2), ("en", .1)], ["en", "it", "es", "hi"]), "hi"))

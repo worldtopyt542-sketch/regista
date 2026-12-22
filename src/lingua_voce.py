@@ -63,7 +63,7 @@ def altra_lingua(q, cod):
 
 def parla(testo, voce, riserva, mp3, cod):
     """Audio della frase in mp3, ritorna i tempi delle parole. LinguaSbagliata se testo o voce non sono in cod."""
-    if not comune.frase_ok(testo, cod):
+    if not comune.frase_ok(testo, cod) and not _modello():  # con Whisper decide l'ascolto, piu' sicuro delle parole
         raise LinguaSbagliata(f"testo non in {cod}: {testo[:80]}")
     if not comune.voce_ammessa(voce, riserva):
         voce = riserva
