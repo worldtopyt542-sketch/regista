@@ -156,7 +156,7 @@ def _attesa(e):
     return {"attesa": e.attesa} if getattr(e, "attesa", None) else {}
 
 
-def pubblica_buffer(percorso, titolo, desc, tags, canale, lingua, cfg, lungo=None, per_social=None):
+def pubblica_buffer(percorso, titolo, desc, tags, canale, lingua, cfg, lungo=None, per_social=None, vede=""):
     """lungo: versione da oltre 60 s, solo per TikTok (paga solo da 1 minuto); gli altri canali hanno la corta."""
     import buffer
     credito = canale if "\n" in canale or canale.startswith("🎥") else (f"Credit: {canale}" if canale else "")
@@ -165,7 +165,7 @@ def pubblica_buffer(percorso, titolo, desc, tags, canale, lingua, cfg, lungo=Non
     esiti = []
     import testi_post
     invito = comune.brand().get("invito_instagram")
-    testi = lambda srv: testi_post.tutti(srv, titolo, desc, tags, credito, lingua, invito)  # testo su misura per social
+    testi = lambda srv: testi_post.tutti(srv, titolo, desc, tags, credito, lingua, invito, vede)  # testo su misura per social
     import diretto  # social senza Buffer (config pubblica.diretto + secret del canale): src/diretto.py
     for srv in diretto.attivi(lingua, cfg, servizi):
         if srv == "tiktok" and lungo:
@@ -209,11 +209,11 @@ def pubblica_buffer(percorso, titolo, desc, tags, canale, lingua, cfg, lungo=Non
     return json.dumps(esiti)
 
 
-def pubblica(percorso, titolo, desc, tags, canale, lingua, cfg, lungo=None, per_social=None):
+def pubblica(percorso, titolo, desc, tags, canale, lingua, cfg, lungo=None, per_social=None, vede=""):
     if not comune.lingua_ok(f"{titolo} {desc}", lingua):  # Fra 17/12: mai un post nella lingua sbagliata
         raise RuntimeError(f"testo non in {lingua.upper()}: non pubblico (titolo: {titolo[:60]})")
     if cfg.get("servizio", "buffer") == "buffer":
-        return pubblica_buffer(percorso, titolo, desc, tags, canale, lingua, cfg, lungo, per_social)
+        return pubblica_buffer(percorso, titolo, desc, tags, canale, lingua, cfg, lungo, per_social, vede)
     return pubblica_uploadpost(percorso, titolo, desc, tags, canale, lingua, cfg)
 
 
@@ -1465,7 +1465,9 @@ def main(attesa=0):
                 except Exception as e:
                     print("   versione lunga TikTok non scaricata:", e)
             cfg_p = dict(cfg, piattaforme=servizi)
-            risposta = pubblica(video, *testi, cfg_p, lungo=lungo, per_social=per_social)
+            import accessibile  # Fra 22/12: una riga con quello che si vede, per chi non vede il video
+            vede = accessibile.riga_video(st, p.get("gruppo"), p["lingua"], video, testi[0], cfg)
+            risposta = pubblica(video, *testi, cfg_p, lungo=lungo, per_social=per_social, vede=vede)
             voce["yt"] = list(dict.fromkeys(YT_RE.findall(risposta)))
             try:
                 esiti = json.loads(risposta)

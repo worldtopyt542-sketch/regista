@@ -396,6 +396,8 @@
   "_youtube_buffer": "Buffer gratuito pubblica 1 video YouTube ogni 24 ore per canale e rifiuta gli altri (verificato il 22/12). Ogni giorno esce il migliore della coda, all'ora locale di 'orari' (finestra di 4 ore). Lingua passata al piano a pagamento: aggiungila a 'senza_limite'. YouTube diretto (pubblica.diretto) non passa da qui.",
   "youtube_buffer": {"ore": 24.25, "ore_diretto": 5, "orari": {"en": "17:30", "it": "18:30", "es": "19:00", "hi": "20:00"}, "senza_limite": []},
   "secondi_copertina_youtube": 0.5,
+  "_descrizione_video": "Fra 22/12 (accessibilita'): i social non hanno il testo alternativo per i video, quindi in fondo al testo del post va una riga '👁 Nel video si vede: ...' scritta da Gemini guardando i fotogrammi (src/accessibile.py). false = spenta. Le slide dei caroselli Instagram hanno il testo alternativo vero, sempre.",
+  "descrizione_video": true,
   "_spinta": "Fra 17/12: YouTube IT va meglio degli altri canali: 2 video in piu' al giorno SOLO per lui (solo YouTube, orari in piu'), dai soggetti migliori mai fatti (ammiraglia.scelta spinta=True). Workflow Off Scale Facts ogni mattina con numero=spinta; escono col solito ✅. Gli altri canali restano come sono.",
   "spinta": {
    "lingua": "it",
