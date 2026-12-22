@@ -93,11 +93,12 @@ def carica(percorso, titolo, testo, tags, lingua, privato=False, cfg=None, url_c
     return _chiama("POST", f"{uid}/media_publish", creation_id=c, access_token=tok)["id"]
 
 
-def carosello(url_immagini, testo, lingua):
-    """Post a slide (2-10 foto, l'ordine e' quello delle slide)."""
+def carosello(url_immagini, testo, lingua, alt=None):
+    """Post a slide (2-10 foto, l'ordine e' quello delle slide). alt: testo alternativo di ogni foto."""
+    alt = alt if alt and len(alt) == len(url_immagini) else [""] * len(url_immagini)
     tok, uid = token(lingua), utente(lingua)
-    figli = [_chiama("POST", f"{uid}/media", image_url=u, is_carousel_item="true", access_token=tok)["id"]
-             for u in url_immagini[:10]]
+    figli = [_chiama("POST", f"{uid}/media", image_url=u, is_carousel_item="true", access_token=tok,
+                     **({"alt_text": a[:1000]} if a else {}))["id"] for u, a in list(zip(url_immagini, alt))[:10]]
     c = _chiama("POST", f"{uid}/media", media_type="CAROUSEL", children=",".join(figli),
                 caption=(testo or "")[:2200], access_token=tok)["id"]
     aspetta(c, tok)

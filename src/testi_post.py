@@ -199,8 +199,14 @@ def bonus(titolo, desc="", lingua="en"):
     return f"🤯 {_etichette(lingua)[5]}: " + fatti[zlib.crc32(titolo.encode()) % len(fatti)]
 
 
-def per_piattaforma(servizio, titolo, desc, tags, credito, lingua="en", invito=None):
-    """(titolo, testo) del post per 'youtube', 'tiktok' o 'instagram'."""
+def _con_vede(vede, limite, prima, dopo):
+    """prima + riga "cosa si vede" + dopo. Se non ci sta, salta la riga: crediti e hashtag non si tagliano per lei."""
+    testo = _unisci(*prima, vede, *dopo)
+    return (testo if len(testo) <= limite else _unisci(*prima, *dopo))[:limite]
+
+
+def per_piattaforma(servizio, titolo, desc, tags, credito, lingua="en", invito=None, vede=""):
+    """(titolo, testo) del post per 'youtube', 'tiktok' o 'instagram'. vede: riga di accessibile.riga_video."""
     desc, siti = corpo_e_fonti(desc)  # i siti delle verifiche vanno nella riga corta delle fonti, in fondo
     credito = fonti_breve(credito, siti, lingua)
     extra = bonus(titolo, desc, lingua)
@@ -209,16 +215,16 @@ def per_piattaforma(servizio, titolo, desc, tags, credito, lingua="en", invito=N
     titolo_e = titolo if e in titolo else f"{titolo} {e}"
     if servizio == "youtube":
         h = " ".join(["#shorts"] + soggetto[:2] + [brand])
-        return titolo_e[:100], _unisci(desc, extra, domanda(lingua), h, credito)[:4900]
+        return titolo_e[:100], _con_vede(vede, 4900, (desc, extra, domanda(lingua)), (h, credito))
     if servizio == "instagram":
         inv = (invito or {}).get(lingua) or INVITO_IG.get(lingua) or INVITO_IG["en"]
         h = " ".join(soggetto[:4] + [brand])
-        return titolo_e[:100], _unisci(f"{e} {titolo}", desc, extra, domanda(lingua), inv, credito, h)[:2150]
+        return titolo_e[:100], _con_vede(vede, 2150, (f"{e} {titolo}", desc, extra, domanda(lingua), inv), (credito, h))
     if servizio == "tiktok":
         h = " ".join(soggetto[:4] + [brand])
-        return titolo_e[:90], _unisci(f"{e} {titolo}", desc, extra, domanda(lingua), h, credito)[:2150]
+        return titolo_e[:90], _con_vede(vede, 2150, (f"{e} {titolo}", desc, extra, domanda(lingua)), (h, credito))
     return titolo, _unisci(titolo, desc, tags, credito)
 
 
-def tutti(servizi, titolo, desc, tags, credito, lingua="en", invito=None):
-    return {s: per_piattaforma(s, titolo, desc, tags, credito, lingua, invito) for s in servizi}
+def tutti(servizi, titolo, desc, tags, credito, lingua="en", invito=None, vede=""):
+    return {s: per_piattaforma(s, titolo, desc, tags, credito, lingua, invito, vede) for s in servizi}

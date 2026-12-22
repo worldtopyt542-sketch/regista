@@ -17,7 +17,7 @@ Noi il calendario lo abbiamo gia': `pubblica.py` gira ogni 15 minuti, sceglie gl
 | Etichetta AI, duetti, stitch | no | sì |
 
 ## I limiti che restano (sono dei social, valgono anche per Buffer)
-- **YouTube**: 100 caricamenti al giorno per progetto Google. I progetti non verificati caricano solo video **privati**: serve l'audit gratuito di Google ([modulo](https://support.google.com/youtube/contact/yt_api_form)). Va chiesto subito, i tempi sono loro.
+- **YouTube**: 100 caricamenti al giorno per progetto Google. Dal 02/11/2026 i video sono pubblici anche senza l'audit di Google ([novita'](https://developers.google.com/youtube/v3/revision_history)): l'audit serve solo per superare i 100 al giorno. Se un video resta privato, il bot torna da solo su Buffer e lo scrive.
 - **Instagram**: 100 post ogni 24 ore per account. Con l'app Meta in modalita' sviluppo funziona per i nostri account senza revisione. Account professionale.
 - **TikTok**: senza audit i post escono solo privati. L'audit vuole un sito con privacy policy e termini; finche' non passa TikTok resta su Buffer (`tiktok_auditato: false`). Le foto (caroselli) vogliono un dominio verificato: si fa dopo, con GitHub Pages.
 
@@ -35,7 +35,7 @@ Noi il calendario lo abbiamo gia': `pubblica.py` gira ogni 15 minuti, sceglie gl
 
 ## Ordine
 1. Instagram diretto (subito, risolve le copertine IG).
-2. Audit YouTube (chiederlo ora), poi YouTube diretto.
+2. YouTube diretto (subito: basta collegare i canali con `collega.py`).
 3. Insight veri nello `statistiche.json`.
 4. Sito + audit TikTok, poi TikTok diretto. Buffer spento.
 

@@ -126,6 +126,7 @@ Aggiornato: 16 dicembre 2026
 | Orari misurati che entrano da soli nel planning, temi pesati, /stats sul bot e cruscotto | ⬜ | Fase 3-4 del progetto statistiche (Fra 18/12) |
 | Domanda finale nei testi dei post per far commentare (0 commenti nei primi 21 post) | ⬜ | testi_post.DOMANDA |
 | Fonti in due righe corte in fondo al post e una curiosita' extra vera al loro posto (Fra 14/12) | ⬜ | testi_post.fonti_breve, testi_post.bonus, bonus_post.json |
+| Testo alternativo (Fra 22/12): alt text vero su ogni slide Instagram, riga "Nel video si vede" in fondo al testo dei video | ⬜ | src/accessibile.py, da vedere sui primi post |
 | Copertine con titolo corto (Fra 14-15/12): mai piu' di 4 righe (titolo riscritto da Gemini o accorciato, poi testo piu' piccolo se servono 5 righe); pannello Instagram sopra il contatore delle views della griglia | ⬜ | copertina.titolo_corto, copertina.MAX_RIGHE, tests/test_copertina_corta.py |
 | Copertine dei video gia pubblicati: YouTube via thumbnails.set, Instagram/TikTok lista da cambiare a mano su Telegram | ⬜ | workflow "Copertine dei video gia pubblicati" |
 | Video con 👍 + commento rifatti come "Modifica 1, 2, 3..." con tutte le correzioni (max 3 per giro) | ✅ | src/fatti.py rifiniture |
@@ -150,7 +151,7 @@ Milestone decisa da Fra il 12/12: per ora si resta su Buffer, poi software nostr
 | YouTube diretto attivo (codice pronto) | ⬜ | src/youtube_diretto.py, secret YT_*, pubblica.diretto |
 | Codice diretto per YouTube, Instagram e TikTok + collega.py per canale | ✅ | PUBBLICATORE.md, src/diretto.py |
 | Instagram diretto (Graph API, account Business, app in modalita' sviluppo) | ⬜ | codice pronto, servono app Meta e IG_TOKEN_* |
-| Audit YouTube chiesto (senza audit i video API restano privati) | ⬜ | modulo yt_api_form |
+| Audit YouTube: non serve piu', dal 02/11/2026 i video caricati via API sono pubblici anche senza | ✅ | developers.google.com/youtube/v3/revision_history |
 | Insight veri per post (views, salvataggi, reach) da YouTube e Instagram dentro statistiche.json | ⬜ | src/statistiche.py |
 | TikTok diretto dopo l'audit di TikTok (senza audit i post escono solo privati) | ⬜ | serve sito + privacy policy |
 | Buffer gratuito nei limiti: letture a blocchi, coda YouTube (1 video ogni 24 ore per canale), recupero dei video persi | ✅ | src/buffer.py, pubblica.giro_youtube, PR 198 |
@@ -167,6 +168,7 @@ Piano di Fra del 12/12 (doc "Piano di monetizzazione Planet Off Scale"): TikTok 
 | Account TikTok EN e IT personali (non Business), TikTok IT sbloccato | ⬜ | in app |
 | Format "Lungo" YouTube: compilation 16:9 settimanale dai Facts gia' fatti | ✅ | src/lungo.py, primo giro 13/12: EN 12 min, IT e ES 13 min, HI 7 min (Release lunghi), giro della domenica 9:17 UTC; categoria scelta per lingua |
 | Lungo: capitoli tradotti nella lingua del video, miniatura e intro senza spoiler (pianeta 3D o nebulosa nostra, testo corto) | ✅ | lungo.traduci_titoli, lungo.sfondo_pulito, lungo.copertina |
+| Lungo: fuori i capitoli con voce o testi in un'altra lingua, descrizione entro il limite di YouTube, miniatura col soggetto giusto | ✅ | lungo.capitolo_ok, lungo.crediti_brevi, lungo.soggetto |
 | Pagina link in bio con affiliazioni spazio | ✅ | src/link_bio.py -> docs/link/<lingua>.html, config link_bio; a mano: tag Amazon Associates e GitHub Pages da /docs |
 | AdSense, modulo fiscale USA, pagamenti TikTok | ⬜ | a mano |
 | Piu' uscite al giorno (EN 5, IT/ES 4) per arrivare prima alle soglie | ✅ | pubblica.orari |

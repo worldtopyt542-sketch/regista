@@ -134,6 +134,11 @@ Piano di monetizzazione del 12/12: YouTube paga solo con le ore di visione dei v
 della scaletta (versione lunga TikTok dalla Release anteprime): video verticale al centro su sfondo sfocato dello
 stesso video, capitolo e titolo a sinistra, logo e handle a destra, intro col titolo, capitoli e crediti nella
 descrizione. Nessun video nuovo: un numero usato in un lungo non torna (archivio.json -> lunghi).
+Ogni capitolo deve essere tutto nella lingua del canale (Fra 22/12): testi del post e voce ascoltata con Whisper in due
+punti; se la traduzione era fallita il Facts si scarta e se ne prende un altro. Titoli senza emoji (il font non le ha).
+Descrizione sotto i 5.000 byte di YouTube: se non ci sta, NASA e stock in una riga per sito, i CC BY sempre interi.
+Miniatura: soggetto dai titoli della scaletta (buco nero o pianeta disegnati, Terra per razzi e missioni, nebulosa).
+Prova senza consegna: workflow "Video lungo YouTube" con `prova` (il risultato e' nel log).
 Consegna: Release "lunghi" + Telegram; si carica a mano su YouTube finche' l'upload via API resta privato.
 
 

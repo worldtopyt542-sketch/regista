@@ -9,7 +9,7 @@ import datetime as dt, json, os, random, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
-import comune
+import accessibile, comune
 
 RADICE = comune.RADICE
 CARTELLA = os.path.join(RADICE, "caroselli")
@@ -153,18 +153,19 @@ def cielo_profondo(w, h, rnd, seme):
     return np.maximum(np.asarray(im, np.float32), np.asarray(luci, np.float32))
 
 
-def buco_nero(w, h, seme=0):
+def buco_nero(w, h, seme=0, centro=.5):
     """Buco nero disegnato da noi, ricco come uno sfondo da salvaschermo (Fra 17/12: belli, non troppo semplici):
     nebulosa e stelle piegate dalla lente gravitazionale (anello di Einstein), ombra nera, anello di fotoni,
     disco di accrescimento con filamenti, grumi caldi e colore che va dal bianco (dentro) al rosso (fuori),
     il retro del disco piegato sopra e sotto l'ombra, a volte i getti di un quasar, bagliore finale.
-    Sta nella meta' alta della slide (il testo e' in basso). seme cambia taglia, inclinazione, colori, posizione."""
+    Sta nella meta' alta della slide (il testo e' in basso). seme cambia taglia, inclinazione, colori, posizione;
+    centro = posizione orizzontale (0-1), .5 nelle slide."""
     import numpy as np
-    if (w, h, seme) in _DISEGNI:
-        return _DISEGNI[(w, h, seme)].copy()
+    if (w, h, seme, centro) in _DISEGNI:
+        return _DISEGNI[(w, h, seme, centro)].copy()
     rnd = random.Random(seme * 7919 + 13)
     R = w * rnd.uniform(.13, .17)
-    cx = w * (.5 + rnd.uniform(-.06, .06))
+    cx = w * (centro + rnd.uniform(-.06, .06))
     cy = h * (.34 if h > w * 1.5 else .36) + rnd.uniform(-.03, .03) * h
     tilt = np.radians(rnd.uniform(-14, 14))
     k = rnd.uniform(.17, .28)  # schiacciamento del disco (quanto lo vediamo di taglio)
@@ -227,7 +228,7 @@ def buco_nero(w, h, seme=0):
     ombra = (1 - liscio(.9, 1.0, r)) * (1 - (disco * davanti * 3).clip(0, 1))  # l'ombra resta nera, bagliore compreso
     out = (np.asarray(im, np.float32) + .7 * alone + .45 * alone2) * (1 - .97 * ombra)[..., None]
     im = Image.fromarray(out.clip(0, 255).astype("uint8"))
-    _DISEGNI[(w, h, seme)] = im
+    _DISEGNI[(w, h, seme, centro)] = im
     return im.copy()
 
 
@@ -697,6 +698,7 @@ def produci():
             slide_ig[cod] = files["instagram"]
             car["lingue"][cod] = {k: t[k] for k in ("titolo", "descrizione", "hashtags", "domanda")}
             car["lingue"][cod]["testo_slide"] = testo_tutto(t)  # per il controllo lingua prima di pubblicare
+            car["lingue"][cod]["alt"] = accessibile.alt_carosello(t, cod, foto)  # testo alternativo di ogni slide
             if os.environ.get("GITHUB_TOKEN"):
                 car["lingue"][cod].update({s: [url_pubblico(p, os.path.basename(p)) for p in ps] for s, ps in files.items()})
         comune.salva(os.path.join(CARTELLA, cid + ".json"), car)
@@ -774,8 +776,9 @@ def giro(st, cfg_pub, adesso=None, cfg=None):
             for servizio in conf(cfg).get("piattaforme", ["instagram", "tiktok"]):
                 titolo, testo = testi_post.per_piattaforma(servizio, v["titolo"], v.get("descrizione", ""), tags, credito, lingua)
                 try:
-                    r += buffer.pubblica_carosello(v.get(servizio) or v["instagram"], titolo, testo, [servizio],
-                                                   pubblica.canali_lingua(lingua, cfg_pub))
+                    slide = v.get(servizio) or v["instagram"]
+                    r += buffer.pubblica_carosello(slide, titolo, testo, [servizio], pubblica.canali_lingua(lingua, cfg_pub),
+                                                   alt=accessibile.alt_post(v, lingua, len(slide)))
                 except Exception as e:
                     r.append({"servizio": servizio, "ok": False, "errore": str(e)[:300],
                               **({"attesa": e.attesa} if isinstance(e, buffer.LimiteBuffer) else {})})
