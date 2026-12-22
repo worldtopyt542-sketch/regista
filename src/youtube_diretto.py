@@ -56,7 +56,7 @@ def carica(percorso, titolo, descrizione, tags, lingua, privacy="public"):
     return up.json()["id"]
 
 
-def autorizza(client_json, porta=8765):
+def autorizza(client_json, porta=8765, stampa=True):
     """Da lanciare sul PC, una volta per canale: apre il login Google e stampa il refresh token da mettere nei secret."""
     import http.server, urllib.parse, webbrowser
     c = json.load(open(client_json))
@@ -87,9 +87,10 @@ def autorizza(client_json, porta=8765):
         "client_id": c["client_id"], "client_secret": c["client_secret"], "code": codice["code"][0],
         "redirect_uri": redirect, "grant_type": "authorization_code"}).json()
     if "refresh_token" not in r:
-        sys.exit("Nessun refresh token: " + json.dumps(r)[:300])
-    print("\nRefresh token (mettilo nel secret YT_REFRESH_TOKEN_<LINGUA> su GitHub):\n" + r["refresh_token"])
-    print(f"\nYT_CLIENT_ID = {c['client_id']}\nYT_CLIENT_SECRET = {c['client_secret']}")
+        sys.exit("Nessun refresh token: " + str({k: r.get(k) for k in ("error", "error_description", "message")})[:300])
+    if stampa:  # collega.py passa stampa=False: i valori vanno solo nei secret, mai a schermo
+        print("\nRefresh token (mettilo nel secret YT_REFRESH_TOKEN_<LINGUA> su GitHub):\n" + r["refresh_token"])
+        print(f"\nYT_CLIENT_ID = {c['client_id']}\nYT_CLIENT_SECRET = {c['client_secret']}")
     return {"YT_CLIENT_ID": c["client_id"], "YT_CLIENT_SECRET": c["client_secret"], "refresh": r["refresh_token"]}
 
 
