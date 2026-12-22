@@ -12,13 +12,18 @@ on:
         default: ""
       lingue:
         description: "Lingue separate da virgola"
-        default: "en,it,es"
+        default: "hi,en,it,es"
+      prova:
+        description: "Prova: monta e scrive titolo, capitoli e descrizione nel log, senza Release, Telegram e stato"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
 concurrency:
-  group: fatti  # scrive archivio.json come Off Scale Facts: mai insieme
+  # scrive archivio.json come Off Scale Facts: mai insieme (la prova non scrive niente e non deve togliere il posto in coda)
+  group: ${{ inputs.prova && 'lungo-prova' || 'fatti' }}
   cancel-in-progress: false
 
 env:
@@ -46,7 +51,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CATEGORIA: ${{ github.event.inputs.categoria }}
           LINGUE: ${{ github.event.inputs.lingue }}
+          PROVA: ${{ inputs.prova }}
           PYTHONUNBUFFERED: "1"
         run: python src/lungo.py
-      - if: always()
+      - if: always() && !inputs.prova
         run: .github/salva-stato.sh "Video lungo $(date -u +%F)" archivio.json

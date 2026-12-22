@@ -153,18 +153,19 @@ def cielo_profondo(w, h, rnd, seme):
     return np.maximum(np.asarray(im, np.float32), np.asarray(luci, np.float32))
 
 
-def buco_nero(w, h, seme=0):
+def buco_nero(w, h, seme=0, centro=.5):
     """Buco nero disegnato da noi, ricco come uno sfondo da salvaschermo (Fra 17/12: belli, non troppo semplici):
     nebulosa e stelle piegate dalla lente gravitazionale (anello di Einstein), ombra nera, anello di fotoni,
     disco di accrescimento con filamenti, grumi caldi e colore che va dal bianco (dentro) al rosso (fuori),
     il retro del disco piegato sopra e sotto l'ombra, a volte i getti di un quasar, bagliore finale.
-    Sta nella meta' alta della slide (il testo e' in basso). seme cambia taglia, inclinazione, colori, posizione."""
+    Sta nella meta' alta della slide (il testo e' in basso). seme cambia taglia, inclinazione, colori, posizione;
+    centro = posizione orizzontale (0-1), .5 nelle slide."""
     import numpy as np
-    if (w, h, seme) in _DISEGNI:
-        return _DISEGNI[(w, h, seme)].copy()
+    if (w, h, seme, centro) in _DISEGNI:
+        return _DISEGNI[(w, h, seme, centro)].copy()
     rnd = random.Random(seme * 7919 + 13)
     R = w * rnd.uniform(.13, .17)
-    cx = w * (.5 + rnd.uniform(-.06, .06))
+    cx = w * (centro + rnd.uniform(-.06, .06))
     cy = h * (.34 if h > w * 1.5 else .36) + rnd.uniform(-.03, .03) * h
     tilt = np.radians(rnd.uniform(-14, 14))
     k = rnd.uniform(.17, .28)  # schiacciamento del disco (quanto lo vediamo di taglio)
@@ -227,7 +228,7 @@ def buco_nero(w, h, seme=0):
     ombra = (1 - liscio(.9, 1.0, r)) * (1 - (disco * davanti * 3).clip(0, 1))  # l'ombra resta nera, bagliore compreso
     out = (np.asarray(im, np.float32) + .7 * alone + .45 * alone2) * (1 - .97 * ombra)[..., None]
     im = Image.fromarray(out.clip(0, 255).astype("uint8"))
-    _DISEGNI[(w, h, seme)] = im
+    _DISEGNI[(w, h, seme, centro)] = im
     return im.copy()
 
 

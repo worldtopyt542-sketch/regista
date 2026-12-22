@@ -21,9 +21,19 @@ INTRO_SEC = 4
 MIN_CAPITOLI = 5        # sotto, il video e' troppo corto per fare ore di visione
 MAX_CAPITOLI = 10
 NOME_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})_n(\d{3})(?:_m(\d+))?_([a-z]{2})(_tiktok)?\.mp4$")
-CAPITOLO = {"en": "Chapter", "it": "Capitolo", "es": "Capitulo", "hi": "अध्याय"}
-INTRO = {"en": "{n} off-scale facts about {cat}", "it": "{n} fatti fuori scala: {cat}", "es": "{n} datos fuera de escala: {cat}",
-         "hi": "{cat}: {n} अविश्वसनीय फैक्ट्स"}
+CAPITOLO = {"en": "Chapter", "it": "Capitolo", "es": "Capítulo", "hi": "अध्याय"}
+INTRO = {"en": "{n} off-scale facts about space", "it": "{n} fatti fuori scala sullo spazio",
+         "es": "{n} datos fuera de escala sobre el espacio", "hi": "अंतरिक्ष के {n} अविश्वसनीय फैक्ट्स"}
+MAX_DESCRIZIONE = 4900  # byte: YouTube rifiuta le descrizioni oltre 5.000 (una lettera hindi ne vale 3)
+FILMATI = {"en": "Footage", "it": "Filmati", "es": "Imágenes", "hi": "वीडियो"}
+NASA_PD = {"en": "NASA footage is public domain. NASA does not endorse this channel.",
+           "it": "I filmati NASA sono di pubblico dominio. La NASA non sponsorizza questo canale.",
+           "es": "Las imágenes de la NASA son de dominio público. La NASA no patrocina este canal.",
+           "hi": "NASA के वीडियो पब्लिक डोमेन हैं। NASA इस चैनल का प्रायोजक नहीं है।"}
+HASHTAG = {"en": ["#space", "#universe", "#astronomy"], "it": ["#spazio", "#universo", "#astronomia"],
+           "es": ["#espacio", "#universo", "#astronomia"], "hi": ["#space", "#universe", "#अंतरिक्ष"]}
+LINGUE_SENTITE = {"hi": ("hi", "ur")}  # hindi e urdu parlati sono quasi uguali: Whisper li confonde
+EMOJI_RE = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0F]")
 
 
 def cfg():
@@ -120,29 +130,71 @@ def crediti_uniti(testi):
     return righe
 
 
+def pulisci_titolo(t):
+    """Titolo da scrivere nel pannello e nei capitoli: niente emoji (il font non le ha: usciva un riquadro) ne' < >."""
+    return re.sub(r"\s+", " ", re.sub(r"[<>]", "", EMOJI_RE.sub("", t or ""))).strip()
+
+
+def crediti_brevi(righe):
+    """Crediti compatti: le righe CC BY (e quelle che non si riconoscono) restano intere; NASA e stock, che non hanno
+    l'obbligo di link, in una riga per sito con autori e indirizzo."""
+    intere, nasa, svs, stock = [], False, False, {}
+    for r in righe:
+        m = re.match(r"- Video by (.+) on (Pixabay|Pexels)\b", r)
+        if "CC BY" in r:
+            intere.append(r)
+        elif m:
+            stock.setdefault(m.group(2), []).append(m.group(1))
+        elif r.startswith("- NASA's Scientific Visualization Studio"):
+            svs = True
+        elif r.startswith("- NASA"):
+            nasa = True
+        else:
+            intere.append(r)
+    out = list(intere)
+    if nasa:
+        out.append("- NASA: https://images.nasa.gov")
+    if svs:
+        out.append("- NASA's Scientific Visualization Studio: https://svs.gsfc.nasa.gov")
+    for sito, autori in stock.items():
+        out.append(f"- {sito} ({', '.join(dict.fromkeys(autori))}): https://{sito.lower()}.com")
+    return out
+
+
 def descrizione(lingua, titolo, righe_capitoli, crediti, cat):
     b = comune.brand()
     cta = (b.get("cta") or {}).get(lingua, "")
-    tag = " ".join(["#space", "#universe", "#astronomy", "#" + re.sub(r"\W", "", cat.lower())] + b.get("hashtag_fissi", [])[1:])
-    return "\n".join([titolo, "", *righe_capitoli, "", cta, "", *crediti, "", tag]).strip()
+    tag = HASHTAG.get(lingua, HASHTAG["en"]) + ([] if lingua != "en" or cat == "Mixed" else ["#" + re.sub(r"\W", "", cat.lower())])
+    tag = " ".join(tag + b.get("hashtag_fissi", [])[1:])
+    fonti = [r for r in crediti if r.startswith("- ")]
+    nota = [NASA_PD.get(lingua, NASA_PD["en"])] if any(r.startswith("- NASA") for r in fonti) else []
+    testa = f"🎥 {FILMATI.get(lingua, FILMATI['en'])}:"
+    for righe in (fonti, crediti_brevi(fonti)):
+        t = "\n".join([titolo, "", *righe_capitoli, "", cta, "", testa, *righe, *nota, "", tag]).strip()
+        if len(t.encode()) <= MAX_DESCRIZIONE:
+            return t
+    print(f"   ATTENZIONE: descrizione di {len(t.encode())} byte, YouTube ne accetta 5000: va accorciata a mano")
+    return t
 
 
 def titolo_video(lingua, cat, n, titoli):
     """(titolo, testo miniatura): Gemini se c'e' la chiave (corto, curioso, numero vero), altrimenti uno schema fisso.
     Il testo della miniatura e' di 2-4 parole (Fra 14/12: copertine con titolo corto, mai spoiler)."""
-    base = INTRO.get(lingua, INTRO["en"]).format(n=n, cat=cat)
+    base = INTRO.get(lingua, INTRO["en"]).format(n=n)
     chiave = (os.environ.get("GEMINI_API_KEY") or "").strip()
     if not chiave:
         return base, base
     try:
         import scrittore
         out = scrittore.gemini(chiave, "Write a YouTube title (max 70 characters) in " + nome_lingua(lingua)
-                               + f" for a {n}-chapter space compilation about '{cat}'. Chapters: " + "; ".join(titoli)
+                               + f" for a {n}-chapter space compilation about '{'space' if cat == 'Mixed' else cat}'. Chapters: " + "; ".join(titoli)
                                + ". Curious, concrete, no clickbait lies, no emoji. Also write the thumbnail text: 2-4 "
                                "words in the same language, punchy, no numbers from a ranking, no spoilers. "
                                'Return ONLY JSON: {"titolo": "...", "miniatura": "..."}', 0.6)
-        t = str(out.get("titolo") or "").strip()[:90] or base
-        m = str(out.get("miniatura") or "").strip()
+        t = pulisci_titolo(str(out.get("titolo") or ""))[:90] or base
+        m = pulisci_titolo(str(out.get("miniatura") or ""))
+        if not comune.lingua_ok(t, lingua) or not comune.lingua_ok(m, lingua):
+            return base, base
         return t, (m if m and len(m.split()) <= 5 else t)
     except Exception as e:
         print("   titolo AI non riuscito:", str(e)[:120])
@@ -154,21 +206,70 @@ def nome_lingua(lingua):
 
 
 def traduci_titoli(lingua, titoli):
-    """Titoli dei capitoli nella lingua del video: un gruppo senza versioni[lingua].titolo ha il titolo in inglese
-    (13/12: due capitoli del lungo IT erano in inglese nel pannello e nella descrizione). Senza chiave restano com'erano."""
+    """Titoli dei capitoli tutti nella lingua del video. Si passano tutti: anche versioni[lingua].titolo puo' essere in
+    inglese, se quel giorno la traduzione era fallita (21/12: "The Space Shuttle" nel lungo IT). Senza chiave restano."""
     chiave = (os.environ.get("GEMINI_API_KEY") or "").strip()
-    if not titoli or not chiave or lingua == "en":
+    if not titoli or not chiave:
         return list(titoli)
     try:
         import scrittore
-        out = scrittore.gemini(chiave, "Translate these short video titles into " + nome_lingua(lingua)
-                               + ". Keep numbers and names exact, keep them short and natural. "
-                               'Return ONLY JSON: {"titoli": [...]} in the same order.\n' + json.dumps(titoli), 0.2)
+        nome = nome_lingua(lingua)
+        out = scrittore.gemini(chiave, f"These are chapter titles of a {nome} video. Copy unchanged every title that is "
+                               f"already in {nome}; translate into {nome} the ones in another language. Keep numbers and "
+                               "names exact, short and natural."
+                               + scrittore.note_lingue([lingua])
+                               + '\nReturn ONLY JSON: {"titoli": [...]} in the same order.\n'
+                               + json.dumps(titoli, ensure_ascii=False), 0.2)
         tr = [str(x).strip() for x in out.get("titoli") or []]
         return [t or o for t, o in zip(tr, titoli)] if len(tr) == len(titoli) else list(titoli)
     except Exception as e:
         print("   traduzione titoli non riuscita:", str(e)[:120])
         return list(titoli)
+
+
+_WHISPER = None
+
+
+def ascolta(src):
+    """[(lingua sentita, sicurezza, testo)] in due punti del video (Whisper): dice cosa si sente davvero."""
+    global _WHISPER
+    import numpy as np
+    if _WHISPER is None:
+        from faster_whisper import WhisperModel
+        _WHISPER = WhisperModel(cfg().get("whisper", "base"), device="cpu", compute_type="int8")
+    d, out = durata(src), []
+    for k in (0.2, 0.6):
+        # audio gia' decodificato: l'apertura dei file di faster-whisper si rompe con le versioni nuove di PyAV (22/12)
+        pcm = subprocess.run(["ffmpeg", "-loglevel", "error", "-ss", f"{d * k:.1f}", "-t", "20", "-i", src, "-vn", "-ac", "1",
+                              "-ar", "16000", "-f", "f32le", "-"], capture_output=True, check=True).stdout
+        segmenti, info = _WHISPER.transcribe(np.frombuffer(pcm, dtype=np.float32).copy(), beam_size=1)
+        out.append((info.language, info.language_probability, " ".join(x.text for x in segmenti)))
+    return out
+
+
+def voce_giusta(sentito, lingua):
+    """False se in un punto si parla un'altra lingua: se la traduzione era fallita, il Facts ha testo inglese letto
+    dalla voce italiana o hindi, e nel lungo non deve entrare (Fra 22/12)."""
+    ok = LINGUE_SENTITE.get(lingua, (lingua,))
+    for sentita, sicurezza, testo in sentito:
+        if sentita not in ok and sicurezza >= 0.6:
+            return False
+        if lingua != "hi" and not comune.lingua_ok(testo, lingua):  # hindi: Whisper lo scrive anche in altri alfabeti
+            return False
+    return True
+
+
+def capitolo_ok(src, versione, lingua):
+    """Il Facts e' tutto nella lingua del canale? Testi del post e, se Whisper c'e', voce."""
+    if not comune.lingua_ok(f"{versione.get('titolo') or ''} {versione.get('descrizione') or ''}", lingua):
+        return False
+    try:
+        sentito = ascolta(src)
+    except Exception as e:
+        print("   ascolto non riuscito, valgono i testi:", str(e)[:120])
+        return True
+    print("   voce", os.path.basename(src), [(l, round(float(p), 2)) for l, p, _ in sentito])
+    return voce_giusta(sentito, lingua)
 
 
 def font(px):
@@ -204,9 +305,10 @@ def pannello(lingua, numero, totale, titolo, out):
     d.text((70, 300), f"{numero}/{totale}", font=font(150), fill=col)
     d.text((76, 480), CAPITOLO.get(lingua, "Chapter").upper(), font=font(34), fill="white")
     y = 560
-    for riga in textwrap.wrap(titolo, 20)[:5]:
-        d.text((74, y), riga, font=font(52), fill="white", stroke_width=3, stroke_fill="black")
-        y += 66
+    righe, px = _righe_che_entrano(d, pulisci_titolo(titolo), lato - 74 - 30, 52, 32, 5)
+    for riga in righe:
+        d.text((74, y), riga, font=font(px), fill="white", stroke_width=3, stroke_fill="black")
+        y += int(px * 1.27)
     lp = logo_png()
     if lp:
         logo = Image.open(lp).convert("RGBA")
@@ -219,17 +321,39 @@ def pannello(lingua, numero, totale, titolo, out):
     img.save(out)
 
 
-def sfondo_pulito(titoli, out, seme=0):
-    """Fondo 16:9 tutto nostro per intro e miniatura: il pianeta citato piu' spesso nei capitoli (3D generato),
-    altrimenti la nebulosa generata. Mai un fotogramma dei video montati: li' ci sono classifica e scritte (Fra 13/12)."""
+DALLA_TERRA = ("Rockets", "Missions", "ISS", "Astronauts", "Earth", "History")
+
+
+def soggetto(titoli, cat=""):
+    """Cosa disegnare: 'black hole', un pianeta di pianeti.PIANETI o None (nebulosa). titoli = quelli inglesi della
+    scaletta, uguali per tutte le lingue (in hindi i nomi dei pianeti non si riconoscevano)."""
     import collections
+    import caroselli, pianeti
+    if cat in DALLA_TERRA:  # razzi e missioni: la Terra vista dallo spazio ("Saturn V" non e' Saturno)
+        return "earth"
+    conta = collections.Counter()
+    for t in titoli:
+        t = re.sub(r"saturn v\b", "", t, flags=re.I)
+        s = "black hole" if caroselli.e_buco_nero(t) else pianeti.riconosci(t)
+        if s:
+            conta[s] += 1
+    return conta.most_common(1)[0][0] if conta else None
+
+
+def sfondo_pulito(titoli, out, seme=0, cat=""):
+    """Fondo 16:9 tutto nostro per intro e miniatura, col soggetto a destra: buco nero o pianeta disegnati, altrimenti
+    la nebulosa generata. Mai un fotogramma dei video montati: li' ci sono classifica e scritte (Fra 13/12)."""
     import animazione, pianeti
-    conta = collections.Counter(p for p in map(pianeti.riconosci, titoli) if p)
-    if conta:
-        nome = conta.most_common(1)[0][0]
+    nome = soggetto(titoli, cat)
+    if nome == "black hole":
+        import caroselli
+        caroselli.buco_nero(W, 1500, seme, centro=0.75).crop((0, 0, W, H)).save(out)  # 1500: centro a meta' altezza
+        return out
+    if nome:
         anelli = pianeti.PIANETI[nome][2]
         img = pianeti.scena(pianeti.stelle(seme, H, W), scala=0.5 if anelli else 0.68, anelli=anelli,
-                            atm=pianeti.ATMOSFERA.get(nome), fx=0.72, fy=0.5)(pianeti.texture(nome, seme), 0.6)
+                            atm=pianeti.ATMOSFERA.get(nome), fx=0.77 if anelli else 0.8,
+                            fy=0.5)(pianeti.texture(nome, seme), 0.6 + seme % 7)
     else:
         img = animazione.immagine(seme, H, W)
     return animazione.salva_png(img, out)
@@ -346,26 +470,50 @@ def carica_release(percorso, nome, tipo):
     return up.json()["browser_download_url"]
 
 
-def monta(lingua, numeri, cat, assets, tutti, cartella):
-    """Monta il lungo di una lingua. Ritorna {video, miniatura, titolo, descrizione, durata} o None."""
-    video = migliori_video(assets, lingua)
-    scelti = []
+def prepara(lingua, numeri, assets, tutti, cartella):
+    """(capitoli pronti [{n, src, titolo, crediti}], numeri da scartare): scarica i Facts e controlla che la voce e i
+    testi siano nella lingua del canale."""
+    video, buoni, scartati = migliori_video(assets, lingua), [], []
     for n in numeri:
         g = gruppo_di(n, tutti, lingua)
-        if n in video and g:  # senza crediti non si pubblica (licenze)
-            v = (g.get("versioni") or {}).get(lingua) or {}
-            scelti.append((n, video[n], v.get("titolo"), g.get("titolo", f"#{n}"), g.get("crediti", "")))
-    if len(scelti) < MIN_CAPITOLI:
-        print(f"   {lingua}: solo {len(scelti)} capitoli con video e crediti, serve {MIN_CAPITOLI}")
-        return None
-    mancano = [i for i, s in enumerate(scelti) if not s[2]]
-    tradotti = traduci_titoli(lingua, [scelti[i][3] for i in mancano])
-    titoli = [s[2] for s in scelti]
-    for i, t in zip(mancano, tradotti):
-        titoli[i] = t
+        if n not in video or not g:  # senza crediti non si pubblica (licenze)
+            scartati.append(n)
+            continue
+        v = (g.get("versioni") or {}).get(lingua) or {}
+        src = os.path.join(cartella, video[n]["name"])
+        if not os.path.exists(src):
+            scarica(video[n]["url"], src)
+        if not capitolo_ok(src, v, lingua):
+            print(f"   {lingua}: n{n:03d} scartato, non e' tutto in {nome_lingua(lingua)} (da rifare)")
+            os.remove(src)
+            scartati.append(n)
+            continue
+        buoni.append({"n": n, "src": src, "titolo": v.get("titolo") or g.get("titolo", f"#{n}"),
+                      "crediti": g.get("crediti", "")})
+    return buoni, scartati
+
+
+def scegli_capitoli(lingua, voci, disponibili, fatti, forzata, assets, tutti, cartella):
+    """(categoria, capitoli): se un Facts e' nella lingua sbagliata si toglie e si sceglie di nuovo, cosi' il lungo
+    resta pieno o passa a un'altra categoria. I video gia' controllati non si riascoltano."""
+    disponibili, pronti = set(disponibili), {}
+    while True:
+        cat, numeri = scegli_categoria(voci, disponibili, fatti, forzata)
+        if not cat or len(numeri) < MIN_CAPITOLI:
+            return None, []
+        buoni, scartati = prepara(lingua, [n for n in numeri if n not in pronti], assets, tutti, cartella)
+        pronti.update({c["n"]: c for c in buoni})
+        if not scartati:
+            return cat, [pronti[n] for n in numeri]
+        disponibili -= set(scartati)
+
+
+def monta(lingua, cat, scelti, voci, cartella):
+    """Monta il lungo di una lingua. Ritorna {video, miniatura, titolo, descrizione, durata}."""
+    titoli = [pulisci_titolo(t) for t in traduci_titoli(lingua, [s["titolo"] for s in scelti])]
     pezzi, durate = [], []
-    for i, ((n, a, *_), titolo) in enumerate(zip(scelti, titoli)):
-        src = scarica(a["url"], os.path.join(cartella, a["name"]))
+    for i, (s, titolo) in enumerate(zip(scelti, titoli)):
+        src = s["src"]
         png = os.path.join(cartella, f"pannello_{lingua}_{i}.png")
         pannello(lingua, i + 1, len(scelti), titolo, png)
         out = os.path.join(cartella, f"cap_{lingua}_{i:02d}.mp4")
@@ -373,7 +521,10 @@ def monta(lingua, numeri, cat, assets, tutti, cartella):
         pezzi.append(out)
         os.remove(src)
     titolo, corto = titolo_video(lingua, cat, len(scelti), titoli)
-    fondo = sfondo_pulito(titoli, os.path.join(cartella, f"fondo_{lingua}.png"))
+    inglesi = {v["n"]: v["titolo"] for v in voci}
+    numeri = [s["n"] for s in scelti]
+    fondo = sfondo_pulito([inglesi.get(n, "") for n in numeri], os.path.join(cartella, f"fondo_{lingua}.png"),
+                          sum(numeri), cat)
     jpg_intro = os.path.join(cartella, f"intro_{lingua}.jpg")
     copertina(lingua, titolo, fondo, jpg_intro)
     mini = os.path.join(cartella, f"miniatura_{lingua}.jpg")
@@ -381,16 +532,16 @@ def monta(lingua, numeri, cat, assets, tutti, cartella):
     intro(jpg_intro, os.path.join(cartella, f"intro_{lingua}.mp4"))
     finale = os.path.join(cartella, f"lungo_{lingua}.mp4")
     unisci([os.path.join(cartella, f"intro_{lingua}.mp4")] + pezzi, finale)
-    desc = descrizione(lingua, titolo, capitoli(titoli, durate), crediti_uniti(s[4] for s in scelti), cat)
+    desc = descrizione(lingua, titolo, capitoli(titoli, durate), crediti_uniti(s["crediti"] for s in scelti), cat)
     return {"video": finale, "miniatura": mini, "titolo": titolo, "descrizione": desc,
-            "durata": durata(finale), "numeri": [s[0] for s in scelti]}
+            "durata": durata(finale), "numeri": numeri}
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--categoria", default=os.environ.get("CATEGORIA") or None)
     ap.add_argument("--lingue", default=os.environ.get("LINGUE") or ",".join(cfg().get("lingue") or ["en", "it", "es"]))
-    ap.add_argument("--prova", action="store_true", help="monta e basta: niente Release, Telegram e stato")
+    ap.add_argument("--prova", action="store_true", default=os.environ.get("PROVA") == "true", help="monta e basta: niente Release, Telegram e stato")
     a = ap.parse_args()
     archivio = carica(ARCHIVIO, {}) or {}
     fatti = archivio.get("lunghi") or []
@@ -405,14 +556,13 @@ def main():
         # categoria scelta per lingua: ogni canale ha i suoi video nella Release e i suoi numeri gia' usati (13/12:
         # con la scelta unica sull'hindi, EN/IT/ES restavano senza video)
         disponibili = set(migliori_video(assets, l)) & con_crediti
-        cat, numeri = scegli_categoria(voci, disponibili, [x for x in fatti if x.get("lingua") == l], a.categoria)
+        cat, scelti = scegli_capitoli(l, voci, disponibili, [x for x in fatti if x.get("lingua") == l], a.categoria,
+                                      assets, tutti, cartella)
         if not cat:
             print(f"   {l}: non ci sono abbastanza video pronti e mai usati in un lungo")
             continue
-        print(f"Lungo {l}: categoria {cat}, numeri {numeri}")
-        r = monta(l, numeri, cat, assets, tutti, cartella)
-        if not r:
-            continue
+        print(f"Lungo {l}: categoria {cat}, numeri {[s['n'] for s in scelti]}")
+        r = monta(l, cat, scelti, voci, cartella)
         print(f"   {l}: {r['titolo']} ({mmss(r['durata'])})\n{r['descrizione']}")
         if a.prova:
             usciti.append(l)
