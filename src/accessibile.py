@@ -2,8 +2,9 @@
 # - Caroselli: Instagram ha il campo vero (alt text) per ogni foto: una descrizione per slide, dai testi che stanno
 #   gia' sulla slide, nella lingua del canale. Nessuna chiamata a Gemini. TikTok via Buffer non ha il campo.
 # - Video: il campo non esiste (Instagram lo esclude per i Reel, Buffer non lo prevede per i video): in fondo al testo
-#   del post va una riga "👁 Nel video si vede: ...". Gemini guarda alcuni fotogrammi al momento di pubblicare: una
-#   chiamata per gruppo, tutte le lingue insieme, tenuta nello stato. Si spegne con config pubblica.descrizione_video.
+#   del post puo' andare una riga "👁 Nel video si vede: ...". Gemini guarda alcuni fotogrammi al momento di pubblicare: una
+#   chiamata per gruppo, tutte le lingue insieme, tenuta nello stato. Spenta (Fra 22/12: niente
+#   descrizione nel testo del post); si accende con config pubblica.descrizione_video.
 import os, tempfile
 
 import comune
@@ -126,7 +127,7 @@ def descrivi_video(video, titolo, chiave=None):
 
 def riga_video(st, gruppo, lingua, video, titolo, cfg):
     """La riga da mettere in fondo al testo ("" se spenta o non riuscita). Una sola chiamata a Gemini per gruppo."""
-    if not cfg.get("descrizione_video", True):
+    if not cfg.get("descrizione_video", False):
         return ""
     memoria = st.setdefault("si_vede", {})
     frasi = memoria.get(gruppo) if gruppo else None

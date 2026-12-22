@@ -63,10 +63,10 @@ class Accessibile(unittest.TestCase):
         with mock.patch.object(a, "_estrai", return_value=[("Frame 1", "x")]), \
              mock.patch.dict(os.environ, {"GEMINI_API_KEY": "k"}), \
              mock.patch.object(scrittore, "gemini", return_value=FRASI) as g:
-            self.assertEqual(a.riga_video(st, "g1", "it", "v.mp4", "T", {}), "👁 Nel video si vede: " + FRASI["it"])
-            self.assertIn(FRASI["hi"], a.riga_video(st, "g1", "hi", "v.mp4", "T", {}))
+            self.assertEqual(a.riga_video(st, "g1", "it", "v.mp4", "T", {"descrizione_video": True}), "👁 Nel video si vede: " + FRASI["it"])
+            self.assertIn(FRASI["hi"], a.riga_video(st, "g1", "hi", "v.mp4", "T", {"descrizione_video": True}))
             self.assertEqual(g.call_count, 1)
-            self.assertEqual(a.riga_video(st, "g2", "it", "v.mp4", "T", {"descrizione_video": False}), "")
+            self.assertEqual(a.riga_video(st, "g2", "it", "v.mp4", "T", {}), "")
             self.assertEqual(g.call_count, 1)
 
     def test_gemini_giu_il_post_esce(self):
@@ -74,8 +74,8 @@ class Accessibile(unittest.TestCase):
         with mock.patch.object(a, "_estrai", return_value=[("Frame 1", "x")]), \
              mock.patch.dict(os.environ, {"GEMINI_API_KEY": "k"}), \
              mock.patch.object(scrittore, "gemini", side_effect=RuntimeError("429")) as g:
-            self.assertEqual(a.riga_video(st, "g1", "it", "v.mp4", "T", {}), "")
-            self.assertEqual(a.riga_video(st, "g1", "en", "v.mp4", "T", {}), "")
+            self.assertEqual(a.riga_video(st, "g1", "it", "v.mp4", "T", {"descrizione_video": True}), "")
+            self.assertEqual(a.riga_video(st, "g1", "en", "v.mp4", "T", {"descrizione_video": True}), "")
             self.assertEqual(g.call_count, 1)  # nello stesso giro non si riprova
         self.assertEqual(st["si_vede"], {})  # al giro dopo si riprova
 
