@@ -292,6 +292,53 @@ PAROLE_LINGUA = {
 }
 
 
+# parole in piu' per giudicare UNA frase (corta): solo parole che nelle altre lingue del canale non esistono o quasi
+PAROLE_FRASE = {
+    "en": set("the of and is are was were it that this these those with for you your from by its than what which would "
+              "could into how why where when they their there has have had been more most only every wait number one two "
+              "three four five years light earth sun moon planet planets stars space black hole holes follow like "
+              "between over under about just can will not never but as at or if we our ever next".split()),
+    "it": set("il lo gli di del della dei delle dell che è e sono ha hanno più meno come nel nella nello dal dalla sul "
+              "sulla questo questa questi queste anche ogni numero uno due tre quattro cinque anni luce terra sole "
+              "luna pianeta pianeti stelle stella spazio buco buchi neri nero segui aspetta fino oltre circa volte "
+              "ma non per in un i al alla ai ed perché quando dove solo mai ci si c'è cosa tutto loro nostro".split()),
+    "es": set("el los las del que es y son ha han más menos como en este esta estos estas también cada número uno dos "
+              "tres cuatro cinco años luz tierra sol luna planeta planetas estrellas estrella espacio agujero agujeros "
+              "negros negro sigue síguenos espera hasta unos veces pero no por un una al a muy cuando donde nunca se "
+              "qué todo su sus nuestro nuestra hay está fue".split()),
+}
+
+
+def punti_frase(testo):
+    """{cod: quante parole tipiche di quella lingua ci sono nella frase}, contate una volta sola."""
+    import re
+    parole = set(re.findall(r"[a-zàèéìíòóùúñü]+", (testo or "").lower()))
+    return {k: len(parole & v) for k, v in PAROLE_FRASE.items()}
+
+
+def frase_ok(testo, cod):
+    """Come lingua_ok ma per una sola frase, quella che la voce sta per leggere: False solo se si riconosce bene
+    un'altra lingua (almeno 2 parole in piu' di quella giusta). Nomi e numeri da soli non bastano per scartarla."""
+    lettere = [ch for ch in testo or "" if ch.isalpha()]
+    if not lettere:
+        return True
+    deva = sum(1 for ch in lettere if "\u0900" <= ch <= "\u097f") / len(lettere)
+    if cod == "hi":
+        return deva >= 0.3 or len(testo.split()) < 3  # "NASA", "TON 618" restano in latino
+    if deva > 0.2:
+        return False
+    if cod not in PAROLE_FRASE:
+        return True
+    punti = punti_frase(testo)
+    return max(punti.values()) - punti[cod] < 2
+
+
+def voce_ammessa(voce, base):
+    """La voce parla solo la lingua di 'base' (config lingue.<cod>.voce)? Le voci "Multilingual" cambiano lingua da sole
+    a meta' frase e pronunciano parole italiane all'inglese o alla spagnola (Fra 22/12): mai usarle."""
+    return "multilingual" not in voce.lower() and voce.split("-")[0] == base.split("-")[0]
+
+
 def lingua_ok(testo, cod):
     """True se il testo e' davvero nella lingua cod. Hindi: soprattutto lettere devanagari. en/it/es: le parole
     piu' comuni della lingua giusta devono battere quelle delle altre. Testi troppo corti per dirlo: True."""

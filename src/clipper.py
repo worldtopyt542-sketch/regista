@@ -263,7 +263,9 @@ def lavora(url, cfg, chiavi, chat_id, arch, k):
                       "titolo": base["titolo"], "punteggio": int(c.get("punteggio", 0)), "fonte": fonte, "versioni": {}}
             video, tutti_ok = {}, True
             for cod, lg in L.items():
-                t = trad[cod]
+                t = trad.get(cod)
+                if not t:  # traduzione non riuscita: meglio senza questa lingua che coi testi in inglese
+                    continue
                 editor.LINGUA = cod  # colore del canale (brand.colori_lingua)
                 if cod == "en":  # originale: karaoke parola per parola
                     gruppi_sub, cap = editor.gruppi_parole(rel, " ".join(w for *_, w in rel) or " ", dur), 84
