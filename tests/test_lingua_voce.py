@@ -102,6 +102,22 @@ class Voce(unittest.TestCase):
         with mock.patch.object(lingua_voce, "_modello", return_value=True), self.assertRaises(lingua_voce.LinguaSbagliata):
             self._parla(en, [{"it": .1, "en": .9}] * 2)
 
+    def test_servizio_voci_assente(self):
+        """n097 22/12: Edge TTS chiudeva la connessione sull'hindi e si perdeva il video in tutte le lingue."""
+        frase, ultima, giu = "Laika parte da sola verso lo spazio", "it-IT-DiegoNeural", OSError("close code 1006")
+
+        def prova(risposte):
+            with mock.patch.object(lingua_voce.editor, "voce_ai", side_effect=risposte), \
+                    mock.patch.object(lingua_voce, "sentita", return_value={}), \
+                    mock.patch.object(lingua_voce.time, "sleep") as pausa:
+                try:
+                    return lingua_voce.parla(frase, ultima, ultima, "a.mp3", "it"), pausa.call_count
+                except lingua_voce.VoceAssente:
+                    return None, pausa.call_count
+        self.assertEqual(prova([giu, giu, [(0, 1, "x")]]), ([(0, 1, "x")], 2))
+        self.assertEqual(prova([giu] * 4), (None, 3))
+        self.assertTrue(issubclass(lingua_voce.VoceAssente, lingua_voce.LinguaSbagliata))  # fatti e top5 saltano la lingua
+
     def test_urdu_vale_hindi(self):
         self.assertIsNone(lingua_voce.altra_lingua(lingua_voce.quote([("ur", .7), ("hi", .2), ("en", .1)], ["en", "it", "es", "hi"]), "hi"))
 

@@ -384,11 +384,12 @@ def del_video(segs, chiave, cartella):
 
 
 def senza_foto(segs, soggetti, mancanti, titolo):
-    """Soggetti per cui il video non deve uscire da solo: quelli non cercati fino in fondo e chi da' il titolo al video."""
+    """Soggetti per cui il video non deve uscire da solo: quelli non cercati fino in fondo, chi da' il titolo
+    al video e quelli chiesti dalla scaletta."""
     fuori = list(mancanti)
     for n, seg in enumerate(segs):
         nome = seg.get("soggetto")
-        if nome and n not in soggetti and nominato(nome, titolo):
+        if nome and n not in soggetti and (seg.get("foto_obbligatoria") or nominato(nome, titolo)):
             fuori.append(nome)
     return list(dict.fromkeys(fuori))
 

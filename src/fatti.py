@@ -1,7 +1,7 @@
 # ==== FORMAT "OFF SCALE FACTS": 5 fatti fuori scala, voce narrante, filmati NASA (pubblico dominio) / Pixabay ====
 # Sceneggiatore (Gemini) -> Scout (NASA, Pixabay, Pexels) -> Voce (Edge TTS) -> Editor -> Critic -> Telegram (gruppo)
 # Non dipende da YouTube: e' il format piu' autonomo (nessun video di terzi da verificare).
-import datetime, os, random, shutil, sys, traceback
+import datetime, os, random, re, shutil, sys, traceback
 
 sys.path.insert(0, os.path.dirname(__file__))
 import comune, editor, fonti, foto_vere, lingua_voce, revisore, scrittore, telegram, tendenze
@@ -14,6 +14,7 @@ def segmenti(s):
     out = [{"label": "", "testo": s["hook"], "query": s["hook_query"], "fonte": f(s.get("hook_fonte"))}]
     out += [{"label": (it["label"] + " " + it.get("nome", "")).strip() if it.get("label") else "", "testo": it["testo"], "query": it["query"],
              "soggetto": (it.get("soggetto") or "").strip(), "scienziato": (it.get("scienziato") or "").strip(), "extra": it.get("extra") or "",
+             "foto_obbligatoria": bool(it.get("foto_obbligatoria")),
              "fonte": f(it.get("fonte"))} for it in s["items"]]
     out.append({"label": "", "testo": s["finale"], "query": s.get("finale_query") or s["hook_query"],
                 "fonte": f(s.get("finale_fonte") or s.get("hook_fonte"))})
@@ -23,6 +24,29 @@ def segmenti(s):
 WHAT_IF = {"en": "WHAT IF?", "it": "E SE?", "es": "¿Y SI?", "hi": "क्या हो अगर?"}  # timbro del gancio di What If
 SUONO_VERO = {"en": "REAL SOUND", "it": "SUONO VERO", "es": "SONIDO REAL", "hi": "असली आवाज़"}  # timbro sulle voci di Space Sounds
 ORGANIZZAZIONI = ("NASA", "ESA/Hubble", "ESA/Webb", "ESO")  # fonti che compaiono nel riquadro "Source" a schermo
+
+
+def soggetti_scaletta(s, voce):
+    """I soggetti scritti nella scaletta, "(set soggetto to Moon)", valgono anche se lo sceneggiatore li lascia vuoti
+    (lo fa per lune e pianeti): la loro foto vera diventa obbligatoria, senza il video non esce da solo."""
+    for it, v in zip(s.get("items") or [], (voce or {}).get("voci") or []):
+        m = re.search(r"\(set soggetto to (.+)\)\s*$", v) if isinstance(v, str) else None
+        if m:
+            it["soggetto"], it["foto_obbligatoria"] = m.group(1), True
+    return s
+
+
+def foto_copertina(segs, soggetti, titolo):
+    """La foto vera per la copertina (jpg), None = come sempre la clip del #1. Prima chi da' il nome al video (Laika),
+    poi nei Top 5 la foto piu' in alto in classifica ma mai il #1 (attirare senza svelare), poi quella del finale."""
+    ultimo = len(segs) - 2
+    for n in sorted(soggetti):
+        if foto_vere.nominato(segs[n].get("soggetto"), titolo):
+            return soggetti[n][0]
+    if segs[ultimo]["label"].startswith("#1"):
+        altre = [n for n in soggetti if n < ultimo]
+        return soggetti[max(altre)][0] if altre else None
+    return soggetti[ultimo][0] if ultimo in soggetti else None
 
 
 def variante(cfg, k):
@@ -160,6 +184,7 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
     trad["en"] = base
     out, lunghi = {}, {}
     brevi_lingue = fcfg.get("breve_lingue") or []  # versione da ~30 s (Fra 13/12: alternata alle lunghe in ogni canale)
+    foto_cop = foto_copertina(segs, soggetti, s["titolo"])
     for cod, lg in L.items():
         t = trad.get(cod)
         if not t:
@@ -219,11 +244,11 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
         try:  # copertina dalla clip del #1 (senza scritte), nei colori del video
             import copertina
             copertina.crea(clip[-2] if len(clip) > 2 else clip[0], t["titolo"], video.replace(".mp4", ".jpg"),
-                           var.get("palette"), cartella=cartella, pulita=True, secondo=1.0)
+                           var.get("palette"), cartella=cartella, pulita=True, secondo=1.0, foto=foto_cop)
             for soc in ("tiktok", "youtube"):  # una copertina per social, anche queste dalla clip pulita (Fra 12/12)
                 copertina.crea(clip[-2] if len(clip) > 2 else clip[0], t["titolo"],
                                video.replace(".mp4", f"_cop_{soc}.jpg"), var.get("palette"), cartella=cartella,
-                               pulita=True, secondo=1.0, piattaforma=soc)
+                               pulita=True, secondo=1.0, piattaforma=soc, foto=foto_cop)
         except Exception as e:
             print("   copertina non riuscita:", str(e)[:200])
         out[cod] = (t, video, editor.critic(video, max_sec=100 if intero else cfg.get("durata_max", 45)))
@@ -271,7 +296,7 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
     editor.LOOK = None
     editor.TESTA_BARRA = "stella"
     if not out:
-        raise RuntimeError("nessuna lingua pronta: testi o voce nella lingua sbagliata")
+        raise RuntimeError("nessuna lingua pronta: voce non disponibile, o testi e voce nella lingua sbagliata")
     return out, crediti, lunghi
 
 
@@ -588,6 +613,7 @@ def main():
                                  spunti=spunti.get(tema), brand=brand, regole=comune.regole_prompt(),
                                  lungo=fcfg.get("tiktok_lungo", True))
             print("  Titolo:", s["titolo"])
+            soggetti_scaletta(s, voce)
             if voce and voce.get("formato") == "scala":
                 s["scala"] = list(voce["voci"])
             if voce and voce.get("formato") == "suoni":
@@ -622,7 +648,7 @@ def main():
                                         for cod, (t, v, ok) in versioni.items()},
                                (f"✏️ Modifica {rif['modifica']} di \"{rif['gruppo'].get('titolo')}\". Correzioni applicate:\n"
                                 + "\n".join(f"• {c}" for c in rif["correzioni"]) + "\n\n" if rif else "")
-                               + (f"⚠️ Senza {', '.join(saltate)}: traduzione o voce non nella lingua giusta, da rifare\n\n" if saltate else "")
+                               + (f"⚠️ Senza {', '.join(saltate)}: traduzione o voce non riuscita, da rifare\n\n" if saltate else "")
                                + "🔎 Fonti da controllare prima di approvare:\n" + controlli + "\n\nVariante di prova: " + prova
                                + (f"\n📱 TikTok: versione lunga ({', '.join(c.upper() for c in lunghi if ':' not in c)}), oltre 60 s" if any(':' not in c for c in lunghi) else "")
                                + (f"\n⏱️ Versione corta da ~30 s ({', '.join(c.split(':')[0].upper() for c in lunghi if c.endswith(':breve'))}), esce alternata" if any(c.endswith(':breve') for c in lunghi) else ""),
