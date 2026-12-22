@@ -20,6 +20,8 @@ INGRANDIMENTO = 4     # una foto d'archivio si ingrandisce al massimo cosi' (nit
 MIN_ALTEZZA = 1920 // INGRANDIMENTO  # altezza minima del ritaglio 9:16 di una foto
 ZOOM_FOTO = 1.6       # quanto ci si puo' avvicinare a un soggetto piccolo nella foto
 SCORRE_MAX, SCORRE_SEC = 0.6, 4.5  # scorrimento di un soggetto largo: al massimo 0,6 pagine, in 4,5 secondi
+ABBASSA = 0.32        # di quanta pagina si puo' abbassare una foto col viso troppo in alto
+VISO_Y, VISO_Y_NUMERO = 830, 910  # altezza del viso: fra il titolo (o il numero dei Top 5) e i sottotitoli
 SFUMA = 170           # pixel in cui la foto sfuma sotto titoli e testi (copertine, caroselli)
 
 
@@ -170,6 +172,11 @@ def da_commons(cerca, quanti=20, attese=None):
     return _commons(attese, generator="search", gsrnamespace=6, gsrlimit=quanti, gsrsearch=cerca + " filetype:bitmap")
 
 
+def da_categoria(soggetto):
+    """Le foto nella categoria di Commons col nome del soggetto: non passa dalla ricerca, che spesso e' occupata."""
+    return _commons(generator="categorymembers", gcmtitle="Category:" + soggetto, gcmtype="file", gcmlimit=20)
+
+
 def da_nasa(cerca):
     """Foto della NASA Image Library (pubblico dominio); via quelle con segni di diritti di terzi."""
     url = "https://images-api.nasa.gov/search?" + urllib.parse.urlencode({"q": cerca, "media_type": "image"})
@@ -192,11 +199,12 @@ RICERCHE = {"moon": "full moon"}
 
 def candidate(soggetto, usati=(), giro=0):
     """Le foto libere che nominano il soggetto. Giro 0: solo quella della voce di Wikipedia, che quasi sempre basta (una
-    foto da scaricare invece di sei: Wikimedia limita le richieste). Giro 1: NASA e ricerca su Commons, alternate."""
+    foto da scaricare invece di sei: Wikimedia limita le richieste). Giro 1: categoria di Commons, NASA e ricerca su Commons, alternate."""
     nome, chiarimento = parti(soggetto)
     ricerca = RICERCHE.get(normale(soggetto)) or f"{nome} {chiarimento}".strip()
     liste = [] if giro == 0 else [[]]
-    for cerca in ((lambda: da_wikipedia(soggetto),) if giro == 0 else (lambda: da_nasa(ricerca), lambda: da_commons(ricerca))):
+    for cerca in ((lambda: da_wikipedia(soggetto),) if giro == 0 else (
+            lambda: da_categoria(soggetto), lambda: da_nasa(ricerca), lambda: da_commons(ricerca))):
         try:
             liste.append([c for c in cerca() if nominato(soggetto, c["testo"]) and c["id"] not in usati
                           and (not c.get("w") or basta(c["w"], c["h"]))])
@@ -246,7 +254,8 @@ screenshot, a collage, a drawing or AI-generated picture passed off as a photo, 
 a picture with captions, labels or arrows, several panels side by side, a data map or a picture with missing stripes.
 The photo will fill a vertical 9:16 phone screen: among equally right photos prefer the sharpest one whose subject is
 large and still looks good once the sides are cut off. This is only a preference: a right photo in another shape or a
-museum replica is still better than 0.
+museum replica is still better than 0. For a person or an animal the face matters most: a clear face seen
+from the front or three quarters beats a side or back view, and a photo about that subject beats one that only includes it.
 "viso_x" and "viso_y": centre of the subject's face (or of the subject) in the chosen photo, from 0.0 to 1.0.
 "sinistra", "alto", "destra", "basso": edges of the box around the WHOLE visible subject in that photo, fractions of
 the photo's width and height from 0.0 to 1.0.
@@ -444,26 +453,31 @@ def senza_bordo(im):
     return (im.crop(tenuti) if any((su, giu, sx, dx)) else im), tenuti
 
 
-def finestra(w, h, viso, box, lw, lh, centro=0.46, quota=0.6):
+def finestra(w, h, viso, box, lw, lh, centro=0.43, quota=0.6):
     """Ritaglio lw:lh di una foto w x h che riempie la pagina, centrato sul soggetto: (x di partenza, x d'arrivo, y,
     larghezza, altezza) in pixel della foto. Un soggetto piccolo si avvicina (al massimo ZOOM_FOTO). Uno piu' largo
     della pagina si scorre: si parte dal lato lontano dal viso e ci si ferma col viso al centro.
-    centro: altezza del centro del soggetto nel ritaglio; quota: quanta altezza puo' occupare."""
+    centro: a che altezza del ritaglio sta il viso; quota: quanta altezza puo' occupare il soggetto. Una y negativa
+    vuol dire che sopra il viso la foto non basta: si abbassa (al massimo ABBASSA) e l'alto lo riempie riempi()."""
     ar = lw / lh
     tutta = min(h, w / ar)
+    if viso[1] * h < tutta * (centro - ABBASSA):  # viso proprio in cima (Ham, n097): abbassare non basta, ci si avvicina
+        tutta = max(viso[1] * h / (centro - ABBASSA), tutta / 1.35, min(tutta, lh / INGRANDIMENTO))
     if box:
         bx0, by0, bx1, by1 = box[0] * w, box[1] * h, box[2] * w, box[3] * h
         serve = max((by1 - by0) / quota, (bx1 - bx0) / 0.86 / ar)
         minimo = max(tutta / ZOOM_FOTO, lh / INGRANDIMENTO)
-        cx, cy = (bx0 + bx1) / 2, (by0 + by1) / 2
+        cx = (bx0 + bx1) / 2
         ch = min(tutta, max(serve, minimo))
         if bx1 - bx0 <= ch * ar:  # vicino al bordo della foto: ci si avvicina quanto basta per tenerlo al centro
             ch = max(min(ch, 2 * min(cx, w - cx) / ar), min(ch, max(minimo, (bx1 - bx0) / ar)))
     else:
-        ch, cx, cy = tutta, viso[0] * w, viso[1] * h
+        ch, cx = tutta, viso[0] * w
     cw = ch * ar
     dentro = lambda x: min(max(x, 0), w - cw)
-    y = min(max(cy - ch * centro, 0), h - ch)
+    y = min(max(viso[1] * h - ch * centro, -ch * ABBASSA), h - ch)
+    if -ch * 0.08 < y < 0:  # per cosi' poco non vale la pena di abbassarla
+        y = 0
     if not box or bx1 - bx0 <= cw * 1.1:
         x = dentro(cx - cw / 2)
         return x, x, y, cw, ch
@@ -475,7 +489,22 @@ def finestra(w, h, viso, box, lw, lh, centro=0.46, quota=0.6):
     return inizio, fine, y, cw, ch
 
 
-def riempi(jpg, info, lw, lh, scorri=False, centro=0.46, quota=0.6):
+def abbassa(foto, lh):
+    """La foto in fondo a una pagina alta lh: sopra continua riflessa e sempre piu' sfocata (li' ci sono le scritte)."""
+    from PIL import Image, ImageFilter, ImageOps
+    manca = lh - foto.height
+    alto = ImageOps.flip(foto.crop((0, 0, foto.width, manca)))
+    sfocato = alto.resize((alto.width // 8, max(alto.height // 8, 1))).filter(ImageFilter.GaussianBlur(5)).resize(alto.size, Image.BICUBIC)
+    velo = Image.new("L", (1, manca))
+    for y in range(manca):  # nitida dove tocca la foto, sfocata dopo 120 pixel
+        velo.putpixel((0, y), min(255, 255 * (manca - 1 - y) // 120))
+    pagina = Image.new("RGB", (foto.width, lh))
+    pagina.paste(Image.composite(sfocato, alto, velo.resize(alto.size)), (0, 0))
+    pagina.paste(foto, (0, manca))
+    return pagina
+
+
+def riempi(jpg, info, lw, lh, scorri=False, centro=0.43, quota=0.6):
     """La foto che riempie lw x lh, ripulita e ingrandita bene: (immagine, x di partenza, x d'arrivo). Con scorri
     l'immagine e' piu' larga di lw di quanto basta per lo scorrimento."""
     from PIL import Image, ImageOps
@@ -495,10 +524,12 @@ def riempi(jpg, info, lw, lh, scorri=False, centro=0.46, quota=0.6):
         a = b
     sx, k = min(a, b), lw / cw
     larga = lw + round(abs(a - b) * k)
-    im = im.crop((round(sx), round(y), min(im.width, round(sx + larga / k)), min(im.height, round(y + ch))))
-    im = nitidezza.ingrandisci(im, larga, lh)
+    im = im.crop((round(sx), round(max(y, 0)), min(im.width, round(sx + larga / k)), min(im.height, round(y + ch))))
+    im = nitidezza.ingrandisci(im, larga, lh - round(max(-y, 0) * k))
     # stampe sbiadite: un po' di contrasto, senza cambiare i colori
     im = Image.blend(im, ImageOps.autocontrast(im, cutoff=(0.3, 0.3), preserve_tone=True), 0.6)
+    if im.height < lh:
+        im = abbassa(im, lh)
     return im, round((a - sx) * k), round((b - sx) * k)
 
 
@@ -528,12 +559,13 @@ def componi(jpg, dest, info=None, zona=None, fascia=None):
     return dest
 
 
-def clip(jpg, info, cartella, n):
+def clip(jpg, info, cartella, n, numero=False):
     """Clip 9:16 con la foto vera a tutta pagina: (percorso, info) come le altre fonti. Lo zoom lento lo fa il
-    montaggio; se il soggetto e' piu' largo della pagina la foto scorre e si ferma sul viso."""
+    montaggio; se il soggetto e' piu' largo della pagina la foto scorre e si ferma sul viso.
+    numero: sotto il titolo c'e' anche "#1 HAM" (Top 5), il viso sta piu' in basso."""
     import editor
     dest, pagina = os.path.join(cartella, f"clip{n}.mp4"), os.path.join(cartella, f"vera_{n}.jpg")
-    foto, da, a = riempi(jpg, info, editor.W, editor.H, scorri=True)
+    foto, da, a = riempi(jpg, info, editor.W, editor.H, scorri=True, centro=(VISO_Y_NUMERO if numero else VISO_Y) / editor.H)
     foto.save(pagina, quality=95)
     p = f"min(t/{SCORRE_SEC},1)"
     x = f"{da}+({a - da})*(3*pow({p},2)-2*pow({p},3))"
@@ -591,7 +623,7 @@ def prova(soggetti, cartella):
         if not jpg:
             continue
         print("     ", info["fonte"], flush=True)
-        cella = Image.open(componi(jpg, os.path.join(cartella, "_c.jpg"), info)).resize((270, 480))
+        cella = riempi(jpg, info, 1080, 1920, centro=VISO_Y_NUMERO / 1920)[0].resize((270, 480))  # come nei Top 5
         carta = Image.open(scheda(jpg, parti(s)[0], os.path.join(cartella, "_s.png"), info["viso"]))
         carta.thumbnail((110, 160))
         cella.paste(carta, (155, 5), carta)

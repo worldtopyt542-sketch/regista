@@ -48,6 +48,7 @@ class Soggetto(unittest.TestCase):
         piccola = foto_vere._scheda(pagina(w=300, h=200, pid=8))
         altra = foto_vere._scheda(pagina("File:Dog.jpg", pid=9, ImageDescription="a dog"))
         with mock.patch.object(foto_vere, "da_wikipedia", return_value=[]), \
+                mock.patch.object(foto_vere, "da_categoria", return_value=[]), \
                 mock.patch.object(foto_vere, "da_nasa", side_effect=RuntimeError("giu'")), \
                 mock.patch.object(foto_vere, "da_commons", return_value=[piccola, altra, buona]):
             self.assertEqual([c["id"] for c in foto_vere.candidate("Laika", giro=1)], ["commons:7"])
@@ -192,7 +193,21 @@ class Grafica(unittest.TestCase):
         for box in (None, (0, 0, 1, 1), (0.9, 0.9, 1, 1)):  # mai fuori dalla foto
             for m in ((800, 600), (600, 1400), (2400, 700)):
                 x0, x1, y, w, h = f(*m, (0.95, 0.1), box, 1080, 1920)
-                self.assertTrue(-0.01 <= min(x0, x1, y) and max(x0, x1) + w <= m[0] + 0.01 and y + h <= m[1] + 0.01)
+                self.assertTrue(-0.01 <= min(x0, x1) and max(x0, x1) + w <= m[0] + 0.01 and y + h <= m[1] + 0.01)
+                self.assertGreaterEqual(y, -h * foto_vere.ABBASSA - 0.01)
+
+    def test_viso_sotto_le_scritte(self):
+        """n097 22/12: titolo e numero dei Top 5 coprivano il viso di Ham, in cima alla foto."""
+        for numero, giusto in ((foto_vere.VISO_Y_NUMERO, 910), (foto_vere.VISO_Y, 830)):
+            for viso in (0.2, 0.3, 0.5):
+                *_, y, _, h = foto_vere.finestra(1920, 1500, (0.5, viso), (0.1, 0, 0.9, 1), 1080, 1920, numero / 1920)
+                self.assertAlmostEqual((viso * 1500 - y) / h * 1920, max(giusto, viso * 1920), delta=1)
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "a.jpg")
+            Image.new("RGB", (900, 700), (120, 90, 60)).save(p)
+            im, _, _ = foto_vere.riempi(p, {"viso": (0.5, 0.1), "box": (0.3, 0, 0.7, 0.9)}, 1080, 1920, centro=910 / 1920)
+        self.assertEqual(im.size, (1080, 1920))
+        self.assertGreater(im.convert("L").getpixel((540, 5)), 60)  # anche in alto c'e' la foto, non il nero
 
     def test_niente_bordi_scuri_e_margine_bianco(self):
         with tempfile.TemporaryDirectory() as d:
