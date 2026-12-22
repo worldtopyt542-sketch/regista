@@ -1,0 +1,16 @@
+name: Prova voce (temporaneo)
+on:
+  push:
+    branches: [claude/project-thread-6r9cjn]
+permissions:
+  contents: read
+jobs:
+  prova:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q edge-tts faster-whisper requests numpy pillow
+      - run: python prova_voce.py

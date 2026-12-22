@@ -38,6 +38,8 @@ Rules:
 - "descrizione": the post caption, 2-3 short sentences, SEO-friendly: main keywords in the first sentence, 2 REAL
   numbers from the script, end with a question to the viewer (always with its "?"; every direct question on screen or spoken ends with "?"). Never invent data.
 
+- LANGUAGE: write every value in ENGLISH, even if the notes or the titles above are in another language.
+
 Reply with JSON only, no markdown:
 {{"titolo": "...", "descrizione": "...", "hook": "...", "hook_query": "...", "hook_fonte": "nasa",
  "items": [{{"label": "#5", "nome": "...", "testo": "...", "query": "...", "extra": "...", "fonte": "stock", "verifica": "..."}},
@@ -138,6 +140,10 @@ def valida(s):
     for it in items:
         if not it.get("testo") or not it.get("query"):
             errori.append("voce senza testo o query")
+    import comune  # la base e' in inglese: se Gemini segue la lingua delle note del team, l'inglese usciva in hindi (20/12)
+    parlato = [s.get("hook"), s.get("finale"), s.get("titolo")] + [it.get(k) for it in items for k in ("testo", "extra")]
+    if not all(comune.frase_ok(f or "", "en") for f in parlato):
+        errori.append("copione non in inglese")
     parole = len(s.get("hook", "").split()) + len(s.get("finale", "").split()) + \
         sum(len(it.get("testo", "").split()) for it in items)
     if not PAROLE[0] <= parole <= PAROLE[1]:
@@ -247,29 +253,77 @@ def note_lingue(lingue):
     return "\nNotes per language:" + "".join(note) if note else ""
 
 
-def traduci(chiave, dati, lingue):
-    """dati: dict in inglese. lingue: {codice: nome}. Ritorna {codice: dict tradotto} (inglese se fallisce)."""
-    if not lingue:
-        return {}
+SENZA_LINGUA = ("hashtags", "etichette", "nomi")  # nomi propri e tag: possono restare uguali in ogni lingua
+ERRORE_TRADUZIONE = ""  # ultimo errore di Gemini in traduci (fatti.py ci riconosce la quota finita)
+
+
+def problemi_traduzione(v, dati, cod):
+    """Cosa non va nella traduzione v di dati: [] = completa e ogni frase e' davvero nella lingua cod."""
+    import comune
+    if not isinstance(v, dict):
+        return ["manca"]
+    out = []
+    for c, orig in dati.items():
+        t = v.get(c)
+        if isinstance(orig, list):
+            if not isinstance(t, list) or len(t) != len(orig):
+                out.append(f"{c} incompleto")
+                continue
+        elif orig and not (isinstance(t, str) and t.strip()):
+            out.append(f"{c} vuoto")
+            continue
+        if c in SENZA_LINGUA:
+            continue
+        coppie = zip(t, orig) if isinstance(orig, list) else [(t, orig)]
+        for a, b in coppie:
+            if b and not (isinstance(a, str) and a.strip()):
+                out.append(f"{c} con una frase vuota")
+            elif a and not comune.frase_ok(a, cod):
+                out.append(f"{c} in un'altra lingua: {a[:50]}")
+            elif a and a == b and cod in ("it", "es") and len(a.split()) >= 5 and \
+                    comune.punti_frase(a)["en"] > comune.punti_frase(a)[cod]:
+                out.append(f"{c} non tradotto: {a[:50]}")
+    return out
+
+
+def traduci(chiave, dati, lingue, tentativi=3):
+    """dati: dict in inglese. lingue: {codice: nome}. Ritorna {codice: dict tradotto} SOLO per le lingue riuscite: chi
+    chiama salta le altre. Mai piu' l'inglese al posto della traduzione: la voce italiana, spagnola o hindi leggeva il
+    testo inglese (Fra 22/12). Dopo il primo giro si ritraducono solo le lingue sbagliate, una alla volta."""
+    global ERRORE_TRADUZIONE
+    ERRORE_TRADUZIONE = ""
+    out, mancano = {}, dict(lingue)
+    for giro in range(tentativi):
+        if not mancano:
+            break
+        for gruppo in ([mancano] if giro == 0 else [{k: v} for k, v in mancano.items()]):
+            try:
+                t = _traduci(chiave, dati, gruppo)
+            except Exception as e:  # gemini() ha gia' aspettato e riprovato: inutile insistere
+                ERRORE_TRADUZIONE = str(e)
+                print("   Traduttore:", e)
+                return out
+            for k in gruppo:
+                v = t.get(k) if isinstance(t, dict) else None
+                guai = problemi_traduzione(v, dati, k)
+                if guai:
+                    print(f"   Traduttore: {k} da rifare ({'; '.join(guai[:3])})")
+                else:
+                    out[k] = v
+        mancano = {k: v for k, v in mancano.items() if k not in out}
+    for k in mancano:
+        print(f"   Traduttore: {k} non riuscito, questa lingua salta")
+    return out
+
+
+def _traduci(chiave, dati, lingue):
     prompt = ("Translate every string value of this JSON into each target language. Keep keys and list lengths "
               "IDENTICAL. Sound native and viral on Shorts/TikTok for that country, not literal. Keep proper names "
               "(NASA, SpaceX, place and species names as locals say them), numbers and units converted only if "
-              "locals use other units. Localize hashtags. Keep each string about as short as the original "
+              "locals use other units. Every sentence must be entirely in the target language: never leave one in "
+              "English. Localize hashtags. Keep each string about as short as the original "
               "(subtitles must fit on screen). EXCEPTION: \"frasi_lunghe\" is the long TikTok cut, it must last over "
               "one minute: translate it in FULL, never shorter than the original, keep every number and detail.\n"
               "Target languages: " + ", ".join(f'"{k}" = {v}' for k, v in lingue.items()) + note_lingue(lingue) +
               '\nReply JSON only: {"<code>": <translated JSON>, ...}\n\n' + json.dumps(dati, ensure_ascii=False))
-    try:
-        t = gemini(chiave, prompt, 0.4)
-    except Exception as e:
-        print("   Traduttore:", e)
-        t = {}
-    out = {}
-    for k in lingue:
-        v = t.get(k)
-        ok = isinstance(v, dict) and all(
-            (len(v.get(c) or []) == len(dati[c])) if isinstance(dati[c], list) else bool(v.get(c)) for c in dati)
-        out[k] = v if ok else dati
-        if not ok:
-            print(f"   Traduttore: {k} non valido, uso l'inglese")
-    return out
+    return gemini(chiave, prompt, 0.4)
