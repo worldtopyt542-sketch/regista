@@ -100,6 +100,10 @@ def _video(credito):
         cc = "cc by" in basso or "creativecommons" in basso or "\" by " in r  # clipper: solo YouTube CC BY
         if "\" by " in r:  # clipper: Original: "titolo" by Autore — url
             nome = r.rsplit("\" by ", 1)[-1].split(" — ")[0].strip()
+        elif basso.startswith("wikimedia commons"):  # foto vere (foto_vere.py) di pubblico dominio o CC0
+            nome = "Wikimedia Commons"
+        elif " via wikimedia commons" in basso:  # CC BY: prima il nome dell'autore
+            nome = r.split(" (")[0].strip()
         elif "nasa" in basso.split(":")[0] or (url and "nasa.gov" in url and not cc):
             nome, nasa = "NASA", True
         elif "pexels" in basso:
@@ -109,7 +113,9 @@ def _video(credito):
         elif basso.startswith("original") or "animazione originale" in basso:
             nome = None  # animazione nostra
         else:
-            nome = re.split(r"\s*[(,:]", r)[0].strip()[:40] or None
+            nome = re.split(r"\s*[(,:]", r)[0].strip()[:70] or None
+        if cc:  # la versione della licenza e' quella della riga (foto Commons: CC BY 2.0, 3.0...), non sempre 4.0
+            cc = (re.search(r"cc by (\d\.\d)", basso) or [None, "4.0"])[1]
         out.append((nome, cc, _corto(url) if cc and url else ""))
     return out, nasa
 
@@ -124,13 +130,13 @@ def fonti_breve(credito, siti=(), lingua="en"):
         if nome is None:
             nome = et[3]
         if is_cc:
-            cc.setdefault(nome, [])
-            if link and link not in cc[nome]:
-                cc[nome].append(link)
+            suoi = cc.setdefault((nome, is_cc), [])
+            if link and link not in suoi:
+                suoi.append(link)
         elif nome not in pezzi:
             pezzi.append(nome)
     pezzi = [f"NASA ({et[2]})" if p == "NASA" else p for p in pezzi]
-    pezzi += [f"{n} (CC BY 4.0, {et[6]}{', ' + ' '.join(l[:3]) if l else ''})" for n, l in cc.items()]
+    pezzi += [f"{n} (CC BY {ver}, {et[6]}{', ' + ' '.join(l[:3]) if l else ''})" for (n, ver), l in cc.items()]
     righe = []
     if siti:
         righe.append(f"📚 {et[0]}: " + ", ".join(list(dict.fromkeys(siti))[:5]))

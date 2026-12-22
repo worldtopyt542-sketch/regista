@@ -413,11 +413,14 @@ Rules:
 - "slide": one per subject, in order. "etichetta": "#5".."#1" if it is a countdown, else "". "nome": subject, max 4 words.
   "testo": 18-30 words, one striking REAL number (NASA/ESA/textbook values, never invented), a surprising twist.
   "query": 2-4 English words to find a real NASA photo of that subject.
+  "soggetto": if the slide is about a SPECIFIC real person, animal, spacecraft, mission or object, or about the scientist
+  who discovered it and is named in "testo", the exact English Wikipedia title ("Laika", "Ham (chimpanzee)",
+  "Edwin Hubble"), so we show the REAL photo. "" for planets, moons, stars, galaxies and generic things.
 - "query_copertina": 2-4 words for a striking NASA photo for the cover (not the #1 subject).
 - "domanda": a question for the comments, max 12 words. "descrizione": 1-2 sentence caption. "hashtags": 6 hashtags.
 Tone: {tono} Write like a human creator, not like an AI.
 LANGUAGE: write every text value in ENGLISH, even if the notes below are in another language (it gets translated later). {regole}
-Reply JSON only: {{"titolo":"","sottotitolo":"","slide":[{{"etichetta":"","nome":"","testo":"","query":""}}],
+Reply JSON only: {{"titolo":"","sottotitolo":"","slide":[{{"etichetta":"","nome":"","testo":"","query":"","soggetto":""}}],
 "query_copertina":"","domanda":"","descrizione":"","hashtags":[]}}"""
 
 
@@ -465,7 +468,7 @@ def traduci(chiave, c, cfg=None):
     return out
 
 
-def immagini(c, voce, cartella):
+def immagini(c, voce, cartella, chiave=None):
     """Foto NASA, ma i buchi neri li disegniamo noi (Fra 17/12): le loro foto vere sono quasi nere e non si capisce
     di cosa si parla. Carosello sui buchi neri -> tutte le slide disegnate (ognuna diversa); altrimenti solo le
     slide su un buco nero. Ritorna (foto, crediti) come foto_nasa."""
@@ -476,7 +479,7 @@ def immagini(c, voce, cartella):
             foto[i] = f"disegno:buco_nero:{base + i + 1}"
             s["credito"] = "illustrazione"
         return foto, []
-    foto, crediti = foto_nasa(c, cartella)
+    foto, crediti = foto_nasa(c, cartella, chiave)
     for i, s in enumerate(c["slide"]):
         if e_buco_nero(s.get("query"), s.get("nome")):
             foto[i] = f"disegno:buco_nero:{base + i + 1}"
@@ -496,13 +499,22 @@ def lingua_giusta(x, cod):
     return comune.lingua_ok(testo_tutto(x), cod)
 
 
-def foto_nasa(c, cartella):
-    """Una foto NASA (pubblico dominio) per la copertina e per ogni slide, mai la stessa due volte."""
-    import fonti
+def foto_nasa(c, cartella, chiave=None):
+    """Una foto NASA (pubblico dominio) per la copertina e per ogni slide, mai la stessa due volte. Se la slide nomina
+    un soggetto preciso (Laika, Edwin Hubble...) prima si cerca la sua foto vera (foto_vere.py)."""
+    import fonti, foto_vere
     usati, foto, crediti = set(), {}, []
     for k, q in [("copertina", c.get("query_copertina") or c["slide"][0]["query"])] + \
                 [(i, s.get("query") or s["nome"]) for i, s in enumerate(c["slide"])]:
         try:
+            sogg = c["slide"][k].get("soggetto") if k != "copertina" else ""
+            jpg, info = foto_vere.scegli(sogg, chiave, cartella, f"c{k}", c["slide"][k]["testo"], usati) if sogg else (None, None)
+            if jpg:  # foto intera in alto (il testo della slide sta sotto), su sfondo sfocato
+                usati.add(info["id"])
+                foto[k] = foto_vere.componi(jpg, os.path.join(cartella, f"foto_{k}.jpg"), (1080, 620, 725))
+                crediti.append(info["fonte"])
+                c["slide"][k]["credito"] = info["credito"]
+                continue
             info = fonti.nasa_foto(q, usati)
             if not info:
                 continue
@@ -516,6 +528,17 @@ def foto_nasa(c, cartella):
         except Exception as e:
             print("   foto", k, q, str(e)[:120])
     return foto, crediti
+
+
+def credito_post(crediti):
+    """Crediti del post: NASA in breve, le foto di Wikimedia Commons per esteso (autore, licenza e link)."""
+    nasa = [x for x in crediti or [] if x.startswith("NASA")]
+    altre = [x for x in crediti or [] if not x.startswith("NASA")]
+    righe = altre and ["📸 Images:"] + altre
+    if nasa:
+        righe = ["📸 Images: NASA (public domain)"] + [x.split(": ", 1)[-1] for x in nasa[:7]] + altre
+        righe.append("NASA does not endorse this channel.")
+    return "\n".join(righe or [])
 
 
 # ---------- produzione (workflow "Caroselli") ----------
@@ -600,7 +623,7 @@ def produci():
         os.makedirs(lavoro, exist_ok=True)
         print(f"Carosello n{voce['n']:03d}: {voce['titolo']}")
         c = contenuto(chiave, voce, cfg)
-        foto, crediti = immagini(c, voce, lavoro)
+        foto, crediti = immagini(c, voce, lavoro, chiave)
         tutte = traduci(chiave, c, cfg)
         if solo:
             tutte = {k: v for k, v in tutte.items() if k in solo}
@@ -680,8 +703,7 @@ def giro(st, cfg_pub, adesso=None, cfg=None):
                 s["fatti"][lingua] = {"data": adesso.isoformat(), "saltato": "lingua sbagliata"}
                 print(f"Carosello {lingua.upper()} · {v['titolo'][:50]}: SALTATO, testo nella lingua sbagliata")
                 continue
-            credito = ("📸 Images: NASA (public domain)" + "".join("\n" + c.split(": ", 1)[-1] for c in car["crediti"][:7])
-                       + "\nNASA does not endorse this channel.") if car.get("crediti") else ""
+            credito = credito_post(car.get("crediti"))
             tags = " ".join(v.get("hashtags") or [])
             buffer.CHIAVE = buffer.chiave_lingua(lingua)
             r = []

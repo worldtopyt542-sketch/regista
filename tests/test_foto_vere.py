@@ -1,0 +1,123 @@
+import os, sys, tempfile, unittest
+from unittest import mock
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
+import caroselli, fatti, fonti, foto_vere, testi_post
+from PIL import Image
+
+
+def meta(**k):
+    return {c: {"value": v} for c, v in k.items()}
+
+
+def pagina(titolo="File:Laika 1957.jpg", w=1600, h=1200, pid=7, **k):
+    base = dict(License="pd", LicenseShortName="Public domain", ImageDescription="Laika, the dog of Sputnik 2", Artist="TASS")
+    return {"title": titolo, "pageid": pid, "index": 1,
+            "imageinfo": [{"url": "https://x/o.jpg", "thumburl": "https://x/t.jpg", "width": w, "height": h,
+                           "extmetadata": meta(**{**base, **k})}]}
+
+
+class Licenze(unittest.TestCase):
+    def test_ammesse(self):
+        self.assertEqual(foto_vere.licenza(meta(License="pd", LicenseShortName="Public domain")), "public domain")
+        self.assertEqual(foto_vere.licenza(meta(License="cc0", LicenseShortName="CC0")), "CC0")
+        self.assertEqual(foto_vere.licenza(meta(License="cc-by-2.0", LicenseShortName="CC BY 2.0")), "CC BY 2.0")
+        self.assertEqual(foto_vere.licenza(meta(License="cc-by-3.0-de", LicenseShortName="CC BY 3.0 de")), "CC BY 3.0")
+
+    def test_rifiutate(self):
+        for cod, nome in (("cc-by-sa-4.0", "CC BY-SA 4.0"), ("cc-by-nc-2.0", "CC BY-NC 2.0"), ("cc-by-nd-2.0", "CC BY-ND 2.0"),
+                          ("", "No restrictions"), ("", "Fair use"), ("", ""), ("gfdl", "GFDL")):
+            self.assertIsNone(foto_vere.licenza(meta(License=cod, LicenseShortName=nome)), nome)
+
+    def test_diritti_dubbi(self):
+        self.assertIsNone(foto_vere.licenza(meta(License="pd", Restrictions="personality")))
+        self.assertIsNone(foto_vere.licenza(meta(License="pd", Categories="Dogs|Deletion requests December 2026")))
+
+    def test_cc_by_senza_autore_no(self):
+        self.assertIsNone(foto_vere._scheda(pagina(License="cc-by-4.0", LicenseShortName="CC BY 4.0", Artist="")))
+
+
+class Soggetto(unittest.TestCase):
+    def test_nome_intero(self):
+        self.assertTrue(foto_vere.nominato("Ham (chimpanzee)", "Ham the chimp, 1961"))
+        self.assertFalse(foto_vere.nominato("Ham (chimpanzee)", "Hamburg chimpanzee"))
+        self.assertFalse(foto_vere.nominato("Edwin Hubble", "Hubble Space Telescope"))
+
+    def test_candidate_solo_pertinenti_e_abbastanza_grandi(self):
+        buona = foto_vere._scheda(pagina())
+        piccola = foto_vere._scheda(pagina(w=300, h=200, pid=8))
+        altra = foto_vere._scheda(pagina("File:Dog.jpg", pid=9, ImageDescription="a dog"))
+        with mock.patch.object(foto_vere, "da_wikipedia", return_value=[]), \
+                mock.patch.object(foto_vere, "da_nasa", side_effect=RuntimeError("giu'")), \
+                mock.patch.object(foto_vere, "da_commons", return_value=[piccola, altra, buona]):
+            self.assertEqual([c["id"] for c in foto_vere.candidate("Laika")], ["commons:7"])
+            self.assertEqual(foto_vere.candidate("Laika", {"commons:7"}), [])
+
+    def _scegli(self, risposta):
+        import scrittore
+        foto_vere.GIA_VISTE.clear()
+
+        def scarica(url, dest, max_mb=0):
+            Image.new("RGB", (1600, 1200), (90, 90, 90)).save(dest, "JPEG")
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(foto_vere, "candidate", return_value=[foto_vere._scheda(pagina())]), \
+                mock.patch.object(fonti, "scarica", scarica), mock.patch.object(scrittore, "gemini", **risposta):
+            return foto_vere.scegli("Laika", "k", d, "x")[1]
+
+    def test_gemini_conferma_o_niente(self):
+        self.assertEqual(self._scegli({"return_value": {"scelta": 1, "tipo": "foto", "viso_x": 0.4, "viso_y": 2}})["viso"], [0.4, 1.0])
+        self.assertIsNone(self._scegli({"return_value": {"scelta": 0}}))
+        self.assertIsNone(self._scegli({"side_effect": RuntimeError("quota")}))
+
+
+class Calma(unittest.TestCase):
+    def test_aspetta_riprova_e_poi_rinuncia(self):
+        volte = []
+
+        def occupata():
+            volte.append(1)
+            raise foto_vere.Occupato("too busy")
+        with mock.patch.object(foto_vere.time, "sleep"), mock.patch.object(foto_vere, "_rinunce", []):
+            for _ in range(3):
+                with self.assertRaises(foto_vere.Occupato):
+                    foto_vere._con_calma(occupata)
+        self.assertEqual(len(volte), 8)  # 4 tentativi per due richieste, la terza non parte nemmeno
+
+
+class Grafica(unittest.TestCase):
+    def test_istante(self):
+        parole = [(0.0, 0.4, "Edwin"), (3.0, 3.5, "Hubble,"), (4, 5, "saw")]
+        self.assertEqual(foto_vere.istante("Edwin Hubble", parole, 9), 2.85)
+        self.assertEqual(foto_vere.istante("Edwin Hubble", parole, 4), 1.5)  # resta almeno 2,5 s
+        self.assertEqual(foto_vere.istante("Edwin Hubble", [], 9), 2.97)
+
+    def test_scheda_e_composizione(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "a.jpg")
+            Image.new("RGB", (900, 700), (120, 90, 60)).save(p)
+            self.assertEqual(Image.open(foto_vere.componi(p, os.path.join(d, "b.jpg"))).size, (1080, 1920))
+            s = Image.open(foto_vere.scheda(p, "Jocelyn Bell Burnell", os.path.join(d, "s.png"), (0.95, 0.0)))
+            self.assertEqual(s.size, (foto_vere.SCHEDA_W, foto_vere.SCHEDA_FOTO_H + foto_vere.SCHEDA_NOME_H))
+
+    def test_segmenti_portano_soggetto_e_scienziato(self):
+        s = {"hook": "h", "hook_query": "q", "finale": "f",
+             "items": [{"label": "#1", "nome": "Laika", "testo": "t", "query": "dog", "soggetto": "Laika"}]}
+        self.assertEqual([x.get("soggetto") for x in fatti.segmenti(s)], [None, "Laika", None])
+
+
+class Crediti(unittest.TestCase):
+    def test_post(self):
+        by = foto_vere._scheda(pagina(License="cc-by-2.0", LicenseShortName="CC BY 2.0", Artist="<a href='x'>Jane Doe</a> (NASA fan)"))
+        pd = foto_vere._scheda(pagina())
+        testo = testi_post.fonti_breve(fatti.crediti_testo([by, pd]), [], "en")
+        self.assertEqual(testo, "🎥 Video: Wikimedia Commons, Jane Doe via Wikimedia Commons "
+                                "(CC BY 2.0, edited, commons.wikimedia.org/?curid=7)")
+
+    def test_carosello(self):
+        t = caroselli.credito_post(["NASA, Ham: https://images.nasa.gov/details/x", foto_vere._scheda(pagina())["fonte"]])
+        self.assertIn("NASA (public domain)", t)
+        self.assertIn("Wikimedia Commons (public domain): Laika 1957", t)
+        self.assertEqual(caroselli.credito_post([]), "")
+
+
+if __name__ == "__main__":
+    unittest.main()

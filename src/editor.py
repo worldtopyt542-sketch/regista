@@ -174,6 +174,7 @@ def colori():
 # ZONA SICURA comune a TikTok, Reels e Shorts (Fra 11/12): le app coprono il video sopra y=220 (barra in alto),
 # sotto y=1500 (descrizione, nome, musica) e a destra di x=940 da y=700 (like, commenti, condividi).
 SICURA_SU, SICURA_GIU, SICURA_DX = 228, 1500, 940
+SCHEDA_Y = 690  # cartellino con il ritratto dello scienziato: alto 464, finisce sopra i sottotitoli
 MASCOTTE_H = 170  # navicella: piu' piccola, in basso a destra ma dentro la zona sicura (sotto i sottotitoli)
 LOGO_LATO, LOGO_X, LOGO_Y = 140, 28, SICURA_SU + 8  # bollino in alto a sinistra, sotto la barra delle app
 
@@ -556,8 +557,10 @@ def zoom_espr(zoom=None, sec=None):
 
 def monta_segmento(clip, audio, parole, testo, etichetta, credito, out, n, hook="", font=None, cta="",
                    testata="", stacco=False, centro=0.5, fonte="", lingua="en", avatar=None, classifica=None,
-                   attuale=-1, timbro="", chiusura=None, timbro_da=None, particelle=False):
-    """stacco=True: lampo bianco + whoosh all'inizio del segmento (cambio scena dei format di riferimento)."""
+                   attuale=-1, timbro="", chiusura=None, timbro_da=None, particelle=False,
+                   scheda=None, scheda_nome=""):
+    """scheda: PNG col ritratto dello scienziato (foto_vere.scheda), entra quando la voce lo nomina.
+    stacco=True: lampo bianco + whoosh all'inizio del segmento (cambio scena dei format di riferimento)."""
     dur = durata(audio) + (1.4 if chiusura else 0.25)  # con la chiusura resta un attimo dopo la voce
     if chiusura:
         cta = ""  # l'invito e' nella schermata di chiusura
@@ -590,6 +593,16 @@ def monta_segmento(clip, audio, parole, testo, etichetta, credito, out, n, hook=
              f"[0:v][a]overlay=x={SICURA_DX - 10 - av.LATO_W * MASCOTTE_H // av.LATO_H}:y={SICURA_GIU - 6 - MASCOTTE_H}:shortest=1[v]",
              "-map", "[v]", "-map", "0:a", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
              "-pix_fmt", "yuv420p", "-c:a", "copy", tmp])
+        os.replace(tmp, out)
+    if scheda:  # a destra, sotto il numero e sopra i sottotitoli, dentro la zona sicura
+        import foto_vere
+        da = foto_vere.istante(scheda_nome, parole, dur)
+        tmp = out + ".scheda.mp4"
+        run(["ffmpeg", "-y", "-i", out, "-loop", "1", "-framerate", str(FPS), "-t", f"{dur:.2f}", "-i", scheda, "-filter_complex",
+             f"[1:v]format=rgba,fade=t=in:st={da}:d=0.3:alpha=1[s];"
+             f"[0:v][s]overlay=x={SICURA_DX}-w-14:y='{SCHEDA_Y}+40*pow(1-min(max((t-{da})/0.3,0),1),2)':enable='gte(t,{da})'[v]",
+             "-map", "[v]", "-map", "0:a", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+             "-pix_fmt", "yuv420p", "-c:a", "copy", "-t", f"{dur:.2f}", tmp])
         os.replace(tmp, out)
     if chiusura:  # schermata finale animata negli ultimi 3 s: il video si sfoca, entrano foto profilo, like e follow
         import chiusura as ch

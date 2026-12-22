@@ -32,6 +32,13 @@ Rules:
   (vary it a little).
 - For each item one footage search query (2-4 plain English words) that a stock/NASA library can match,
   e.g. "solar flare", "humpback whale", "rocket launch night". No brand names.
+- "soggetto": when the item is about a SPECIFIC real person, animal, spacecraft, rocket, mission, instrument or object,
+  its exact English Wikipedia article title, so we can show its REAL photo: "Laika", "Ham (chimpanzee)", "Miss Baker",
+  "Yuri Gagarin", "Sputnik 1". Add the clarification in brackets when the name alone is ambiguous. Leave "" for planets,
+  moons, stars, galaxies, places and generic things. "query" must still be filled in.
+- "scienziato": full name of the ONE real person who discovered, photographed, measured or predicted what the item is
+  about ("Edwin Hubble", "Jocelyn Bell Burnell"), only when it is well documented, else "". When you fill it in, say
+  that name in "testo" or in "extra": viewers will see their portrait. Never guess, never credit a team to one person.
 - "fonte": "nasa" for space/Earth-from-orbit footage, "stock" for animals, nature, weather, oceans.
 - "verifica": one public URL (nasa.gov, esa.int, noaa.gov, nationalgeographic.com, britannica.com...) that supports the fact.
 - "titolo": max 60 characters, catchy and searchable (the main keyword first, e.g. "5 Biggest Stars in the Universe").
@@ -40,7 +47,7 @@ Rules:
 
 Reply with JSON only, no markdown:
 {{"titolo": "...", "descrizione": "...", "hook": "...", "hook_query": "...", "hook_fonte": "nasa",
- "items": [{{"label": "#5", "nome": "...", "testo": "...", "query": "...", "extra": "...", "fonte": "stock", "verifica": "..."}},
+ "items": [{{"label": "#5", "nome": "...", "testo": "...", "query": "...", "soggetto": "", "scienziato": "", "extra": "...", "fonte": "stock", "verifica": "..."}},
            ... down to "#1"],
  "finale": "...", "finale_query": "...", "finale_fonte": "nasa",
  "hashtags": ["#space", "..."]}}

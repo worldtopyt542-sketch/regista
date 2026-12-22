@@ -114,6 +114,8 @@
   "_tiktok_lungo": "TikTok paga solo i video da 1 minuto: ogni Facts ha anche una versione lunga (frase 'extra' per ogni fatto, stesse clip) che va SOLO su TikTok. tiktok_secondi = durata minima e massima accettata.",
   "tiktok_lungo": true,
   "tiktok_secondi": [61, 100],
+  "_foto_vere": "Fra 22/12: se il video nomina una persona, un animale, una missione o un oggetto si vede la sua foto vera (Wikimedia Commons o NASA, licenza controllata foto per foto: src/foto_vere.py); lo scienziato della scoperta entra in un cartellino col nome. false = spento.",
+  "foto_vere": true,
   "_breve_lingue": "Fra 13/12: in queste lingue ogni video ha anche una versione da ~30 s (prima frase di ogni fatto, 12-36 s: breve_secondi); il Pubblicatore alterna corta e normale in ogni canale (pubblica.scegli_breve). Non per What If.",
   "breve_lingue": ["hi", "en", "it", "es"],
   "rifiniture_max": 3,
