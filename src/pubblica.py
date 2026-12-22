@@ -995,7 +995,7 @@ def sposta_fermi(st, cfg, adesso):
         fino = fermo(st, lingua, adesso)
         if not fino:
             continue
-        mossi = sorted((p for p in st["programmati"] if p["lingua"] == lingua
+        mossi = sorted((p for p in st["programmati"] if p["lingua"] == lingua and not senza_buffer(p, cfg)
                         and dt.datetime.fromisoformat(p["quando"]) < fino), key=lambda p: p["quando"])
         if fino - adesso < dt.timedelta(hours=2):  # limite dei 15 minuti: basta aspettare
             for p in mossi:
@@ -1018,6 +1018,18 @@ def yt_limitato(lingua, cfg):
         return False
     import diretto
     return "youtube" not in diretto.attivi(lingua, cfg)
+
+
+def ore_yt(lingua, cfg):
+    """Ore minime tra due video della coda YouTube: 24 con Buffer gratuito, poche se il canale e' collegato da noi."""
+    y = cfg.get("youtube_buffer") or {}
+    return float(y.get("ore", 24.25) if yt_limitato(lingua, cfg) else y.get("ore_diretto", 5))
+
+
+def senza_buffer(p, cfg):
+    """Post solo YouTube su un canale collegato da noi: esce anche quando Buffer e' fermo."""
+    import diretto
+    return p.get("solo") == ["youtube"] and "youtube" in diretto.attivi(p["lingua"], cfg)
 
 
 def in_coda_yt(st, gruppo, lingua, breve=False):
@@ -1115,19 +1127,23 @@ def voto_yt(g, lingua, stat):
 
 def giro_youtube(st, tutti, cfg, adesso, stat=None):
     """YouTube con Buffer gratuito: un video ogni 24 ore per canale, il migliore della coda, all'orario di punta
-    (config youtube_buffer.orari, finestra di 4 ore). Ritorna [(lingua, gruppo)] messi in uscita adesso."""
+    (config youtube_buffer.orari, finestra di 4 ore). Canale collegato senza Buffer: la coda si smaltisce, uno ogni
+    'ore_diretto' ore tra le 10 e le 22 locali, in piu' dei post normali. Ritorna [(lingua, gruppo)] messi in uscita adesso."""
     y, fatti = cfg.get("youtube_buffer") or {}, []
     for lingua, coda in (st.get("yt_coda") or {}).items():
         coda[:] = [x for x in coda if (((tutti.get(x["gruppo"]) or {}).get("versioni") or {}).get(lingua) or {}).get("file_id")]
         ultimo = (st.get("yt_invii") or {}).get(lingua)
-        if not coda or not ultimo or fermo(st, lingua, adesso) or not yt_limitato(lingua, cfg) \
+        limitato = yt_limitato(lingua, cfg)
+        if not limitato:
+            ultimo = ultimo or "2000-01-01T00:00:00+00:00"
+        if not coda or not ultimo or (limitato and fermo(st, lingua, adesso)) \
                 or any(p.get("da_coda") and p["lingua"] == lingua for p in st["programmati"]) \
-                or adesso - dt.datetime.fromisoformat(ultimo) < dt.timedelta(hours=float(y["ore"])):
+                or adesso - dt.datetime.fromisoformat(ultimo) < dt.timedelta(hours=ore_yt(lingua, cfg)):
             continue
         o = (cfg.get("orari") or {}).get(lingua) or ORARI.get(lingua) or ORARI["en"]
         locale = adesso.astimezone(ZoneInfo(o["tz"]))
         h, m = map(int, ((y.get("orari") or {}).get(lingua) or "18:30").split(":"))
-        if not 0 <= locale.hour * 60 + locale.minute - h * 60 - m < 240:
+        if not (0 <= locale.hour * 60 + locale.minute - h * 60 - m < 240 if limitato else 10 <= locale.hour < 22):
             continue
         x = max(coda, key=lambda x: voto_yt(tutti[x["gruppo"]], lingua, stat))
         coda.remove(x)
@@ -1413,7 +1429,7 @@ def main(attesa=0):
         print(f"YouTube {lingua.upper()}: dalla coda il gruppo {gid} ({len(st['yt_coda'][lingua])} in attesa)")
     sposta_fermi(st, cfg, adesso)
     for p in [p for p in st["programmati"] if dt.datetime.fromisoformat(p["quando"]) <= adesso]:
-        if fermo(st, p["lingua"], adesso):
+        if fermo(st, p["lingua"], adesso) and not senza_buffer(p, cfg):
             continue  # Buffer ha appena detto basta (post precedente dello stesso giro): si sposta al prossimo giro
         servizi = p.get("solo") or cfg.get("piattaforme", ["tiktok", "instagram", "youtube"])
         if "youtube" in servizi and not p.get("da_coda") and p.get("gruppo") in tutti and yt_limitato(p["lingua"], cfg):
@@ -1470,6 +1486,9 @@ def main(attesa=0):
                 st["programmati"].append(dict(p, solo=limitati, quando=fino.isoformat(), msg="", copie=[],
                                               slot=f"{p['lingua']}|ripresa|{fino.isoformat()}"))
             if ko:
+                if any(e["servizio"] == "youtube" and e.get("diretto") for e in esiti if not e.get("ok")) \
+                        and p.get("gruppo") in tutti:
+                    in_coda_yt(st, p["gruppo"], p["lingua"], p.get("breve"))  # il caricamento nostro non e' riuscito
                 voce["errori"] = {e["servizio"]: str(e.get("errore"))[:300] for e in esiti if not e.get("ok")}
             st["pubblicati"].append(p.get("msg") or f"{p.get('gruppo')}:{p['lingua']}")
             if msg_id:
@@ -1490,7 +1509,7 @@ def main(attesa=0):
             if p.get("da_coda"):  # rifiutato da YouTube: torna in coda e si riprova tra tre ore
                 in_coda_yt(st, p.get("gruppo"), p["lingua"], p.get("breve"))
                 st.setdefault("yt_invii", {})[p["lingua"]] = (adesso - dt.timedelta(
-                    hours=float((cfg.get("youtube_buffer") or {}).get("ore", 24)) - 3)).isoformat()
+                    hours=ore_yt(p["lingua"], cfg) - 3)).isoformat()
             voce["esito"] = str(e)[:200]
             import traceback
             print(f"Pubblicazione FALLITA {p['lingua'].upper()} · gruppo {p.get('gruppo')}: {str(e)[:500]}")

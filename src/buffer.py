@@ -96,9 +96,12 @@ CREA = """mutation($i: CreatePostInput!) { createPost(input: $i) { __typename
   ... on LimitReachedError { message } ... on InvalidInputError { message } } }"""
 
 
+CATEGORIA_YT = "28"  # Scienza e tecnologia (era 20 = Gaming, rimasta dai tempi di GTA: trovata il 22/12)
+
+
 def metadati(servizio, titolo, privacy="public"):
     if servizio == "youtube":
-        return {"youtube": {"title": titolo[:100], "privacy": privacy, "type": "short", "categoryId": "20",
+        return {"youtube": {"title": titolo[:100], "privacy": privacy, "type": "short", "categoryId": CATEGORIA_YT,
                             "madeForKids": False, "notifySubscribers": True}}
     if servizio == "instagram":
         return {"instagram": {"type": "reel", "shouldShareToFeed": True}}

@@ -13,9 +13,12 @@ class ViaPubblico(unittest.TestCase):
     def test_modalita_prova_spenta(self):
         self.assertFalse(self.cfg().get("prova"))
 
-    def test_youtube_diretto_spento(self):
-        # senza la verifica di Google i video caricati via API restano privati: si passa da Buffer
-        self.assertNotIn("youtube", self.cfg().get("diretto") or [])
+    def test_youtube_diretto_solo_coi_canali_collegati(self):
+        # dal 02/11/2026 i video via API sono pubblici anche senza audit; finche' mancano i secret si passa da Buffer
+        import diretto
+        self.assertIn("youtube", self.cfg().get("diretto") or [])
+        with mock.patch.dict(os.environ, {"YT_CLIENT_ID": "", "YT_CLIENT_SECRET": "", "YT_REFRESH_TOKEN_IT": ""}):
+            self.assertEqual(diretto.attivi("it", self.cfg()), [])
 
     def test_uscite_al_giorno_nelle_fasce_di_punta(self):
         cfg = self.cfg()
