@@ -208,6 +208,9 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
 
         def monta(frasi, video):
             pezzi = []
+            dissolvi = float(fcfg.get("dissolvenza", 0) or 0)  # Issue #217: dissolvenza fra le clip al posto del lampo bianco
+            if dissolvi:
+                editor.DISSOLVI_SCRITTE = dissolvi  # le scritte di ogni segmento entrano a dissolvenza finita
             for n, (seg, c, info) in enumerate(zip(segs, clip, crediti)):
                 mp3 = os.path.join(cartella, f"voce{n}.mp3")
                 parole = lingua_voce.parla(frasi[n], (var.get("voci") or {}).get(cod, lg["voce"]), lg["voce"], mp3, cod)
@@ -218,7 +221,7 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
                 pz = os.path.join(cartella, f"seg{n}.mp4")
                 ultimo = n == len(segs) - 1
                 editor.monta_segmento(c, mp3, parole, frasi[n], etichette[n], ("Footage: " + info["credito"]) if fcfg.get("credito_a_schermo") else "",
-                                      pz, n, font=lg.get("font"), testata=t["titolo"], stacco=n > 0, centro=info.get("centro_x", 0.5),
+                                      pz, n, font=lg.get("font"), testata=t["titolo"], stacco=(("suono" if dissolvi else True) if n > 0 else False), centro=info.get("centro_x", 0.5),
                                       fonte=info["credito"] if info.get("credito") in ORGANIZZAZIONI else "", lingua=cod,
                                       avatar=var.get("avatar") and n not in suoni,
                                       cta=comune.cta(cod, cfg) if ultimo and fcfg.get("cta_finale") else "",
@@ -229,7 +232,8 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
                                       scheda=schede.get(n), scheda_nome=segs[n].get("scienziato", ""))
                 pezzi.append(pz)
             os.makedirs(os.path.dirname(video), exist_ok=True)
-            editor.unisci(pezzi, video, musica=(var.get("musica") or True) if fcfg.get("musica", True) and not suoni else False)
+            editor.unisci(pezzi, video, musica=(var.get("musica") or True) if fcfg.get("musica", True) and not suoni else False,
+                          dissolvi=dissolvi)
             editor.marchia(video, video + ".m.mp4", 3.2 if fine else 0); os.replace(video + ".m.mp4", video)
 
         video = os.path.join(RADICE, "output", nome.replace(".mp4", f"_{cod}.mp4"))

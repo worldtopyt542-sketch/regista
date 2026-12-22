@@ -472,9 +472,40 @@ def righe_testata(titolo, dur, box_ass, font):
     return out
 
 
+CAP_ENTRA_MS, CAP_SFUMA = 120, 3  # Issue #212/#217: ogni gruppo di parole entra con un fade-in rapido, ombra morbida
+
+
+def testo_entra(primo):
+    """Tag ASS dei sottotitoli: il primo frame di un gruppo nuovo entra in dissolvenza (gli altri no, niente
+    sfarfallio quando cambia la parola gialla); \\blur sfuma bordo e ombra, il riempimento resta netto."""
+    return "{" + (f"\\fad({CAP_ENTRA_MS},0)" if primo else "") + f"\\blur{CAP_SFUMA}" + "}"
+
+
+RITARDATI = ("Rank", "Cap", "Fonte", "Timbro", "Lista")  # la testata e' uguale in tutti i segmenti: resta
+
+
+def dopo_dissolvenza(righe, ritardo):
+    """Sposta l'inizio delle scritte del segmento a `ritardo` secondi (quelle finite prima spariscono)."""
+    out, t0 = [], t_ass(ritardo)
+    for r in righe:
+        if r.startswith("Dialogue:"):
+            campi = r.split(",", 9)
+            if campi[3] in RITARDATI:
+                inizio, fine = (sum(float(x) * m for x, m in zip(c.split(":"), (3600, 60, 1))) for c in campi[1:3])
+                if fine <= ritardo:
+                    continue
+                if inizio < ritardo:
+                    campi[1] = t0
+                    r = ",".join(campi)
+        out.append(r)
+    return out
+
+
 def scrivi_ass(path, gruppi, etichetta, dur, credito, hook="", font=None, cap=84, cta="", testata="", fonte="",
-               lingua="en", classifica=None, attuale=-1, timbro="", timbro_da=None, particelle=False):
-    """fonte: organizzazione delle immagini (NASA, ESA/Hubble...) mostrata in un riquadro piccolo in basso a sinistra.
+               lingua="en", classifica=None, attuale=-1, timbro="", timbro_da=None, particelle=False, ritardo=0.0):
+    """ritardo: le scritte del segmento (numero, sottotitoli, fonte, timbro) partono solo dopo la dissolvenza
+    d'ingresso (Issue #217), cosi' non si sovrappongono a quelle del segmento prima che sta sfumando.
+    fonte: organizzazione delle immagini (NASA, ESA/Hubble...) mostrata in un riquadro piccolo in basso a sinistra.
     classifica: [(numero, nome)] dei Top 5 per la lista laterale; attuale: indice in corso (-1 tutte svelate, -2 nessuna).
     timbro: scritta grande del gancio (es. 'TOP 5') che entra con uno scatto nei primi secondi."""
     b = _brand()
@@ -533,7 +564,7 @@ def scrivi_ass(path, gruppi, etichetta, dur, credito, hook="", font=None, cap=84
         for i, (a, b, _) in enumerate(g):
             txt = " ".join((giallo + pulisci(w).upper() + bianco) if j == i else pulisci(w).upper()
                            for j, (_, _, w) in enumerate(g))
-            righe.append(f"Dialogue: 0,{t_ass(a)},{t_ass(b)},Cap,,0,0,0,,{txt}")
+            righe.append(f"Dialogue: 0,{t_ass(a)},{t_ass(b)},Cap,,0,0,0,,{testo_entra(i == 0)}{txt}")
     if fonte:
         parola = FONTE_DETTA.get(lingua, "SOURCE")
         righe += righe_fonte(f"{parola}: {pulisci(fonte).upper()}", dur, acc, font)
@@ -542,11 +573,16 @@ def scrivi_ass(path, gruppi, etichetta, dur, credito, hook="", font=None, cap=84
     if cta and dur > 2:  # invito a seguire/commentare negli ultimi 3 s, entra con uno scatto
         righe.append(f"Dialogue: 1,{t_ass(max(0.4, dur - 3))},{t_ass(dur)},Cta,,0,0,0,,"
                      f"{{\\fad(150,0)\\fscx130\\fscy130\\t(0,200,\\fscx100\\fscy100)}}\u2b50 {pulisci(cta).upper()}")
+    if ritardo:
+        righe = dopo_dissolvenza(righe, ritardo)
     with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(righe) + "\n")
 
 
 ZOOM, ZOOM_SEC = 0.15, 4.0  # Issue #182: zoom lento +15% in 4 s, curva morbida (parte e arriva piano)
+
+
+DISSOLVI_SCRITTE = 0.3  # = config fatti.dissolvenza: le scritte entrano a dissolvenza finita
 
 
 def zoom_espr(zoom=None, sec=None):
@@ -560,19 +596,20 @@ def monta_segmento(clip, audio, parole, testo, etichetta, credito, out, n, hook=
                    attuale=-1, timbro="", chiusura=None, timbro_da=None, particelle=False,
                    scheda=None, scheda_nome=""):
     """scheda: PNG col ritratto dello scienziato (foto_vere.scheda), entra quando la voce lo nomina.
-    stacco=True: lampo bianco + whoosh all'inizio del segmento (cambio scena dei format di riferimento)."""
+    stacco=True: lampo bianco + whoosh all'inizio del segmento (cambio scena dei format di riferimento);
+    stacco="suono": solo il whoosh, per quando i segmenti si uniscono in dissolvenza (unisci(dissolvi=...))."""
     dur = durata(audio) + (1.4 if chiusura else 0.25)  # con la chiusura resta un attimo dopo la voce
     if chiusura:
         cta = ""  # l'invito e' nella schermata di chiusura
     ass = os.path.join(WORK, f"seg{n}.ass")
     scrivi_ass(ass, gruppi_parole(parole, testo, dur), etichetta, dur, credito, hook, font, cta=cta, testata=testata,
                fonte=fonte, lingua=lingua, classifica=classifica, attuale=attuale, timbro=timbro, timbro_da=timbro_da,
-               particelle=particelle)
+               particelle=particelle, ritardo=DISSOLVI_SCRITTE if stacco == "suono" else 0.0)
     z = zoom_espr()
     c = min(max(float(centro or 0.5), 0.0), 1.0)  # dove sta il soggetto (0 = sinistra, 1 = destra)
     vf = (f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}:x='(iw-ow)*{c:.3f}':y='(ih-oh)/2',"
           f"scale=w='trunc({W}*{z}/2)*2':h='trunc({H}*{z}/2)*2':eval=frame,crop={W}:{H},"
-          f"fps={FPS},setsar=1,{'fade=t=in:st=0:d=0.18:color=white,' if stacco else ''}{ass_filtro(ass)}")
+          f"fps={FPS},setsar=1,{'fade=t=in:st=0:d=0.18:color=white,' if stacco is True else ''}{ass_filtro(ass)}")
     if stacco:  # whoosh sintetico (rumore rosa filtrato): nessun file audio di terzi
         af = ["-filter_complex", "anoisesrc=d=0.6:c=pink:a=0.6,highpass=f=500,lowpass=f=6000,"
               "afade=t=in:d=0.08,afade=t=out:st=0.12:d=0.45,volume=0.35[w];[1:a]apad[v];"
@@ -642,14 +679,38 @@ def colonna(dur, out, tema):
     return out
 
 
-def unisci(segmenti, out, musica=False):
-    """musica: False, True (tappeto scuro) o il nome di un tema di src/musica.py."""
+def filtro_dissolvi(durate, sec):
+    """Issue #217: dissolvenza fra segmenti senza spostare la voce. Ogni segmento tiene fermo l'ultimo frame
+    per `sec` (tpad) e il successivo ci entra sopra esattamente quando parte il suo audio (offset = somma delle
+    durate vere), quindi video e voce restano allineati e la durata non cambia."""
+    n = len(durate)
+    parti = [f"[{i}:v]settb=AVTB,fps={FPS},tpad=stop_mode=clone:stop_duration={sec}[p{i}]" for i in range(n)]
+    prec, t = "[p0]", 0.0
+    for i in range(1, n):
+        t += durate[i - 1]
+        uscita = "[v]" if i == n - 1 else f"[x{i}]"
+        parti.append(f"{prec}[p{i}]xfade=transition=fade:duration={sec}:offset={t:.3f}{uscita}")
+        prec = uscita
+    return ";".join(parti)
+
+
+def unisci(segmenti, out, musica=False, dissolvi=0.0):
+    """musica: False, True (tappeto scuro) o il nome di un tema di src/musica.py.
+    dissolvi: secondi di dissolvenza fra un segmento e l'altro (0 = taglio netto, copia senza ricodificare)."""
     lista = os.path.join(WORK, "lista.txt")
     with open(lista, "w") as f:
         for s in segmenti:
             f.write(f"file '{os.path.abspath(s)}'\n")
     tmp = os.path.join(WORK, "unito.mp4")
-    run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", lista, "-c", "copy", tmp])
+    if dissolvi and len(segmenti) > 1:
+        durate = [durata(s) for s in segmenti]
+        ingressi = [x for s in segmenti for x in ("-i", s)]
+        run(["ffmpeg", "-y", *ingressi, "-f", "concat", "-safe", "0", "-i", lista, "-filter_complex",
+             filtro_dissolvi(durate, dissolvi), "-map", "[v]", "-map", f"{len(segmenti)}:a",
+             "-t", f"{sum(durate):.3f}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+             "-pix_fmt", "yuv420p", "-c:a", "copy", tmp])
+    else:
+        run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", lista, "-c", "copy", tmp])
     if musica:  # la voce resta sopra: il tappeto sta circa 18 dB sotto
         letto = (colonna(durata(tmp), os.path.join(WORK, "tappeto.wav"), musica) if isinstance(musica, str)
                  else tappeto(durata(tmp), os.path.join(WORK, "tappeto.wav")))
