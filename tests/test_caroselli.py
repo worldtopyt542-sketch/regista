@@ -75,6 +75,33 @@ class Caroselli(unittest.TestCase):
         self.assertLess(px, 40)  # ombra nera al centro
         self.assertGreater(max(im.convert("L").getdata()), 200)  # disco luminoso
 
+    def test_foto_controllate(self):  # 22/12: in copertina era finita la foto di una pagina con scritte in inglese
+        def scarica(url, dest, max_mb=200):
+            Image.new("RGB", (1200, 1500), (40, 60, 90)).save(dest, "JPEG")
+        trovate = {"Ring Nebula Hubble M57": [], "Hubble M57": ["pagina", "anello"], "Moon": ["griglia"]}
+
+        def nasa(q, usati):
+            nid = next((x for x in trovate.get(q, []) if x not in usati), None)
+            return nid and {"id": nid, "alt": [nid], "fonte": "NASA, " + nid}
+        cont = {"titolo": "T", "query_copertina": "Ring Nebula Hubble M57", "slide": [{"nome": "Moon", "query": "Moon"}]}
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(c, "CONTROLLO_SPENTO", False), \
+             mock.patch("fonti.nasa_foto", side_effect=nasa), mock.patch("fonti.scarica", side_effect=scarica), \
+             mock.patch("scrittore.gemini", side_effect=[{"adatta": False}, {"adatta": True}, {"adatta": False}]):
+            foto, crediti = c.foto_nasa(cont, d, "k")
+        self.assertEqual(set(foto), {"copertina"})  # la slide senza foto giusta resta col cielo disegnato
+        self.assertEqual(crediti, ["NASA, anello"])
+        self.assertNotIn("credito", cont["slide"][0])
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(c, "CONTROLLO_SPENTO", False), \
+             mock.patch("scrittore.gemini", side_effect=RuntimeError("quota")) as g:
+            p = os.path.join(d, "a.jpg")
+            scarica("", p)
+            self.assertTrue(c.foto_adatta(p, "Moon", "k") and c.foto_adatta(p, "Moon", "k"))
+            self.assertEqual(g.call_count, 1)  # non aspetta Gemini a ogni foto
+
+    def test_senza_foto_cielo_ricco(self):
+        im = c.sfondo(None, 540, 675, 3).convert("L")
+        self.assertGreater(max(im.getdata()), 180)
+
     def test_look_dal_ferma_i_vecchi(self):
         car = {"id": "a", "creato": "2026-12-17T09:56:00", "titolo": "T", "crediti": [],
                "lingue": {"en": {"titolo": "T", "instagram": ["u1"]}}}

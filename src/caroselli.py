@@ -245,7 +245,9 @@ def sfondo(foto, w, h, seme=0):
     foto = 'disegno:buco_nero:<n>' -> buco nero disegnato da noi. Foto troppo scura -> schiarita."""
     disegno = isinstance(foto, str) and foto.startswith("disegno:buco_nero")
     try:
-        if disegno:
+        if not foto:  # nessuna foto adatta: nebulosa e stelle disegnate da noi, non un fondo vuoto
+            im = Image.fromarray(cielo_profondo(w, h, random.Random(seme), seme).clip(0, 255).astype("uint8"))
+        elif disegno:
             im = buco_nero(w, h, int(foto.rsplit(":", 1)[-1] or 0))
         else:
             im = schiarisci(Image.open(foto).convert("RGB"))
@@ -465,7 +467,7 @@ def traduci(chiave, c, cfg=None):
     return out
 
 
-def immagini(c, voce, cartella):
+def immagini(c, voce, cartella, chiave=None):
     """Foto NASA, ma i buchi neri li disegniamo noi (Fra 17/12): le loro foto vere sono quasi nere e non si capisce
     di cosa si parla. Carosello sui buchi neri -> tutte le slide disegnate (ognuna diversa); altrimenti solo le
     slide su un buco nero. Ritorna (foto, crediti) come foto_nasa."""
@@ -476,7 +478,7 @@ def immagini(c, voce, cartella):
             foto[i] = f"disegno:buco_nero:{base + i + 1}"
             s["credito"] = "illustrazione"
         return foto, []
-    foto, crediti = foto_nasa(c, cartella)
+    foto, crediti = foto_nasa(c, cartella, chiave)
     for i, s in enumerate(c["slide"]):
         if e_buco_nero(s.get("query"), s.get("nome")):
             foto[i] = f"disegno:buco_nero:{base + i + 1}"
@@ -496,19 +498,76 @@ def lingua_giusta(x, cod):
     return comune.lingua_ok(testo_tutto(x), cod)
 
 
-def foto_nasa(c, cartella):
-    """Una foto NASA (pubblico dominio) per la copertina e per ogni slide, mai la stessa due volte."""
+CONTROLLO_FOTO = """This photo is the full background of one slide of an Instagram carousel about space.
+Slide subject: {tema}
+"adatta" is true only if ALL of these hold: it shows that subject (or, for something that cannot be photographed,
+an artist's view of it), not a different object; it is ONE single image, not a grid, collage, side-by-side or mosaic with
+missing pieces; it is not a chart, diagram, map with labels, book or web page, slide or screenshot; it has no readable
+text, labels, arrows or boxes; it is not a launch pad, building, office or people when the subject is a celestial body.
+Reply JSON only: {{"adatta": true}} or {{"adatta": false, "motivo": "max 8 words"}}"""
+CONTROLLO_SPENTO = False  # Gemini non ha risposto (ci mette minuti): non lo si aspetta di nuovo a ogni foto
+CANDIDATE = 6  # foto guardate per ogni slide prima di passare al cielo disegnato
+
+
+def foto_adatta(path, tema, chiave):
+    """Gemini guarda la foto: niente grafici, pagine con testo, collage o soggetti sbagliati (controllo del 22/12).
+    Senza chiave o se Gemini non risponde la foto passa, come prima."""
+    global CONTROLLO_SPENTO
+    if not chiave or CONTROLLO_SPENTO:
+        return True
+    import scrittore
+    piccola = path + ".vista.jpg"
+    try:
+        im = Image.open(path).convert("RGB")
+        im.thumbnail((768, 768))
+        im.save(piccola, quality=85)
+        r = scrittore.gemini(chiave, CONTROLLO_FOTO.format(tema=tema), 0.1, [("Photo", piccola)])
+        if r.get("adatta") is False:
+            print("   foto scartata:", str(r.get("motivo", ""))[:80])
+            return False
+    except Exception as e:
+        CONTROLLO_SPENTO = True
+        print("   controllo foto non riuscito, da qui uso le foto come sono:", str(e)[:80])
+    finally:
+        if os.path.exists(piccola):
+            os.remove(piccola)
+    return True
+
+
+def cerca_foto(q, tema, usati, chiave, dest):
+    """La prima foto NASA adatta alla slide, scaricata in dest. Se la ricerca non da' niente si prova con meno parole
+    (mai una sola: "nebula" darebbe una nebulosa qualsiasi). None se non ce n'e' una giusta."""
     import fonti
+    viste = 0
+    for ricerca in [x for x in fonti.varianti(q) if x == q or " " in x]:
+        while viste < CANDIDATE:
+            info = fonti.nasa_foto(ricerca, usati)
+            if not info:
+                break
+            usati.add(info["id"])
+            viste += 1
+            try:
+                fonti.scarica(info["alt"][0], dest, 40)
+            except Exception as e:
+                print("   foto", ricerca, str(e)[:80])
+                continue
+            if foto_adatta(dest, tema, chiave):
+                return info
+    return None
+
+
+def foto_nasa(c, cartella, chiave=None):
+    """Una foto NASA (pubblico dominio) per la copertina e per ogni slide, mai la stessa due volte."""
     usati, foto, crediti = set(), {}, []
     for k, q in [("copertina", c.get("query_copertina") or c["slide"][0]["query"])] + \
                 [(i, s.get("query") or s["nome"]) for i, s in enumerate(c["slide"])]:
         try:
-            info = fonti.nasa_foto(q, usati)
-            if not info:
-                continue
-            usati.add(info["id"])
             p = os.path.join(cartella, f"foto_{k}.jpg")
-            fonti.scarica(info["alt"][0], p, 40)
+            tema = f"cover of '{c.get('titolo', '')}' ({q})" if k == "copertina" else f"{c['slide'][k]['nome']} ({q})"
+            info = cerca_foto(q, tema, usati, chiave, p)
+            if not info:
+                print("   nessuna foto adatta per", q)
+                continue
             foto[k] = p
             crediti.append(info["fonte"])
             if k != "copertina":
@@ -600,7 +659,7 @@ def produci():
         os.makedirs(lavoro, exist_ok=True)
         print(f"Carosello n{voce['n']:03d}: {voce['titolo']}")
         c = contenuto(chiave, voce, cfg)
-        foto, crediti = immagini(c, voce, lavoro)
+        foto, crediti = immagini(c, voce, lavoro, chiave)
         tutte = traduci(chiave, c, cfg)
         if solo:
             tutte = {k: v for k, v in tutte.items() if k in solo}

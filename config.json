@@ -133,6 +133,8 @@
    "gimnopedia",
    "alba"
   ],
+  "_voci_prova": "Fra 22/12: mai voci 'Multilingual', cambiano lingua da sole a meta' video (comune.voce_ammessa le scarta comunque). controllo_voce = modello Whisper che ascolta ogni frase prima del montaggio; vuoto = spento",
+  "controllo_voce": "small",
   "voci_prova": {
    "en": [
     "en-US-GuyNeural",
@@ -142,7 +144,6 @@
    ],
    "it": [
     "it-IT-DiegoNeural",
-    "it-IT-GiuseppeMultilingualNeural",
     "it-IT-IsabellaNeural"
    ],
    "es": [
