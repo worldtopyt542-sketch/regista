@@ -1,5 +1,5 @@
 # ==== Buffer API (GraphQL): diagnosi della struttura e dei canali collegati ====
-import datetime as dt, json, os, sys, time
+import datetime as dt, hashlib, json, os, sys, time
 import requests
 
 API = "https://api.buffer.com"
@@ -130,6 +130,7 @@ def pubblica(url_video, titolo, testo, servizi=("tiktok", "instagram", "youtube"
         except LimiteBuffer as e:
             esiti.append({"servizio": c["service"], "ok": False, "errore": str(e), "attesa": e.attesa})
         except Exception as e:
+            CANALI.pop(_impronta(), None)  # canale scollegato o cambiato? al prossimo post si rileggono
             esiti.append({"servizio": c["service"], "ok": False, "errore": str(e)[:500]})
     if not esiti:
         raise RuntimeError("nessun canale Buffer collegato")
@@ -153,6 +154,8 @@ def pubblica_carosello(url_immagini, titolo, testo, servizi=("instagram", "tikto
             ok = r["__typename"] == "PostActionSuccess"
             esiti.append({"servizio": c["service"], "ok": ok, **({"id": r["post"]["id"]} if ok else
                                                                 {"errore": f"{r['__typename']}: {r.get('message', '')}"})})
+        except LimiteBuffer as e:
+            esiti.append({"servizio": c["service"], "ok": False, "errore": str(e), "attesa": e.attesa})
         except Exception as e:
             esiti.append({"servizio": c["service"], "ok": False, "errore": str(e)[:500]})
     return esiti
@@ -173,15 +176,14 @@ POST = """query($i: PostsInput!, $n: Int, $dopo: String) { posts(input: $i, firs
   pageInfo { hasNextPage endCursor } } }"""
 
 
-def post_recenti(giorni=31, stati=("sent", "error")):
-    """{id: post} degli ultimi giorni, 100 per richiesta. Mai una richiesta per post: il 21/12 le statistiche lette
+def post_recenti(pagine=1):
+    """{id: post} usciti o falliti, dal piu' nuovo, 100 per richiesta. Mai una richiesta per post: il 21/12 le statistiche lette
     cosi' avevano finito le 3.000 richieste al mese del canale EN, che ha smesso di pubblicare."""
-    inizio = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=giorni)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
     out = {}
     for org in sorted({c["org"] for c in canali()}):
         dopo = None
-        for _ in range(20):
-            p = gql(POST, {"i": {"organizationId": org, "filter": {"status": list(stati), "startDate": inizio}},
+        for _ in range(pagine):
+            p = gql(POST, {"i": {"organizationId": org, "filter": {"status": ["sent", "error"]}},
                            "n": 100, "dopo": dopo})["posts"]
             out.update({e["node"]["id"]: e["node"] for e in p["edges"]})
             if not p["pageInfo"]["hasNextPage"]:
@@ -204,12 +206,17 @@ def mostra(nomi):
             print("  union:", ", ".join(e["name"] for e in t["possibleTypes"]))
 
 
-CANALI = {}  # chiave -> (quando, canali): cambiano di rado, non si richiedono a ogni post
-CANALI_VALIDI = 3600  # secondi
+CANALI = {}  # impronta della chiave -> [quando, canali]: cambiano di rado, non si richiedono a ogni post
+CANALI_VALIDI = 7 * 86400  # secondi: il Pubblicatore li tiene nello stato, un errore di pubblicazione li fa rileggere
+
+
+def _impronta():
+    chiave = (CHIAVE or os.environ.get("BUFFER_API_KEY") or "").strip()
+    return hashlib.sha256(chiave.encode()).hexdigest()[:12]  # nello stato mai la chiave vera
 
 
 def canali():
-    chiave = (CHIAVE or os.environ.get("BUFFER_API_KEY") or "").strip()
+    chiave = _impronta()
     quando, letti = CANALI.get(chiave, (0, None))
     if letti is not None and time.time() - quando < CANALI_VALIDI:
         return [dict(c) for c in letti]
@@ -219,7 +226,7 @@ def canali():
         for c in gql("query($i: ChannelsInput!){ channels(input: $i) { id name service isDisconnected } }",
                      {"i": {"organizationId": o["id"]}})["channels"]:
             out.append({**c, "org": o["id"]})
-    CANALI[chiave] = (time.time(), [dict(c) for c in out])
+    CANALI[chiave] = [time.time(), [dict(c) for c in out]]
     return out
 
 
@@ -234,12 +241,12 @@ def stato_account():
         try:
             for c in canali():
                 print(f"  {c['id']}  {c['service']:<10} {c['name']}{'  (scollegato)' if c['isDisconnected'] else ''}")
-            letti = post_recenti(14)
+            letti = post_recenti()
             conta = {}
             for p in letti.values():
                 k = f"{p['channelService']} {p['status']}"
                 conta[k] = conta.get(k, 0) + 1
-            print("  post degli ultimi 14 giorni:", json.dumps(conta, sort_keys=True))
+            print("  ultimi 100 post:", json.dumps(conta, sort_keys=True))
             for p in sorted(letti.values(), key=lambda p: p.get("sentAt") or ""):
                 if p["status"] == "error":
                     print(f"  NON USCITO {p['channelService']} {p.get('sentAt')} {((p.get('error') or {}).get('message') or '')[:160]}")
