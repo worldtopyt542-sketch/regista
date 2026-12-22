@@ -111,7 +111,7 @@ def carica(percorso, titolo, testo, tags, lingua, privato=False, cfg=None):
     return pid  # ancora in elaborazione: TikTok la finisce da solo
 
 
-def autorizza(porta=8766):
+def autorizza(porta=8766, stampa=True):
     """Sul PC, una volta per account: login TikTok e stampa il refresh token da mettere nei secret."""
     import http.server, urllib.parse, webbrowser
     chiave, segreto = os.environ["TIKTOK_CLIENT_KEY"], os.environ["TIKTOK_CLIENT_SECRET"]
@@ -141,8 +141,9 @@ def autorizza(porta=8766):
         "client_key": chiave, "client_secret": segreto, "code": codice["code"][0],
         "grant_type": "authorization_code", "redirect_uri": redirect}).json()
     if "refresh_token" not in j:
-        sys.exit("Nessun refresh token: " + str(j)[:300])
-    print("\nRefresh token (secret TIKTOK_REFRESH_TOKEN_<LINGUA> su GitHub):\n" + j["refresh_token"])
+        sys.exit("Nessun refresh token: " + str({k: j.get(k) for k in ("error", "error_description", "message")})[:300])
+    if stampa:  # collega.py passa stampa=False: il token va solo nel secret, mai a schermo
+        print("\nRefresh token (secret TIKTOK_REFRESH_TOKEN_<LINGUA> su GitHub):\n" + j["refresh_token"])
     return j["refresh_token"]
 
 

@@ -20,7 +20,14 @@ def metti_secret(nome, valore):
             print(f"   ✅ secret {nome} salvato su GitHub")
             return True
         print(f"   gh non ha salvato {nome}: {r.stderr.strip()[:200]}")
-    print(f"   Mettilo a mano in Settings > Secrets > Actions:\n   {nome} = {valore}")
+    # mai il valore a schermo (finirebbe nei log o nell'output di un assistente): va in un file leggibile solo da te
+    cartella = os.path.join(os.path.expanduser("~"), ".regista-secret")
+    os.makedirs(cartella, mode=0o700, exist_ok=True)
+    percorso = os.path.join(cartella, nome)
+    with os.fdopen(os.open(percorso, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+        f.write(valore)
+    print(f"   Mettilo a mano in Settings > Secrets > Actions come {nome}: il valore e' nel file {percorso} "
+          f"(cancellalo dopo)")
     return False
 
 
@@ -30,7 +37,7 @@ def collega(social, lingua, argomenti):
         import youtube_diretto
         if not argomenti:
             sys.exit("Serve il JSON del client OAuth Google: python src/collega.py youtube it client.json")
-        r = youtube_diretto.autorizza(argomenti[0])
+        r = youtube_diretto.autorizza(argomenti[0], stampa=False)
         metti_secret("YT_CLIENT_ID", r["YT_CLIENT_ID"])
         metti_secret("YT_CLIENT_SECRET", r["YT_CLIENT_SECRET"])
         metti_secret(f"YT_REFRESH_TOKEN_{suf}", r["refresh"])
@@ -46,7 +53,7 @@ def collega(social, lingua, argomenti):
         metti_secret(f"IG_TOKEN_{suf}", tok)
     elif social == "tiktok":
         import tiktok_diretto
-        metti_secret(f"TIKTOK_REFRESH_TOKEN_{suf}", tiktok_diretto.autorizza())
+        metti_secret(f"TIKTOK_REFRESH_TOKEN_{suf}", tiktok_diretto.autorizza(stampa=False))
     else:
         sys.exit("Social: youtube, instagram o tiktok")
     print(f"Fatto. I numeri veri di questo canale si leggono da subito (src/analista.py). Per PUBBLICARE senza Buffer "
