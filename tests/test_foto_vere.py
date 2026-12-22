@@ -69,6 +69,14 @@ class Soggetto(unittest.TestCase):
         self.assertIsNone(self._scegli({"side_effect": RuntimeError("quota")}))
 
 
+class Miniature(unittest.TestCase):
+    def test_per_scegliere_basta_la_piccola(self):
+        c = {"id": "commons:1", "src": "https://t/a.jpg/1920px-a.jpg"}
+        self.assertEqual(foto_vere.miniatura(c), "https://t/a.jpg/500px-a.jpg")
+        self.assertIsNone(foto_vere.miniatura({"id": "commons:1", "src": "https://t/a.jpg"}))
+        self.assertIsNone(foto_vere.miniatura({"id": "nasafoto:1", "src": None}))
+
+
 class Calma(unittest.TestCase):
     def test_aspetta_riprova_e_poi_rinuncia(self):
         volte = []
@@ -80,7 +88,7 @@ class Calma(unittest.TestCase):
             for _ in range(3):
                 with self.assertRaises(foto_vere.Occupato):
                     foto_vere._con_calma(occupata)
-        self.assertEqual(len(volte), 8)  # 4 tentativi per due richieste, la terza non parte nemmeno
+        self.assertEqual(len(volte), 6)  # 3 tentativi per due richieste, la terza non parte nemmeno
 
 
 class Grafica(unittest.TestCase):

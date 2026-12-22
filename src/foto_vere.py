@@ -14,7 +14,8 @@ VIETATE = re.compile(r"\b(?:sa|nc|nd)\b")
 DUBBI = re.compile(r"deletion|disputed|missing|unknown (?:source|author|copyright)|without (?:a )?(?:source|license|author)"
                    r"|no source|copyright (?:violation|status)|license review needed", re.I)
 ESTENSIONI = (".jpg", ".jpeg", ".png", ".tif", ".tiff")
-MASSIMO = 8           # candidate mostrate a Gemini, tutte in una chiamata sola
+MASSIMO = 6           # candidate mostrate a Gemini, tutte in una chiamata sola
+MAX_COMMONS = 4       # di cui da Commons: scaricarne troppe fa scattare il suo limite (prova del 22/12)
 INGRANDIMENTO = 1.5   # una foto d'archivio si ingrandisce al massimo cosi', se no si vede sgranata
 RIQUADRO = (1080, 900, 1080)  # larghezza e altezza massime della foto intera nel 9:16, e y del suo centro
 
@@ -84,8 +85,8 @@ def _scheda(p):
             "descrizione": v("ImageDescription")[:300]}
 
 
-PAUSA = 1.5              # secondi fra due richieste a Wikimedia: una alla volta, senza raffiche
-ATTESE = (10, 30, 60)    # se risponde "troppe richieste" o "ricerca occupata" si aspetta e si riprova
+PAUSA = 2.5              # secondi fra due richieste a Wikimedia: una alla volta, senza raffiche
+ATTESE = (10, 30)        # se risponde "troppe richieste" o "ricerca occupata" si aspetta e si riprova
 _ultima, _turno = [0.0], threading.Lock()
 _rinunce = []            # richieste fallite anche dopo tutte le attese: alla seconda si lascia stare per tutto il giro
 
@@ -98,7 +99,9 @@ def _con_calma(fai):
         with _turno:
             time.sleep(max(0.0, _ultima[0] + PAUSA - time.monotonic()))
             try:
-                return fai()
+                esito = fai()
+                _rinunce.clear()
+                return esito
             except (urllib.error.HTTPError, Occupato) as e:
                 if getattr(e, "code", 429) not in (429, 503):
                     raise
@@ -223,10 +226,16 @@ Reply JSON only: {{"scelta": 0, "tipo": "foto", "viso_x": 0.5, "viso_y": 0.5}}""
 GIA_VISTE = {}  # (soggetto, foto escluse) -> scelta: stesso soggetto due volte nel giro = una sola ricerca
 
 
-def _scarica(c, base):
-    """Scarica la foto e la salva come jpg leggibile da tutti; None se non si apre o e' troppo piccola."""
+def miniatura(c):
+    """Link alla versione da 500 px di una foto di Commons: per scegliere basta quella, l'intera solo per la scelta."""
+    return re.sub(r"/1920px-", "/500px-", c["src"]) if c["id"].startswith("commons:") and "/1920px-" in (c.get("src") or "") else None
+
+
+def _scarica(c, base, piccola=None):
+    """Scarica la foto e la salva come jpg leggibile da tutti; None se non si apre o e' troppo piccola.
+    piccola: link della miniatura, solo da mostrare a Gemini (le misure vere sono gia' nella scheda)."""
     from PIL import Image, ImageOps
-    srcs = list(dict.fromkeys(u for u in (c.get("src"), c.get("originale")) if u))
+    srcs = [piccola] if piccola else list(dict.fromkeys(u for u in (c.get("src"), c.get("originale")) if u))
     wiki = c["id"].startswith("commons:")
     if c.get("href"):
         assets = [a.replace("http://", "https://") for a in fonti._get_json(c["href"]) if isinstance(a, str)]
@@ -238,11 +247,12 @@ def _scarica(c, base):
             _con_calma(scarica) if wiki else scarica()
             with Image.open(grezza) as im:
                 im = ImageOps.exif_transpose(im).convert("RGB")
-                if not basta(*im.size):
+                if not piccola and not basta(*im.size):
                     raise RuntimeError("foto troppo piccola (%dx%d)" % im.size)
                 im.thumbnail((2400, 2400))
                 im.save(base + ".jpg", quality=95)
-            c["src"] = src
+            if not piccola:
+                c["src"] = src
             return base + ".jpg"
         except Exception as e:
             print(f"   foto vera non usabile: {str(e)[:100]}")
@@ -262,10 +272,14 @@ def scegli(soggetto, chiave, cartella, nome, tema="", usati=()):
         return GIA_VISTE[memo]
     from PIL import Image
     import scrittore
-    pronte = []
+    pronte, commons = [], 0
     for c in candidate(soggetto, usati):
+        if c["id"].startswith("commons:"):
+            commons += 1
+            if commons > MAX_COMMONS:
+                continue
         base = os.path.join(cartella, f"vera_{nome}_{len(pronte)}")
-        jpg = _scarica(c, base)
+        jpg = _scarica(c, base, miniatura(c))
         if jpg:
             mini = base + ".mini.jpg"
             with Image.open(jpg) as im:
@@ -283,6 +297,10 @@ def scegli(soggetto, chiave, cartella, nome, tema="", usati=()):
             k = int(r.get("scelta") or 0)
             if 1 <= k <= len(pronte):
                 c, jpg, _ = pronte[k - 1]
+                if miniatura(c):  # finora avevamo solo la miniatura
+                    jpg = _scarica(c, jpg[:-4] + "_grande")
+                    if not jpg:
+                        raise RuntimeError("la foto scelta non si scarica")
                 viso = [min(max(float(r.get(x, 0.5)), 0.0), 1.0) for x in ("viso_x", "viso_y")]
                 esito = jpg, {**c, "viso": viso, "tipo": "vicina" if r.get("tipo") == "vicina" else "foto"}
         except Exception as e:
