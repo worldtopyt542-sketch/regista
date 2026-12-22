@@ -285,8 +285,9 @@ class BotCondiviso(unittest.TestCase):
                 mock.patch.object(pubblica, "RADICE", d), mock.patch.object(comune, "PRONTE", os.path.join(d, "pronte")), \
                 mock.patch.object(pubblica.requests, "get", return_value=risposta), \
                 mock.patch.object(pubblica, "_tg", side_effect=lambda tok, m, **k: inviati.append((m, k)) or {}), \
-                mock.patch.dict(os.environ, {"TELEGRAM_BOT_TOKEN": "x"}):
-            pubblica.main()
+                mock.patch.object(pubblica, "ora_limite", return_value=False), \
+                mock.patch.dict(os.environ, {"TELEGRAM_BOT_TOKEN": "x"}):  # ora_limite: dopo le 15 il video usciva da solo
+            pubblica.main()  # e il test falliva ogni pomeriggio (l'orario-limite ha i suoi test in test_senza_ok)
         return inviati, comune.carica(os.path.join(d, "pubblica.json"), {})
 
     def test_flusso(self):
