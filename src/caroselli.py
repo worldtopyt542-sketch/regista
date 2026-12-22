@@ -5,7 +5,7 @@
 # Una versione per social (regola copertine 12/12): Instagram 1080x1350, TikTok 1080x1920 dentro la zona sicura.
 # Flusso: workflow "Caroselli" -> caroselli/<id>.json (ramo stato) + album su Telegram con ✅/❌ ->
 # il Pubblicatore (pubblica.py) chiama giro() ogni 15 min e pubblica gli approvati via Buffer, uno al giorno per lingua.
-import datetime as dt, json, os, random, sys
+import datetime as dt, json, os, random, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -543,6 +543,12 @@ def contenuto(chiave, voce, cfg=None):
     raise RuntimeError("Gemini: carosello non valido")
 
 
+def nomi_tradotti(x, base, cod):
+    """False se un titoletto e' rimasto in inglese ("The Density" sul canale hindi, 22/12). I nomi propri restano."""
+    return cod == "en" or not any(n.strip().lower() == b.strip().lower() and re.search(r"\b(the|of|a|an|and|in|its)\b", b.lower())
+                                  for n, b in zip(x.get("nomi") or [], base["nomi"]))
+
+
 def traduci(chiave, c, cfg=None):
     """{cod: contenuto} in tutte le lingue del canale; le query restano in inglese (servono per le foto)."""
     import scrittore
@@ -557,11 +563,11 @@ def traduci(chiave, c, cfg=None):
     for cod in L:
         x = t.get(cod) or base
         for _ in range(2):  # lingua sbagliata -> si ritraduce solo quella; se resta sbagliata la lingua salta
-            if lingua_giusta(x, cod):
+            if lingua_giusta(x, cod) and nomi_tradotti(x, base, cod):
                 break
             print(f"   {cod}: testo nella lingua sbagliata, ritraduco")
             x = scrittore.traduci(chiave, base, {cod: L[cod]["nome"]}).get(cod) or base
-        if not lingua_giusta(x, cod):
+        if not (lingua_giusta(x, cod) and nomi_tradotti(x, base, cod)):
             print(f"   {cod}: ancora nella lingua sbagliata, questa lingua salta")
             continue
         out[cod] = {"titolo": x["titolo"], "sottotitolo": x["sottotitolo"], "domanda": x["domanda"],
