@@ -774,7 +774,7 @@ def giro(st, cfg_pub, adesso=None, cfg=None):
     esiti = []
     for cid, car in sorted(carica_tutti().items()):
         s = stato.setdefault(cid, {"fatti": {}})
-        if s.get("ok") is False or car["creato"] < str(conf(cfg).get("look_dal", "")):
+        if s.get("ok") is False or cid in (conf(cfg).get("scartati") or []) or car["creato"] < str(conf(cfg).get("look_dal", "")):
             continue  # fatti prima del look di oggi (buchi neri disegnati, lingua giusta): non escono
         creato = dt.datetime.fromisoformat(car["creato"]).replace(tzinfo=dt.timezone.utc)
         auto = conf(cfg).get("auto") and adesso - creato >= dt.timedelta(hours=conf(cfg).get("attesa_ore", 6))
