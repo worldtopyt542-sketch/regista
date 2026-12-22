@@ -233,16 +233,17 @@ _WHISPER = None
 def ascolta(src):
     """[(lingua sentita, sicurezza, testo)] in due punti del video (Whisper): dice cosa si sente davvero."""
     global _WHISPER
+    import numpy as np
     if _WHISPER is None:
         from faster_whisper import WhisperModel
         _WHISPER = WhisperModel(cfg().get("whisper", "base"), device="cpu", compute_type="int8")
     d, out = durata(src), []
     for k in (0.2, 0.6):
-        wav = f"{src}.{int(k * 10)}.wav"
-        ff("-ss", f"{d * k:.1f}", "-t", "20", "-i", src, "-vn", "-ac", "1", "-ar", "16000", wav)
-        segmenti, info = _WHISPER.transcribe(wav, beam_size=1)
+        # audio gia' decodificato: l'apertura dei file di faster-whisper si rompe con le versioni nuove di PyAV (22/12)
+        pcm = subprocess.run(["ffmpeg", "-loglevel", "error", "-ss", f"{d * k:.1f}", "-t", "20", "-i", src, "-vn", "-ac", "1",
+                              "-ar", "16000", "-f", "f32le", "-"], capture_output=True, check=True).stdout
+        segmenti, info = _WHISPER.transcribe(np.frombuffer(pcm, dtype=np.float32).copy(), beam_size=1)
         out.append((info.language, info.language_probability, " ".join(x.text for x in segmenti)))
-        os.remove(wav)
     return out
 
 

@@ -65,6 +65,23 @@ class TestLungo(unittest.TestCase):
         self.assertTrue(lungo.voce_giusta([("ur", .7, "یہ")], "hi"))
         self.assertFalse(lungo.voce_giusta([("en", .9, en)], "hi"))
 
+    def test_ascolta_passa_l_audio_a_whisper(self):
+        import subprocess, tempfile, types
+        f = os.path.join(tempfile.mkdtemp(), "v.mp4")
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "sine=d=30", f], check=True)
+        lunghezze, vero = [], lungo._WHISPER
+
+        class Finto:
+            def transcribe(self, audio, **_):
+                lunghezze.append(len(audio))
+                return [types.SimpleNamespace(text="ciao")], types.SimpleNamespace(language="it", language_probability=.9)
+        lungo._WHISPER = Finto()
+        try:
+            self.assertEqual(lungo.ascolta(f), [("it", .9, "ciao")] * 2)
+        finally:
+            lungo._WHISPER = vero
+        self.assertTrue(all(n > 16000 * 5 for n in lunghezze))
+
     def test_capitolo_scartato_si_riempie_e_cambia_categoria(self):
         voci = [{"n": i, "categoria": "A" if i < 7 else "B", "formato": "storia"} for i in range(1, 13)]
         visti, vero = [], lungo.prepara
