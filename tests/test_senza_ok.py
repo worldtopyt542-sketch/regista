@@ -56,6 +56,13 @@ class TestSenzaOk(unittest.TestCase):
         self.assertTrue(all("orario-limite" in chi for _, chi in self.chiamati))
         self.assertEqual(pubblica.senza_ok("t", st, tutti, self.cfg(), set(), adesso=self.adesso), [])  # gia' coperti
 
+    def test_da_rifare_aspetta_la_versione_nuova(self):
+        cfg = self.cfg()
+        cfg["senza_ok"]["da_rifare"] = {"numeri": [121], "creati_prima": "2026-12-22T10:00"}
+        tutti = {"a": {**self.g("a", 90), "scaletta": 121, "creato": "2026-12-22T08:07:40"},
+                 "b": {**self.g("b", 50), "scaletta": 121, "creato": "2026-12-22T18:00:00"}}
+        self.assertEqual(pubblica.senza_ok("t", self.st(), tutti, cfg, set(), adesso=self.adesso), ["b"])
+
     def test_prima_dell_orario_niente(self):
         tutti = {"a": self.g("a")}
         self.assertEqual(pubblica.senza_ok("t", self.st(), tutti, self.cfg("17:00"), set(), adesso=self.adesso), [])

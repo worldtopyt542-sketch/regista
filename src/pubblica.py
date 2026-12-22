@@ -941,6 +941,12 @@ def ora_limite(cfg, adesso):
     return (locale.hour, locale.minute) >= (h, m)
 
 
+def da_rifare(g, cfg):
+    """True se quel video si sta rifacendo (config senza_ok.da_rifare): la versione nuova, creata dopo, esce come le altre."""
+    r = (cfg.get("senza_ok") or {}).get("da_rifare") or {}
+    return g.get("scaletta") in (r.get("numeri") or []) and (g.get("creato") or "") < (r.get("creati_prima") or "")
+
+
 def senza_ok(token, st, tutti, cfg, avvisi, membri=(), adesso=None):
     """Andrea 21/12: ogni giorno devono uscire video. Dopo l'orario-limite (config pubblica.senza_ok), se nelle
     prossime 24 ore una lingua ha orari di punta senza video, il Pubblicatore mette in programma da solo i video
@@ -964,7 +970,7 @@ def senza_ok(token, st, tutti, cfg, avvisi, membri=(), adesso=None):
         g = tutti.get(gid) or {}
         if not any(n > 0 for n in mancano.values()):
             break
-        if gid in no or g.get("spinta") or (g.get("revisione") or {}).get("blocchi"):
+        if gid in no or g.get("spinta") or (g.get("revisione") or {}).get("blocchi") or da_rifare(g, cfg):
             continue
         lingue = [c for c, v in (g.get("versioni") or {}).items() if v.get("file_id")]
         if not any(mancano.get(c, 0) > 0 for c in lingue):
