@@ -64,6 +64,10 @@ def scelta(arch, quanti, cfg=None, stat=None, voci=None, spinta=False):
     lingua = a.get("lingua")
     if spinta:
         sp = conf_spinta(cfg)
+        coda = (carica(os.path.join(RADICE, "pubblica.json"), {}).get("yt_coda") or {}).get(sp.get("lingua")) or []
+        if len(coda) >= int(sp.get("coda_massima", 10)):
+            print(f"Spinta: {len(coda)} video gia' in coda per YouTube, niente video in piu' oggi")
+            return []
         a = dict(a, massimo=sp.get("massimo", 40))
         lingua = sp.get("lingua")
     if not lingua:
