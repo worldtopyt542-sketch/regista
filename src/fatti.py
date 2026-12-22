@@ -144,7 +144,7 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
     for n, seg in enumerate([] if s.get("scala") else segs):
         print(f"  [{n + 1}/{len(segs)}] {seg['label'] or 'gancio/finale'}: {seg['query']}")
         if n in soggetti:  # Fra 22/12: si nomina Laika -> si vede Laika
-            c, info = foto_vere.clip(*soggetti[n], cartella, n)
+            c, info = foto_vere.clip(*soggetti[n], cartella, n, numero=bool(seg["label"]))
             impronte.append(fonti.impronta(c))
             clip.append(c)
             crediti.append(info)
