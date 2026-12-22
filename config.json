@@ -135,6 +135,8 @@
    "gimnopedia",
    "alba"
   ],
+  "_voci_prova": "Fra 22/12: mai voci 'Multilingual', cambiano lingua da sole a meta' video (comune.voce_ammessa le scarta comunque). controllo_voce = modello Whisper che ascolta ogni frase prima del montaggio; vuoto = spento",
+  "controllo_voce": "small",
   "voci_prova": {
    "en": [
     "en-US-GuyNeural",
@@ -144,7 +146,6 @@
    ],
    "it": [
     "it-IT-DiegoNeural",
-    "it-IT-GiuseppeMultilingualNeural",
     "it-IT-IsabellaNeural"
    ],
    "es": [
@@ -394,6 +395,8 @@
   "_avvio_punta": "Fra 13/12: il canale di punta parte da solo coi video gia' rifatti in quella lingua, in quest'ordine (numeri della scaletta), senza ✅; al massimo in_coda in programma alla volta (le versioni da 30 s dei video nuovi si alternano). Ordine diverso dalle altre lingue: apre il soggetto indiano (polo sud della Luna, Chandrayaan-3), poi i piu' visti altrove alternando classifiche e storie e mai due soggetti uguali di fila. Un 👎 lo salta. Svuota 'ordine' per fermarlo.",
   "avvio_punta": {"lingua": "hi", "in_coda": 2, "ordine": [106, 1, 3, 7, 5, 10, 13, 4, 2, 16, 8, 9, 21, 11, 12]},
   "_ammiraglia": "Fra 12/12: canale di punta. I video migliori (views vere da statistiche.json, poi le classifiche estreme: piu' caldi, mortali, freddi, veloci) si fanno PRIMA in questa lingua (workflow Off Scale Facts: numero=ammiraglia, lingue=hi) e, nei gruppi con tutte le lingue, questa lingua esce per prima: le altre mai prima del suo orario. 'massimo' = quanti video della scaletta rifare nella catena.",
+  "_youtube_buffer": "Buffer gratuito pubblica 1 video YouTube ogni 24 ore per canale e rifiuta gli altri (verificato il 22/12). Ogni giorno esce il migliore della coda, all'ora locale di 'orari' (finestra di 4 ore). Lingua passata al piano a pagamento: aggiungila a 'senza_limite'. YouTube diretto (pubblica.diretto) non passa da qui.",
+  "youtube_buffer": {"ore": 24.25, "orari": {"en": "17:30", "it": "18:30", "es": "19:00", "hi": "20:00"}, "senza_limite": []},
   "secondi_copertina_youtube": 0.5,
   "_spinta": "Fra 17/12: YouTube IT va meglio degli altri canali: 2 video in piu' al giorno SOLO per lui (solo YouTube, orari in piu'), dai soggetti migliori mai fatti (ammiraglia.scelta spinta=True). Workflow Off Scale Facts ogni mattina con numero=spinta; escono col solito ✅. Gli altri canali restano come sono.",
   "spinta": {

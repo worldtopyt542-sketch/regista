@@ -4,7 +4,7 @@
 import datetime, os, random, shutil, sys, traceback
 
 sys.path.insert(0, os.path.dirname(__file__))
-import comune, editor, fonti, foto_vere, revisore, scrittore, telegram, tendenze
+import comune, editor, fonti, foto_vere, lingua_voce, revisore, scrittore, telegram, tendenze
 from comune import ARCHIVIO, CONFIG, RADICE, carica, didascalia, lingue, salva
 
 
@@ -42,6 +42,9 @@ def variante(cfg, k):
         return pref + resto if pref else resto  # le preferite escono piu' spesso
     pal = filtra(pal, stile.get("palette_evitare"), stile.get("palette_preferite"))
     temi = filtra(temi, stile.get("musiche_evitare"), stile.get("musiche_preferite"))
+    # solo voci di quella lingua, mai quelle "Multilingual" (Fra 22/12: cambiano lingua a meta' video)
+    base = {cod: lg["voce"] for cod, lg in lingue(cfg).items()}
+    voci = {cod: [x for x in v if comune.voce_ammessa(x, base[cod])] or [base[cod]] for cod, v in voci.items()}
     voci = {cod: filtra(v, stile.get("voci_evitare")) for cod, v in voci.items()}
     avatar = bool(ogni) and k % ogni == ogni - 1
     if isinstance(stile.get("avatar"), bool):
@@ -67,16 +70,6 @@ def attendi_orario(fcfg):
     if 0 < attesa < 5 * 3600:
         print(f"Video pronti: aspetto le {ora} per inviarli ({int(attesa // 60)} min)")
         time.sleep(attesa)
-
-
-def voce_sicura(testo, voce, riserva, mp3):
-    try:
-        return editor.voce_ai(testo, voce, mp3)
-    except Exception as e:
-        if voce == riserva:
-            raise
-        print(f"   voce {voce} non disponibile ({str(e)[:80]}), uso {riserva}")
-        return editor.voce_ai(testo, riserva, mp3)
 
 
 def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
@@ -166,11 +159,15 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
         base["frasi_lunghe"] = lunghe
     L = lingue(cfg)
     trad = scrittore.traduci(chiavi["gemini"], base, {k: v["nome"] for k, v in L.items() if k != "en"})
+    if not trad and set(L) - {"en"}:  # nessuna traduzione (quota finita): il numero si rifa' al giro dopo, intero
+        raise RuntimeError(f"traduzione non riuscita: {scrittore.ERRORE_TRADUZIONE or 'testi non nella lingua giusta'}")
     trad["en"] = base
     out, lunghi = {}, {}
     brevi_lingue = fcfg.get("breve_lingue") or []  # versione da ~30 s (Fra 13/12: alternata alle lunghe in ogni canale)
     for cod, lg in L.items():
-        t = trad[cod]
+        t = trad.get(cod)
+        if not t:
+            continue
         editor.LINGUA = cod
         print(f"  Lingua {cod}")
         etichette = [(t.get("etichette") or [])[n:n + 1] or [seg["label"]] for n, seg in enumerate(segs)]
@@ -192,7 +189,7 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
             pezzi = []
             for n, (seg, c, info) in enumerate(zip(segs, clip, crediti)):
                 mp3 = os.path.join(cartella, f"voce{n}.mp3")
-                parole = voce_sicura(frasi[n], (var.get("voci") or {}).get(cod, lg["voce"]), lg["voce"], mp3)
+                parole = lingua_voce.parla(frasi[n], (var.get("voci") or {}).get(cod, lg["voce"]), lg["voce"], mp3, cod)
                 da_suono = None
                 if n in suoni:  # la voce annuncia, poi si sente il suono vero (col timbro "REAL SOUND")
                     da_suono = editor.durata(mp3) + 0.25
@@ -215,10 +212,14 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
             editor.marchia(video, video + ".m.mp4", 3.2 if fine else 0); os.replace(video + ".m.mp4", video)
 
         video = os.path.join(RADICE, "output", nome.replace(".mp4", f"_{cod}.mp4"))
-        frasi_l = t.get("frasi_lunghe") or lunghe
+        frasi_l = t.get("frasi_lunghe")
         # What If (Fra 12/12): 60-90 s su tutti i social, il testo lungo e' il video (niente versione TikTok a parte)
         intero = bool(s.get("whatif") and lunghe and len(frasi_l or []) == len(segs))
-        monta(frasi_l if intero else t["frasi"], video)
+        try:
+            monta(frasi_l if intero else t["frasi"], video)
+        except lingua_voce.LinguaSbagliata as e:  # meglio un video in meno che uno con la voce sbagliata
+            print(f"   {cod} salta: {e}")
+            continue
         try:  # copertina dalla clip del #1 (senza scritte), nei colori del video
             import copertina
             copertina.crea(clip[-2] if len(clip) > 2 else clip[0], t["titolo"], video.replace(".mp4", ".jpg"),
@@ -273,6 +274,8 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
                 print(f"   versione corta {cod} non riuscita:", str(e)[:200])
     editor.LOOK = None
     editor.TESTA_BARRA = "stella"
+    if not out:
+        raise RuntimeError("nessuna lingua pronta: testi o voce nella lingua sbagliata")
     return out, crediti, lunghi
 
 
@@ -616,11 +619,13 @@ def main():
             if rif:
                 gruppo.update({"modifica": rif["modifica"], "base": rif["base"], "correzioni": rif["correzioni"],
                                "scaletta": (rif["gruppo"].get("scaletta") or (voce and voce["n"]))})
+            saltate = [c.upper() for c in lingue(cfg) if c not in versioni]
             controlli = "\n".join(f"{it.get('label')}: {it.get('verifica', '-')}" for it in s["items"])
             da_inviare.append((gruppo, {cod: (v, didascalia(t, cod, credito, (f"MODIFICA {rif['modifica']}" if rif else "FACTS") + ("" if ok else " · critic ⚠️")))
                                         for cod, (t, v, ok) in versioni.items()},
                                (f"✏️ Modifica {rif['modifica']} di \"{rif['gruppo'].get('titolo')}\". Correzioni applicate:\n"
                                 + "\n".join(f"• {c}" for c in rif["correzioni"]) + "\n\n" if rif else "")
+                               + (f"⚠️ Senza {', '.join(saltate)}: traduzione o voce non nella lingua giusta, da rifare\n\n" if saltate else "")
                                + "🔎 Fonti da controllare prima di approvare:\n" + controlli + "\n\nVariante di prova: " + prova
                                + (f"\n📱 TikTok: versione lunga ({', '.join(c.upper() for c in lunghi if ':' not in c)}), oltre 60 s" if any(':' not in c for c in lunghi) else "")
                                + (f"\n⏱️ Versione corta da ~30 s ({', '.join(c.split(':')[0].upper() for c in lunghi if c.endswith(':breve'))}), esce alternata" if any(c.endswith(':breve') for c in lunghi) else ""),
