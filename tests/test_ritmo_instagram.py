@@ -47,7 +47,7 @@ class TestRitmoInstagram(unittest.TestCase):
         st = {"caroselli": {"a": {"ok": True, "fatti": {}}, "b": {"ok": True, "fatti": {}}}}
         fatti = []
         with mock.patch.object(c, "carica_tutti", return_value={"a": car, "b": dict(car, id="b")}), \
-             mock.patch("buffer.pubblica_carosello", side_effect=lambda u, t, x, srv, ch: fatti.append(srv[0]) or [{"servizio": srv[0], "ok": True}]), \
+             mock.patch("buffer.pubblica_carosello", side_effect=lambda u, t, x, srv, ch, **k: fatti.append(srv[0]) or [{"servizio": srv[0], "ok": True}]), \
              mock.patch("pubblica.canali_lingua", return_value=None), mock.patch("comune.lingua_ok", return_value=True):
             lun = dt.datetime(2026, 12, 28, 18, tzinfo=dt.timezone.utc)  # lunedi' a New York
             c.giro(st, {"orari": {"en": {"tz": "America/New_York"}}}, lun, cfg)

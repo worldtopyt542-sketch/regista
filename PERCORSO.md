@@ -88,7 +88,9 @@ Aggiornato: 16 dicembre 2026
 | Pagine HI su TikTok, Instagram, YouTube collegate a Buffer | ⬜ | account Buffer gratuito HI, secret BUFFER_API_KEY_HI gia' su GitHub (scade 12/12/2027, in config scadenze); scaletta n105-n108 con soggetti per l'India |
 | Foto profilo e copertina YouTube per lingua, modello ES con bollino nel colore del canale (2560x1440, testo nell'area sicura 1546x423) | ✅ | src/banner.py, src/profilo_social.py (bollino nel colore del canale, modello HI) |
 | Format What If (60-90 s, scenari con fisica vera, timbro "WHAT IF?"), scaletta n109-n118 in 4 lingue | ⬜ | formato whatif in fatti.py; prova n109 |
+| Argomenti nuovi con foto vere, scaletta n119-n121 (cielo del 2027, in auto nello spazio, Laika) | ⬜ | scelti da Fra il 22/12; si producono dopo le foto vere nei video; n119 entro inizio gennaio |
 | Caroselli a slide (Instagram 4:5 + TikTok foto 9:16): copertina senza spoiler, 5 fatti con foto NASA, domanda finale; uno al giorno per lingua, auto dopo 6 h se nessuno mette ❌ | ⬜ | src/caroselli.py, workflow "Caroselli"; prova n001; 17/12 buchi neri disegnati ricchi (nebulose, lente gravitazionale, getti) e controllo lingua prima di ogni post |
+| Caroselli: ogni foto controllata (niente testo, collage o soggetto sbagliato), cielo disegnato se manca; titoli di copertina mai tagliati nel senso | ✅ | caroselli.cerca_foto, copertina.titolo_corto |
 
 ## Target 5 — Crescita misurata · **0%**
 
@@ -124,6 +126,7 @@ Aggiornato: 16 dicembre 2026
 | Ritmo Instagram dai numeri veri (Fra 22/12): test 4 contro 2 Reel al giorno, poi IT 3 / ES 2 / EN 2 nelle ore migliori; caroselli IG mar/gio/dom, TikTok ogni giorno | ⬜ | config pubblica.ritmo_instagram, pubblica.servizi_post, caroselli.giorni |
 | Domanda finale nei testi dei post per far commentare (0 commenti nei primi 21 post) | ⬜ | testi_post.DOMANDA |
 | Fonti in due righe corte in fondo al post e una curiosita' extra vera al loro posto (Fra 14/12) | ⬜ | testi_post.fonti_breve, testi_post.bonus, bonus_post.json |
+| Testo alternativo (Fra 22/12): alt text vero su ogni slide Instagram, riga "Nel video si vede" in fondo al testo dei video | ⬜ | src/accessibile.py, da vedere sui primi post |
 | Copertine con titolo corto (Fra 14-15/12): mai piu' di 4 righe (titolo riscritto da Gemini o accorciato, poi testo piu' piccolo se servono 5 righe); pannello Instagram sopra il contatore delle views della griglia | ⬜ | copertina.titolo_corto, copertina.MAX_RIGHE, tests/test_copertina_corta.py |
 | Copertine dei video gia pubblicati: YouTube via thumbnails.set, Instagram/TikTok lista da cambiare a mano su Telegram | ⬜ | workflow "Copertine dei video gia pubblicati" |
 | Video con 👍 + commento rifatti come "Modifica 1, 2, 3..." con tutte le correzioni (max 3 per giro) | ✅ | src/fatti.py rifiniture |
@@ -133,6 +136,7 @@ Aggiornato: 16 dicembre 2026
 | I migliori per voti proposti su Telegram (/proponi) + analisi subito (workflow) | ⬜ | feedback.yml |
 | Proposta automatica ogni giorno alle 13:00, anche senza voti | ⬜ | pubblica.proposta_giornaliera |
 | Feedback di entrambi analizzati ogni notte (consenso) -> regole per i video dopo | ⬜ | src/feedback.py, linee_guida.json |
+| Voce e testi sempre nella lingua del canale: traduzione ritentata, niente voci multilingua, ogni frase ascoltata con Whisper | ✅ | src/lingua_voce.py, scrittore.traduci |
 | Modifiche di codice proposte su Telegram: un ✅ di uno dei due -> Issue a entrambi | ⬜ | team.github |
 | /linka su Telegram: Reel/Short/TikTok di altri canali -> spunti nei prompt, idee prima della scaletta, migliorie grafiche col ✅ | ⬜ | src/ispirazione.py, da provare col primo link vero |
 | Prima settimana con almeno 10 video al giorno pubblicati | ⬜ | |
@@ -147,9 +151,10 @@ Milestone decisa da Fra il 12/12: per ora si resta su Buffer, poi software nostr
 | YouTube diretto attivo (codice pronto) | ⬜ | src/youtube_diretto.py, secret YT_*, pubblica.diretto |
 | Codice diretto per YouTube, Instagram e TikTok + collega.py per canale | ✅ | PUBBLICATORE.md, src/diretto.py |
 | Instagram diretto (Graph API, account Business, app in modalita' sviluppo) | ⬜ | codice pronto, servono app Meta e IG_TOKEN_* |
-| Audit YouTube chiesto (senza audit i video API restano privati) | ⬜ | modulo yt_api_form |
+| Audit YouTube: non serve piu', dal 02/11/2026 i video caricati via API sono pubblici anche senza | ✅ | developers.google.com/youtube/v3/revision_history |
 | Insight veri per post (views, salvataggi, reach) da YouTube e Instagram dentro statistiche.json | ⬜ | src/statistiche.py |
 | TikTok diretto dopo l'audit di TikTok (senza audit i post escono solo privati) | ⬜ | serve sito + privacy policy |
+| Buffer gratuito nei limiti: letture a blocchi, coda YouTube (1 video ogni 24 ore per canale), recupero dei video persi | ✅ | src/buffer.py, pubblica.giro_youtube, PR 198 |
 | Buffer spento: tutte le lingue e piattaforme pubblicate dal nostro codice | ⬜ | |
 
 ## Target 7 — Monetizzazione · **50%**
@@ -163,6 +168,7 @@ Piano di Fra del 12/12 (doc "Piano di monetizzazione Planet Off Scale"): TikTok 
 | Account TikTok EN e IT personali (non Business), TikTok IT sbloccato | ⬜ | in app |
 | Format "Lungo" YouTube: compilation 16:9 settimanale dai Facts gia' fatti | ✅ | src/lungo.py, primo giro 13/12: EN 12 min, IT e ES 13 min, HI 7 min (Release lunghi), giro della domenica 9:17 UTC; categoria scelta per lingua |
 | Lungo: capitoli tradotti nella lingua del video, miniatura e intro senza spoiler (pianeta 3D o nebulosa nostra, testo corto) | ✅ | lungo.traduci_titoli, lungo.sfondo_pulito, lungo.copertina |
+| Lungo: fuori i capitoli con voce o testi in un'altra lingua, descrizione entro il limite di YouTube, miniatura col soggetto giusto | ✅ | lungo.capitolo_ok, lungo.crediti_brevi, lungo.soggetto |
 | Pagina link in bio con affiliazioni spazio | ✅ | src/link_bio.py -> docs/link/<lingua>.html, config link_bio; a mano: tag Amazon Associates e GitHub Pages da /docs |
 | AdSense, modulo fiscale USA, pagamenti TikTok | ⬜ | a mano |
 | Piu' uscite al giorno (EN 5, IT/ES 4) per arrivare prima alle soglie | ✅ | pubblica.orari |

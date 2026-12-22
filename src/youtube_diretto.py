@@ -1,9 +1,10 @@
 # ==== YouTube senza Buffer: caricamento diretto con la YouTube Data API (100 video al giorno gratis, pubblici) ====
+# Dal 02/11/2026 anche i progetti Google senza audit caricano video pubblici (developers.google.com/youtube/v3/revision_history).
 # Secret: YT_CLIENT_ID, YT_CLIENT_SECRET (un progetto Google per tutti i canali) e YT_REFRESH_TOKEN_EN / _IT / _ES
 # (uno per canale). Il refresh token si ottiene una volta sul PC: python src/youtube_diretto.py autorizza client.json
 import json, os, sys
 import requests
-import diretto
+import buffer, diretto
 
 TOKEN = "https://oauth2.googleapis.com/token"
 UPLOAD = "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status"
@@ -18,6 +19,8 @@ def refresh_token(lingua):
 
 def attivo(lingua):
     """True se il canale YouTube di quella lingua si puo' usare senza Buffer."""
+    if diretto.token_salvato(f"youtube_privato_{lingua}"):  # un caricamento e' rimasto privato: si torna a Buffer
+        return False
     return bool(os.environ.get("YT_CLIENT_ID") and os.environ.get("YT_CLIENT_SECRET") and refresh_token(lingua))
 
 
@@ -35,7 +38,7 @@ def metadati(titolo, descrizione, tags, privacy="public", lingua="en"):
     if "#shorts" not in (titolo + descrizione).lower():
         descrizione = (descrizione + "\n\n#Shorts").strip()
     return {"snippet": {"title": titolo, "description": descrizione[:4900].replace("<", "").replace(">", ""),
-                        "tags": [t.lstrip("#") for t in (tags or [])][:15], "categoryId": "20",
+                        "tags": [t.lstrip("#") for t in (tags or [])][:15], "categoryId": buffer.CATEGORIA_YT,
                         "defaultLanguage": lingua, "defaultAudioLanguage": lingua},
             "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": False}}
 
@@ -53,7 +56,12 @@ def carica(percorso, titolo, descrizione, tags, lingua, privacy="public"):
                           headers={**h, "Content-Type": "video/mp4", "Content-Length": str(dim)})
     if up.status_code >= 300:
         raise RuntimeError(f"YouTube upload HTTP {up.status_code}: {up.text[:300]}")
-    return up.json()["id"]
+    video = up.json()
+    if privacy == "public" and (video.get("status") or {}).get("privacyStatus") == "private":
+        diretto.salva_token(f"youtube_privato_{lingua}", {"video": video["id"]})
+        raise RuntimeError(f"YouTube ha tenuto privato il video {video['id']}: controlla le impostazioni di caricamento "
+                           "del canale. Intanto YouTube torna su Buffer")
+    return video["id"]
 
 
 def autorizza(client_json, porta=8765, stampa=True):

@@ -1,7 +1,7 @@
 # ==== AGENT TOP 5: compilation dei momenti piu' virali di una live, con voce narrante coerente ====
 # Talent Scout sceglie 5 momenti -> Osservatore (Gemini guarda i fotogrammi) scrive la voce -> montaggio
 import os
-import editor, scrittore, sorgenti
+import editor, lingua_voce, scrittore, sorgenti
 
 # Credito tradotto: l'unica scritta fissa del Top 5 che non arriva da Gemini
 CLIP = {"en": "Clip", "it": "Video", "es": "Video", "hi": "वीडियो"}
@@ -78,9 +78,16 @@ def crea(url, src, momenti, tutte, chiave, lavoro, voce="en-US-GuyNeural", nicch
     trad["en"] = base
     out = {}
     for cod, lg in lingue.items():
-        t = trad.get(cod) or base
+        t = trad.get(cod)
+        if not t:  # traduzione non riuscita: mai la voce di una lingua sul testo inglese
+            continue
         editor.LINGUA = cod  # colore del canale (brand.colori_lingua)
-        out[cod] = (monta(pezzi, items, tutte, t, cod, lg, src, lavoro), testi_post(t))
+        try:
+            out[cod] = (monta(pezzi, items, tutte, t, cod, lg, src, lavoro), testi_post(t))
+        except lingua_voce.LinguaSbagliata as e:
+            print(f"   Top 5 {cod} salta: {e}")
+    if not out:
+        raise RuntimeError("Top 5: nessuna lingua pronta, testi o voce nella lingua sbagliata")
     return out
 
 
@@ -102,7 +109,7 @@ def monta(pezzi, items, tutte, t, cod, lg, src, lavoro):
         if n == 0 and t.get("gancio"):
             frase = t["gancio"] + " " + frase
         mp3 = os.path.join(lavoro, f"voce{n}_{cod}.mp3")
-        parole_voce = editor.voce_ai(frase, lg["voce"], mp3)
+        parole_voce = lingua_voce.parla(frase, lg["voce"], lg["voce"], mp3, cod)
         d = editor.durata(mp3) + 0.2
         dur = min(max(float(items[n]["fine"]) - a, d + 3.5), b - a, 10)
         streamer = [(x + 0, y, w) for x, y, w in _parole(tutte, a, a + dur) if x >= d] if cod == "en" else []

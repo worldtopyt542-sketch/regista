@@ -94,6 +94,40 @@ class Coda(unittest.TestCase):
         self.assertEqual([x["gruppo"] for x in st["yt_coda"]["it"]], ["a"])
         self.assertEqual(pubblica.giro_youtube(st, tutti, CFG, ORA + dt.timedelta(hours=2)), [])
 
+    def test_canale_collegato_smaltisce_la_coda(self):  # senza Buffer: niente limite di 24 ore, ne' stop di Buffer
+        import youtube_diretto
+        cfg = dict(CFG, diretto=["youtube"])
+        env = {"YT_CLIENT_ID": "i", "YT_CLIENT_SECRET": "s", "YT_REFRESH_TOKEN_IT": "r"}
+        tutti = {g["id"]: g for g in (gruppo("a", 60), gruppo("b", 80))}
+        st = stato(yt_coda={"it": [{"gruppo": "a"}, {"gruppo": "b"}]},
+                   buffer_fermo={"it": (ORA + dt.timedelta(days=3)).isoformat()})
+        mezzogiorno = ORA.replace(hour=11, minute=0)
+        with mock.patch.dict(os.environ, env):
+            self.assertEqual(pubblica.giro_youtube(st, tutti, cfg, ORA.replace(hour=2)), [])  # di notte no
+            self.assertEqual(pubblica.giro_youtube(st, tutti, cfg, mezzogiorno), [("it", "b")])
+            quando = st["programmati"][0]["quando"]
+            pubblica.sposta_fermi(st, cfg, mezzogiorno)
+            self.assertEqual(st["programmati"][0]["quando"], quando)
+            st["programmati"].clear()
+            st["yt_invii"] = {"it": mezzogiorno.isoformat()}
+            self.assertEqual(pubblica.giro_youtube(st, tutti, cfg, mezzogiorno + dt.timedelta(hours=2)), [])
+            self.assertEqual(pubblica.giro_youtube(st, tutti, cfg, mezzogiorno + dt.timedelta(hours=5)), [("it", "a")])
+
+    def test_video_rimasto_privato_torna_a_buffer(self):
+        import diretto, youtube_diretto, tempfile
+        env = {"YT_CLIENT_ID": "i", "YT_CLIENT_SECRET": "s", "YT_REFRESH_TOKEN_IT": "r"}
+        ok = mock.Mock(status_code=200, headers={"Location": "u"})
+        su = mock.Mock(status_code=200)
+        su.json.return_value = {"id": "x1", "status": {"privacyStatus": "private"}}
+        with tempfile.NamedTemporaryFile() as f, mock.patch.dict(os.environ, env), mock.patch.object(diretto, "STATO", {}), \
+             mock.patch.object(youtube_diretto, "accesso", return_value="t"), \
+             mock.patch.object(youtube_diretto.requests, "post", return_value=ok) as post, \
+             mock.patch.object(youtube_diretto.requests, "put", return_value=su):
+            self.assertTrue(youtube_diretto.attivo("it"))
+            self.assertRaises(RuntimeError, youtube_diretto.carica, f.name, "T", "d", [], "it")
+            self.assertEqual(post.call_args.kwargs["json"]["snippet"]["categoryId"], "28")
+            self.assertFalse(youtube_diretto.attivo("it"))
+
     def test_fuori_orario_aspetta(self):
         st = stato(yt_invii={"it": "2000-01-01T00:00:00+00:00"}, yt_coda={"it": [{"gruppo": "a"}]})
         self.assertEqual(pubblica.giro_youtube(st, {"a": gruppo("a")}, CFG, ORA - dt.timedelta(hours=8)), [])
@@ -143,7 +177,7 @@ class GiroCompleto(unittest.TestCase):
                    ultimo_report=adesso.date().isoformat())
         salvati, chiamate = {}, []
 
-        def finta(percorso, titolo, desc, tags, canale, lingua, cfg, lungo=None, per_social=None):
+        def finta(percorso, titolo, desc, tags, canale, lingua, cfg, lungo=None, per_social=None, vede=""):
             chiamate.append(cfg["piattaforme"])
             if isinstance(esito, Exception):
                 raise esito

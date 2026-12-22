@@ -26,6 +26,10 @@ class TestTitoloCorto(unittest.TestCase):
             self.assertNotIn("…", c)
             self.assertNotIn("...", c)
 
+    def test_non_perde_il_senso(self):
+        t = "Cosa succederebbe se la Terra cadesse in un buco nero"
+        self.assertEqual(copertina.titolo_corto(t, chiave=""), t)
+
 
 @unittest.skipUnless(shutil.which("ffmpeg"), "serve ffmpeg")
 class TestMaxRighe(unittest.TestCase):

@@ -77,6 +77,7 @@ PIATTAFORME = {
 
 # Fra 14/12: titolo di copertina corto, al massimo 4 righe (mai 5, mai tagliato). ~40 caratteri = 4 righe a 112 px.
 MAX_CARATTERI = 40
+INTERO_MAX = 56  # senza Gemini: fin qui meglio il titolo intero, un po' piu' piccolo, che tagliato a meta' del senso
 RIEMPITIVI = [" ranked by scale", " ranked by speed", " ranked", " in classifica", " en ranking", " clasificados",
               " clasificadas", " classificati", " classificate", " in the universe", " nell'universo", " dell'universo",
               " del universo", " ever photographed", " mai fotografate", " jamás fotografiadas"]
@@ -128,6 +129,9 @@ def titolo_corto(titolo, lingua=None, chiave=None):
             low = coda[:1].upper() + coda[1:]
     if len(low) > MAX_CARATTERI:  # frase intera piu' corta fino a una virgola
         low = low.split(",")[0].strip()
+    if len(low) > MAX_CARATTERI and len(low) <= INTERO_MAX and low == t:
+        _CORTI[t] = t  # poco piu' lungo: resta intero ("Cosa succederebbe se la Terra cadesse in un buco nero")
+        return t
     if len(low) > MAX_CARATTERI:  # ultima spiaggia: via il complemento finale ("... using an Earth-sized lens")
         parole = low.split()
         tagli = [i for i, p in enumerate(parole) if i >= 3 and p.lower() in PREPOSIZIONI
