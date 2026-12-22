@@ -184,9 +184,14 @@ def _n_righe(path, font, dim, alto):
     return 1 + max(0, round((alto - alt[0]) / passo))
 
 
-def _ass(path, titolo, accento, box, font):
+DIM_CON_FOTO = 104  # con la foto vera del soggetto il titolo e' un po' piu' piccolo e sta tutto in basso
+FOTO_MIN = 470  # altezza che resta sempre alla foto: con 4 righe si rimpicciolisce il titolo, non lei
+
+
+def _ass(path, titolo, accento, box, font, in_basso=False):
     """Titolo grande + pannello colorato + trattino d'accento. Il pannello si misura sul testo disegnato davvero:
-    stesso centro del testo, stessa larghezza piu' un margine fisso, in qualunque lingua."""
+    stesso centro del testo, stessa larghezza piu' un margine fisso, in qualunque lingua.
+    in_basso=True: il pannello va in fondo alla zona visibile, sopra resta il posto per la foto."""
     acc, bx = editor.ass_colore(accento), editor.ass_colore(box, "00")
 
     parole = titolo.upper().replace("{", "(").replace("}", ")").split()
@@ -198,9 +203,13 @@ def _ass(path, titolo, accento, box, font):
     n = len(_righe(titolo)[1])
     import comune
     dim = round((132 if n <= 3 else 112 if n == 4 else 96) * comune.scala_font(font))  # Hindi: lettere come in Inter
+    if in_basso:
+        dim = min(dim, round(DIM_CON_FOTO * comune.scala_font(font)))
     # a capo lo decide libass (righe bilanciate dentro LARGO_MAX); se una parola sola e' piu' larga, si rimpicciolisce
     # e se il titolo e' troppo alto per lo spazio fra logo e fondo, si rimpicciolisce: mai puntini, mai fuori
     alto_max = BASSO_MAX - (LOGO_Y + ALTO_LOGO + SOTTO_LOGO) - 2 * MARGINE_Y
+    if in_basso:
+        alto_max -= FOTO_MIN + SOTTO_LOGO + 38  # 38 = trattino colorato sopra il pannello
     while True:
         with open(path, "w", encoding="utf-8") as f:
             f.write("\n".join(_intesta(font, dim) + [riga_t, ""]))
@@ -208,7 +217,9 @@ def _ass(path, titolo, accento, box, font):
         if (x1 - x0 <= LARGO_MAX and y1 - y0 <= alto_max and _n_righe(path, font, dim, y1 - y0) <= MAX_RIGHE) or dim <= 56:
             break
         dim -= 6
-    sopra = max(0, y1 + MARGINE_Y - BASSO_MAX)  # il pannello non esce dalla zona visibile del social
+    sopra = y1 + MARGINE_Y - BASSO_MAX  # il pannello non esce dalla zona visibile del social
+    if not in_basso:
+        sopra = max(0, sopra)
     sotto = max(0, LOGO_Y + ALTO_LOGO + SOTTO_LOGO - (y0 - MARGINE_Y - sopra))  # ne' sale sopra il logo
     sopra -= sotto
     if sopra:
@@ -227,21 +238,22 @@ def _ass(path, titolo, accento, box, font):
     return path
 
 
-def crea(sorgente, titolo, out, palette=None, secondo=None, cartella=None, pulita=False, piattaforma="instagram"):
+def crea(sorgente, titolo, out, palette=None, secondo=None, cartella=None, pulita=False, piattaforma="instagram", foto=None):
     """sorgente: video (o immagine). secondo: istante del fotogramma (default: 70% della durata).
     pulita=True: la sorgente e' una clip senza scritte (video nuovi); False: un video gia' montato.
-    piattaforma: instagram | tiktok | youtube (impaginazione di PIATTAFORME)."""
+    piattaforma: instagram | tiktok | youtube (impaginazione di PIATTAFORME).
+    foto: la foto vera del soggetto (jpg): sta intera fra il logo e il titolo, cosi' il pannello non copre mai il viso."""
     titolo = titolo_corto(titolo, editor.LINGUA)
     g = globals()
     prima = {k: g[k] for k in PIATTAFORME["instagram"]}
     g.update(PIATTAFORME.get(piattaforma) or PIATTAFORME["instagram"])
     try:
-        return _crea(sorgente, titolo, out, palette, secondo, cartella, pulita)
+        return _crea(sorgente, titolo, out, palette, secondo, cartella, pulita, foto)
     finally:
         g.update(prima)
 
 
-def _crea(sorgente, titolo, out, palette, secondo, cartella, pulita):
+def _crea(sorgente, titolo, out, palette, secondo, cartella, pulita, foto=None):
     cartella = cartella or os.path.dirname(os.path.abspath(out))
     vecchio, editor.LOOK = editor.LOOK, palette
     try:
@@ -252,7 +264,11 @@ def _crea(sorgente, titolo, out, palette, secondo, cartella, pulita):
     finally:
         editor.LOOK = vecchio
     base = os.path.join(cartella, "_cop")
-    ass = _ass(base + ".ass", titolo, accento, box, font)
+    ass = _ass(base + ".ass", titolo, accento, box, font, in_basso=bool(foto))
+    if foto:
+        import foto_vere
+        alto, basso = LOGO_Y + ALTO_LOGO + SOTTO_LOGO, _ingombro(ass=ass)[1] - SOTTO_LOGO
+        sorgente = foto_vere.componi(foto, base + "_foto.jpg", (W, basso - alto, (alto + basso) // 2))
     sf = _sfumatura(base + "_sf.png", pulita)
     ingresso = ["-i", sorgente]
     if sorgente.lower().endswith((".mp4", ".mov", ".webm")):
@@ -261,7 +277,7 @@ def _crea(sorgente, titolo, out, palette, secondo, cartella, pulita):
     rx = RITAGLIO_MONTATO
     lx0, ly0, lx1, ly1 = _ingombro(png=logo)  # il logo si centra su quello che si vede, non sul PNG intero
     editor.run(["ffmpeg", "-y", *ingresso, "-i", sf, "-i", logo, "-filter_complex",
-                f"[0:v]{'crop=iw-40:ih-40' if pulita else 'crop=iw*%s:ih*%s:iw*%s:ih*%s' % (rx[2], rx[3], rx[0], rx[1])},"
+                f"[0:v]{'null' if foto else 'crop=iw-40:ih-40' if pulita else 'crop=iw*%s:ih*%s:iw*%s:ih*%s' % (rx[2], rx[3], rx[0], rx[1])},"
                 f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"  # via cornice, classifica e scritte
                 f"{'' if pulita else 'gblur=sigma=8,'}"  # video gia' montato: ammorbidisce lo zoom e i resti di scritte
                 f"eq=saturation=1.15:contrast=1.05[b];"

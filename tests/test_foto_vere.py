@@ -183,6 +183,44 @@ class Grafica(unittest.TestCase):
         self.assertEqual([x.get("soggetto") for x in fatti.segmenti(s)], [None, "Laika", None])
 
 
+class Copertina(unittest.TestCase):
+    """Fra 22/12: in copertina la foto di chi da' il titolo al video, mai il #1 dei Top 5, mai il viso coperto."""
+
+    def _segs(self, *coppie):
+        s = {"hook": "h", "hook_query": "q", "finale": "f",
+             "items": [{"label": l, "nome": n, "testo": "t", "query": "q", "soggetto": x} for l, n, x in coppie]}
+        return fatti.segmenti(s)
+
+    def test_quale_foto(self):
+        storia = self._segs(("", "Laika", "Laika"), ("", "Lancio", "Sputnik 2"), ("", "Fine", ""))
+        foto = {1: ("laika.jpg", {}), 2: ("sputnik.jpg", {})}
+        self.assertEqual(fatti.foto_copertina(storia, foto, "Laika: The Tragic Truth"), "laika.jpg")
+        self.assertIsNone(fatti.foto_copertina(storia, foto, "The Lie"))  # il finale non ha foto: la clip di sempre
+        top = self._segs(("#3", "Laika", "Laika"), ("#2", "Miss Baker", "Miss Baker"), ("#1", "Ham", "Ham (chimpanzee)"))
+        foto = {1: ("laika.jpg", {}), 2: ("baker.jpg", {}), 3: ("ham.jpg", {})}
+        self.assertEqual(fatti.foto_copertina(top, foto, "5 Animals in Space"), "baker.jpg")
+        self.assertIsNone(fatti.foto_copertina(top, {3: ("ham.jpg", {})}, "5 Animals in Space"))  # non svela il #1
+
+    def test_soggetto_della_scaletta(self):
+        voce = {"voci": ["the Moon, 160 days (set soggetto to Moon)", "the Sun", "Ham (set soggetto to Ham (chimpanzee))"]}
+        s = fatti.soggetti_scaletta({"items": [{"soggetto": ""}, {"soggetto": ""}, {}]}, voce)
+        self.assertEqual([it.get("soggetto") for it in s["items"]], ["Moon", "", "Ham (chimpanzee)"])
+        segs = [{}, {"soggetto": "Moon", "foto_obbligatoria": True}]
+        self.assertEqual(foto_vere.senza_foto(segs, {}, [], "Drive Through Space"), ["Moon"])  # non esce da solo
+        self.assertEqual(foto_vere.senza_foto(segs, {1: 1}, [], "Drive Through Space"), [])
+        self.assertEqual(fatti.soggetti_scaletta({"items": [{}]}, None), {"items": [{}]})
+
+    def test_titolo_lascia_il_posto_alla_foto(self):
+        import copertina, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            ass = copertina._ass(os.path.join(d, "t.ass"), "Laika: the tragic truth behind the first dog in space",
+                                 "#FFAA00", "#102040", copertina.editor.FONT, in_basso=True)
+            _, y0, _, y1 = copertina._ingombro(ass=ass)
+        self.assertGreaterEqual(y0 - copertina.SOTTO_LOGO - copertina.LOGO_Y - copertina.ALTO_LOGO - copertina.SOTTO_LOGO,
+                                copertina.FOTO_MIN - 10)
+        self.assertLessEqual(y1, copertina.BASSO_MAX + 2)
+
+
 class Crediti(unittest.TestCase):
     def test_post(self):
         by = foto_vere._scheda(pagina(License="cc-by-2.0", LicenseShortName="CC BY 2.0", Artist="<a href='x'>Jane Doe</a> (NASA fan)"))
