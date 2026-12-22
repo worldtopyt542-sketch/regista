@@ -20,6 +20,8 @@ class Accessibile(unittest.TestCase):
             self.assertTrue(all(0 < len(x) <= 1000 for x in alt))
             self.assertIn("Sirius", alt[1])
             self.assertIn(a.PAROLE[cod]["buco_nero"], alt[2])  # disegno nostro: detto illustrazione, non foto
+            alt = a.alt_carosello(c, cod, {"copertina": "disegno:stella_neutroni:fari:80"})
+            self.assertIn(a.PAROLE[cod]["stella_neutroni"], alt[0])
             self.assertIn(a.PAROLE[cod]["cielo"], alt[3])  # nessuna foto: cielo disegnato
             self.assertIn(c["domanda"], alt[-1])
 

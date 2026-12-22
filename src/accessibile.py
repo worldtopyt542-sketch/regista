@@ -17,18 +17,22 @@ SPENTO = False  # Gemini non ha risposto in questo giro: non si aspetta di nuovo
 PAROLE = {
     "en": {"slide": "Slide {n} of {tot}.", "foto": "Image of {nome}.", "copertina": "Cover with an image from space.",
            "buco_nero": "Illustration of a black hole surrounded by a disc of glowing gas.",
+           "stella_neutroni": "Illustration of a neutron star, a small and very bright blue-white sphere.",
            "cielo": "Illustration of a starry sky.", "finale": "Closing slide with the channel logo.",
            "testo": "Text on the slide:", "generico": "Carousel \"{titolo}\".", "video": "👁 In this video:"},
     "it": {"slide": "Slide {n} di {tot}.", "foto": "Immagine di {nome}.", "copertina": "Copertina con un'immagine dello spazio.",
            "buco_nero": "Illustrazione di un buco nero circondato da un disco di gas luminoso.",
+           "stella_neutroni": "Illustrazione di una stella di neutroni, una sfera bianco-azzurra piccola e luminosissima.",
            "cielo": "Illustrazione di un cielo stellato.", "finale": "Slide finale con il logo del canale.",
            "testo": "Testo sulla slide:", "generico": "Carosello \"{titolo}\".", "video": "👁 Nel video si vede:"},
     "es": {"slide": "Diapositiva {n} de {tot}.", "foto": "Imagen de {nome}.", "copertina": "Portada con una imagen del espacio.",
            "buco_nero": "Ilustración de un agujero negro rodeado por un disco de gas brillante.",
+           "stella_neutroni": "Ilustración de una estrella de neutrones, una esfera blanquiazul pequeña y muy brillante.",
            "cielo": "Ilustración de un cielo estrellado.", "finale": "Diapositiva final con el logo del canal.",
            "testo": "Texto en la imagen:", "generico": "Carrusel \"{titolo}\".", "video": "👁 En el video se ve:"},
     "hi": {"slide": "स्लाइड {n}/{tot}।", "foto": "{nome} की तस्वीर।", "copertina": "अंतरिक्ष की तस्वीर वाला कवर।",
            "buco_nero": "चमकती गैस की डिस्क से घिरे ब्लैक होल का चित्रण।",
+           "stella_neutroni": "न्यूट्रॉन तारे का चित्रण, एक छोटा और बेहद चमकीला नीला-सफेद गोला।",
            "cielo": "तारों भरे आसमान का चित्रण।", "finale": "चैनल के लोगो वाली आखिरी स्लाइड।",
            "testo": "स्लाइड पर लिखा है:", "generico": "कैरोसेल \"{titolo}\"।", "video": "👁 वीडियो में दिखता है:"},
 }
@@ -52,13 +56,15 @@ def _frasi(*pezzi):
 # ---------- caroselli ----------
 def alt_carosello(c, lingua, foto):
     """Una descrizione per slide (copertina, fatti, finale), nello stesso ordine di caroselli.disegna.
-    foto: {'copertina': ..., 0..n: ...} come in disegna (percorso, 'disegno:buco_nero:<n>' o niente)."""
+    foto: {'copertina': ..., 0..n: ...} come in disegna (percorso, 'disegno:<soggetto>:...' o niente)."""
     w = parole(lingua)
     tot = len(c["slide"]) + 2
 
     def immagine(k, se_foto):
         f = foto.get(k)
-        return w["cielo"] if not f else w["buco_nero"] if str(f).startswith("disegno:") else se_foto
+        if not f:
+            return w["cielo"]
+        return w[str(f).split(":")[1]] if str(f).startswith("disegno:") else se_foto
 
     out = [_frasi(immagine("copertina", w["copertina"]), w["testo"], c["titolo"], c.get("sottotitolo"))]
     for i, s in enumerate(c["slide"]):

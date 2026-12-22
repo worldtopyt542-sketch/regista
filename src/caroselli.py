@@ -232,6 +232,103 @@ def buco_nero(w, h, seme=0, centro=.5):
     return im.copy()
 
 
+# ---------- stelle di neutroni disegnate (22/12: foto vere non ce ne sono, il carosello n008 aveva solo stelline) ----------
+STELLA_NEUTRONI = ("neutron star", "pulsar", "magnetar", "kilonova", "stella di neutroni", "stelle di neutroni",
+                   "estrella de neutrones", "estrellas de neutrones", "न्यूट्रॉन")
+TIPI_SN = {"kilonova": ("kilonova", "collision", "collide", "merger", "merging", "gold"),
+           "campo": ("magnetar", "magnetic", "magnetism"), "fari": ("pulsar", "spin", "rotat", "beam", "lighthouse"),
+           "scoppio": ("supernova", "collapse", "implode", "explosion", "birth"), "vicina": ("dens", "teaspoon", "crust", "gravity")}
+
+
+def e_stella_neutroni(*testi):
+    t = " ".join(x or "" for x in testi).lower()
+    return any(k in t for k in STELLA_NEUTRONI)
+
+
+def tipo_stella(*testi):
+    """Quale disegno: il primo tipo riconosciuto nei testi, guardati uno alla volta (prima il nome della slide)."""
+    for x in testi:
+        for tipo, chiavi in TIPI_SN.items():
+            if any(k in (x or "").lower() for k in chiavi):
+                return tipo
+    return "fari"
+
+
+def stella_neutroni(w, h, tipo="fari", seme=0):
+    """Stella di neutroni disegnata da noi, nella meta' alta della slide: sfera bianco-azzurra con la crosta, alone,
+    linee del campo magnetico. tipo: fari (pulsar coi due fasci), campo (magnetar), vicina (primo piano),
+    scoppio (nel guscio della supernova), kilonova (due stelle che si fondono)."""
+    import numpy as np
+    if (w, h, tipo, seme) in _DISEGNI:
+        return _DISEGNI[(w, h, tipo, seme)].copy()
+    rnd = random.Random(seme * 6151 + 7)
+    cx, cy = w * (.5 + rnd.uniform(-.04, .04)), h * (.26 if h > w * 1.5 else .25)
+    R = w * {"vicina": .2, "scoppio": .05, "kilonova": .075, "campo": .1}.get(tipo, .085)
+    tilt = np.radians(rnd.choice((-1, 1)) * rnd.uniform(18, 32))
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    base = cielo_profondo(w, h, rnd, seme)
+    luce = np.zeros((h, w, 3), np.float32)
+    x, y = xx - cx, yy - cy
+    r, th = np.hypot(x, y), np.arctan2(y, x)
+    u, v = x * np.cos(tilt) + y * np.sin(tilt), -x * np.sin(tilt) + y * np.cos(tilt)  # v = asse magnetico
+    caldo, freddo, viola = (np.array(c, np.float32) for c in ((255, 170, 70), (90, 165, 255), (190, 90, 255)))
+
+    if tipo in ("scoppio", "kilonova"):  # guscio di gas in espansione, sfilacciato
+        nuv = rumore(w, h, rnd, (4, 8, 16, 32, 64))
+        fili = rumore(w, h, rnd, (10, 20, 40, 80, 160))
+        for raggio, spesso, col, forza in ((.36, .055, caldo, 1.5), (.27, .06, np.array((255, 80, 90), np.float32), 1.1),
+                                           (.17, .07, freddo if tipo == "scoppio" else viola, .9)):
+            rr = r / w + (nuv - .5) * .16
+            luce += (np.exp(-((rr - raggio) / spesso) ** 2) * (.25 + 1.5 * np.clip(fili - .25, 0, 1) ** 1.3) * forza)[..., None] * col
+    if tipo == "fari":  # due fasci di radiazione, come un faro
+        lungo = np.abs(v) / (w * .62)
+        fascio = np.exp(-(u / (R * .22 + np.abs(v) * .13)) ** 2) * np.exp(-lungo * 1.5)
+        cuore = np.exp(-(u / (R * .1 + np.abs(v) * .035)) ** 2) * np.exp(-lungo * 1.9)
+        luce += (fascio * 1.0)[..., None] * freddo + (cuore * .9)[..., None] * np.array((225, 240, 255), np.float32)
+    im = Image.fromarray((base + luce).clip(0, 255).astype("uint8"))
+
+    centri = [(cx, cy)]
+    if tipo == "kilonova":
+        dd = R * 1.12
+        centri = [(cx - dd, cy + dd * .35), (cx + dd, cy - dd * .35)]
+    if tipo in ("fari", "campo", "vicina"):  # campo magnetico: linee di dipolo r = L sin^2(a)
+        linee = Image.new("RGB", (w, h))
+        d = ImageDraw.Draw(linee)
+        quante, largo = {"campo": (11, 3), "fari": (6, 2), "vicina": (4, 2)}[tipo]
+        for i in range(quante):
+            L = R * (1.5 + i * (.62 if tipo == "campo" else .8))
+            for lato in (-1, 1):
+                a = np.linspace(.05, np.pi - .05, 160)
+                rr = L * np.sin(a) ** 2 * (1 + .03 * np.sin(5 * a + i))
+                pu, pv = lato * rr * np.sin(a), rr * np.cos(a)
+                px, py = cx + pu * np.cos(tilt) - pv * np.sin(tilt), cy + pu * np.sin(tilt) + pv * np.cos(tilt)
+                f = 1 - i / (quante + 3)
+                col = (150, 90, 255) if tipo == "campo" and i % 2 else (90, 190, 255)
+                d.line(list(zip(px.tolist(), py.tolist())), fill=tuple(int(c * f) for c in col), width=largo)
+        arr = np.asarray(linee, np.float32) + 1.6 * np.asarray(linee.filter(ImageFilter.GaussianBlur(6)), np.float32) \
+            + 1.4 * np.asarray(linee.filter(ImageFilter.GaussianBlur(22)), np.float32)
+        im = Image.fromarray((np.asarray(im, np.float32) + arr).clip(0, 255).astype("uint8"))
+
+    out = np.asarray(im, np.float32)
+    pelle = rumore(w, h, rnd, (12, 24, 48, 96, 192))
+    for px, py in centri:
+        q = np.hypot(xx - px, yy - py) / R
+        z = np.sqrt(np.clip(1 - q ** 2, 0, 1))  # sfera: piu' chiara al centro, bordo azzurro
+        crepe = np.exp(-((pelle - .5) / .018) ** 2)  # vene luminose nella crosta
+        sfera = (np.array((70, 130, 235), np.float32) * (1 - z[..., None]) + np.array((205, 230, 255), np.float32) * z[..., None]) \
+            * (.72 + .5 * pelle)[..., None] + (crepe * 90)[..., None]
+        dentro = np.clip((1 - q) * R / 1.5, 0, 1)[..., None]
+        alone = np.exp(-np.clip(q - 1, 0, None) * 1.9) * 150 + np.exp(-np.clip(q - 1, 0, None) * .55) * 55
+        out = out * (1 - dentro) + sfera * dentro + (alone[..., None] * (1 - dentro)) * np.array([.5, .75, 1.0], np.float32)
+    if tipo == "kilonova":  # lampo dove si toccano e ponte di materia
+        out += (np.exp(-(r / (R * .75)) ** 2) * 230)[..., None] * np.array([1, .9, .7], np.float32)
+    im = Image.fromarray(out.clip(0, 255).astype("uint8"))
+    out = np.asarray(im, np.float32) + .3 * np.asarray(im.filter(ImageFilter.GaussianBlur(R * .5)), np.float32)
+    im = Image.fromarray(out.clip(0, 255).astype("uint8"))
+    _DISEGNI[(w, h, tipo, seme)] = im
+    return im.copy()
+
+
 def schiarisci(im):
     """Foto quasi nera (tipico dello spazio profondo): contrasto e luce, senza bruciare le stelle."""
     from PIL import ImageOps, ImageStat
@@ -244,10 +341,12 @@ def schiarisci(im):
 def sfondo(foto, w, h, seme=0):
     """Foto riempita al formato (taglio al centro) e scurita in basso, dove sta il testo.
     foto = 'disegno:buco_nero:<n>' -> buco nero disegnato da noi. Foto troppo scura -> schiarita."""
-    disegno = isinstance(foto, str) and foto.startswith("disegno:buco_nero")
+    disegno = isinstance(foto, str) and foto.startswith("disegno:")
     try:
         if not foto:  # nessuna foto adatta: nebulosa e stelle disegnate da noi, non un fondo vuoto
             im = Image.fromarray(cielo_profondo(w, h, random.Random(seme), seme).clip(0, 255).astype("uint8"))
+        elif disegno and foto.startswith("disegno:stella_neutroni"):
+            im = stella_neutroni(w, h, foto.split(":")[2], int(foto.rsplit(":", 1)[-1] or 0))
         elif disegno:
             im = buco_nero(w, h, int(foto.rsplit(":", 1)[-1] or 0))
         else:
@@ -473,7 +572,7 @@ def traduci(chiave, c, cfg=None):
 
 def immagini(c, voce, cartella, chiave=None):
     """Foto NASA, ma i buchi neri li disegniamo noi (Fra 17/12): le loro foto vere sono quasi nere e non si capisce
-    di cosa si parla. Carosello sui buchi neri -> tutte le slide disegnate (ognuna diversa); altrimenti solo le
+    di cosa si parla. Lo stesso per le stelle di neutroni (22/12). Carosello sui buchi neri -> tutte le slide disegnate (ognuna diversa); altrimenti solo le
     slide su un buco nero. Ritorna (foto, crediti) come foto_nasa."""
     base = int(voce.get("n") or 0) * 10
     if e_buco_nero(voce.get("titolo"), c.get("titolo"), c.get("query_copertina")):
@@ -482,10 +581,19 @@ def immagini(c, voce, cartella, chiave=None):
             foto[i] = f"disegno:buco_nero:{base + i + 1}"
             s["credito"] = "illustrazione"
         return foto, []
+    if e_stella_neutroni(voce.get("titolo"), c.get("titolo"), c.get("query_copertina")):  # idem: nessuna foto vera
+        foto = {"copertina": f"disegno:stella_neutroni:fari:{base}"}
+        for i, s in enumerate(c["slide"]):
+            foto[i] = f"disegno:stella_neutroni:{tipo_stella(s.get('nome'), s.get('query'), s.get('testo'))}:{base + i + 1}"
+            s["credito"] = "illustrazione"
+        return foto, []
     foto, crediti = foto_nasa(c, cartella, chiave)
     for i, s in enumerate(c["slide"]):
         if e_buco_nero(s.get("query"), s.get("nome")):
             foto[i] = f"disegno:buco_nero:{base + i + 1}"
+            s["credito"] = "illustrazione"
+        elif e_stella_neutroni(s.get("query"), s.get("nome")):
+            foto[i] = f"disegno:stella_neutroni:{tipo_stella(s.get('nome'), s.get('query'), s.get('testo'))}:{base + i + 1}"
             s["credito"] = "illustrazione"
     return foto, crediti
 
