@@ -650,8 +650,24 @@ def orario_ok(lingua, adesso, cfg):
     return adesso.hour >= int(ore)
 
 
+GIORNI = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"]
+
+
+def giorno_ok(servizio, lingua, adesso, cfg, cfg_pub=None):
+    """Fra 22/12 (piano Instagram): i caroselli di un social escono solo nei suoi giorni (config caroselli.giorni,
+    es. {"instagram": ["mar", "gio", "dom"]}), contati nel fuso del pubblico di quella lingua. Senza lista: ogni giorno.
+    I caroselli saltati su quel social aspettano il suo giorno dopo (escono prima i piu' vecchi)."""
+    giorni = (conf(cfg).get("giorni") or {}).get(servizio)
+    if not giorni:
+        return True
+    from zoneinfo import ZoneInfo
+    tz = (((cfg_pub or {}).get("orari") or {}).get(lingua) or {}).get("tz") or "Europe/Rome"
+    return GIORNI[adesso.astimezone(ZoneInfo(tz)).weekday()] in giorni
+
+
 def giro(st, cfg_pub, adesso=None, cfg=None):
-    """Pubblica i caroselli approvati: al massimo uno al giorno per lingua, dopo l'ora di config caroselli.ora_utc.
+    """Pubblica i caroselli approvati: al massimo uno al giorno per lingua e per social, dopo l'ora di config
+    caroselli.ora_utc, e su ogni social solo nei suoi giorni (caroselli.giorni).
     Con caroselli.auto = true esce anche senza ✅ dopo 'attesa_ore' (il ❌ lo ferma). Ritorna gli esiti."""
     import buffer, pubblica, testi_post
     cfg = comune.carica(comune.CONFIG, {}) if cfg is None else cfg
@@ -660,7 +676,12 @@ def giro(st, cfg_pub, adesso=None, cfg=None):
     adesso = adesso or dt.datetime.now(dt.timezone.utc)
     oggi = adesso.strftime("%Y-%m-%d")
     stato = st.setdefault("caroselli", {})
-    usciti = {(l, e.get("data", "")[:10]) for s in stato.values() for l, e in (s.get("fatti") or {}).items()}
+    usciti = set()  # (lingua, social o "*", giorno): un carosello al giorno per lingua e per social
+    for x in stato.values():
+        for k, e in (x.get("fatti") or {}).items():
+            l, _, srv = k.partition("|")
+            usciti.add((l, srv or "*", e.get("data", "")[:10]))
+    piattaforme = conf(cfg).get("piattaforme", ["instagram", "tiktok"])
     esiti = []
     for cid, car in sorted(carica_tutti().items()):
         s = stato.setdefault(cid, {"fatti": {}})
@@ -671,9 +692,14 @@ def giro(st, cfg_pub, adesso=None, cfg=None):
         if not s.get("ok") and not auto:
             continue
         for lingua, v in car["lingue"].items():
-            if lingua in s["fatti"] or (lingua, oggi) in usciti or not orario_ok(lingua, adesso, cfg):
-                continue
+            if lingua in s["fatti"] or not orario_ok(lingua, adesso, cfg):
+                continue  # (lingua senza "|social": uscito ovunque prima del 22/12, o saltato)
             if not v.get("instagram"):
+                continue
+            servizi = [srv for srv in piattaforme if f"{lingua}|{srv}" not in s["fatti"]
+                       and (lingua, srv, oggi) not in usciti and (lingua, "*", oggi) not in usciti
+                       and giorno_ok(srv, lingua, adesso, cfg, cfg_pub)]
+            if not servizi:
                 continue
             if not comune.lingua_ok(" ".join([v.get("titolo", ""), v.get("descrizione", ""), v.get("domanda", ""),
                                              v.get("testo_slide", "")]), lingua):
@@ -685,15 +711,16 @@ def giro(st, cfg_pub, adesso=None, cfg=None):
             tags = " ".join(v.get("hashtags") or [])
             buffer.CHIAVE = buffer.chiave_lingua(lingua)
             r = []
-            for servizio in conf(cfg).get("piattaforme", ["instagram", "tiktok"]):
+            for servizio in servizi:
                 titolo, testo = testi_post.per_piattaforma(servizio, v["titolo"], v.get("descrizione", ""), tags, credito, lingua)
                 try:
-                    r += buffer.pubblica_carosello(v.get(servizio) or v["instagram"], titolo, testo, [servizio],
-                                                   pubblica.canali_lingua(lingua, cfg_pub))
-                except Exception as e:
-                    r.append({"servizio": servizio, "ok": False, "errore": str(e)[:300]})
-            s["fatti"][lingua] = {"data": adesso.isoformat(), "esiti": r}
-            usciti.add((lingua, oggi))
+                    e = buffer.pubblica_carosello(v.get(servizio) or v["instagram"], titolo, testo, [servizio],
+                                                  pubblica.canali_lingua(lingua, cfg_pub))
+                except Exception as ex:
+                    e = [{"servizio": servizio, "ok": False, "errore": str(ex)[:300]}]
+                s["fatti"][f"{lingua}|{servizio}"] = {"data": adesso.isoformat(), "esiti": e}
+                usciti.add((lingua, servizio, oggi))
+                r += e
             esiti.append((cid, lingua, r))
             print(f"Carosello {lingua.upper()} · {v['titolo'][:50]}: " + ", ".join(
                 f"{e['servizio']} {'ok' if e.get('ok') else 'ERRORE ' + str(e.get('errore'))[:120]}" for e in r))

@@ -109,6 +109,34 @@ def prossimo_slot(lingua, occupati, cfg, dopo=None):
     raise RuntimeError("nessun orario libero nei prossimi 60 giorni")
 
 
+def ore_instagram(lingua, giorno, cfg):
+    """Fra 22/12 (piano Instagram): le ore ("HH", ora del pubblico) in cui un video di quella lingua va ANCHE su
+    Instagram (config pubblica.ritmo_instagram: fasi con dal/al, poi 'dopo'). None = ogni orario (lingua non elencata)."""
+    r = cfg.get("ritmo_instagram") or {}
+    g = giorno.isoformat()
+    fase = next((f for f in r.get("fasi") or [] if f.get("dal", "") <= g <= f.get("al", "9999")), None)
+    if fase is None:
+        if g < min((f.get("dal", "9999") for f in r.get("fasi") or []), default="0000"):
+            return None  # il ritmo non e' ancora cominciato
+        fase = r.get("dopo") or {}
+    if giorno.weekday() >= 5 and "weekend" in fase:  # sabato e domenica hanno orari loro (config pubblica.orari)
+        return (fase["weekend"] or {}).get(lingua)
+    return (fase.get("ore") or {}).get(lingua)
+
+
+def servizi_post(p, cfg):
+    """I social di un post in programma: quelli del post ('solo': recupero, spinta) o tutti; Instagram solo nelle
+    ore del ritmo Instagram di quella lingua (meno Reel ma nelle ore migliori, test 4 contro 2 al giorno)."""
+    servizi = list(p.get("solo") or cfg.get("piattaforme", ["tiktok", "instagram", "youtube"]))
+    if "instagram" in servizi and p.get("quando") and not p.get("solo"):
+        o = (cfg.get("orari") or {}).get(p.get("lingua")) or ORARI.get(p.get("lingua")) or ORARI["en"]
+        t = dt.datetime.fromisoformat(p["quando"]).astimezone(ZoneInfo(o["tz"]))
+        ore = ore_instagram(p.get("lingua"), t.date(), cfg)
+        if ore is not None and f"{t:%H}" not in ore:
+            servizi.remove("instagram")
+    return servizi
+
+
 def url_pubblico(percorso, nome):
     """Mette il video online come asset di una Release GitHub (repo pubblico) e ritorna il link diretto."""
     repo = os.environ.get("MEDIA_REPO") or os.environ["GITHUB_REPOSITORY"]
@@ -1233,7 +1261,7 @@ def main(attesa=0):
                 per_social = {srv: con_copertina(video, copertina_per(g_pub, p["lingua"], video, cfg, nomi=nomi_anteprime(),
                                                                       piattaforma=srv, breve=bool(p.get("breve"))),
                                                  fotogrammi_copertina(srv, cfg))
-                              for srv in (p.get("solo") or cfg.get("piattaforme", ["tiktok", "instagram", "youtube"]))}
+                              for srv in servizi_post(p, cfg)}
             if p.get("gruppo") in tutti:
                 testi = testi_gruppo(tutti[p["gruppo"]], p["lingua"])
             else:
@@ -1247,7 +1275,7 @@ def main(attesa=0):
                                                                    nomi=nomi_anteprime(), piattaforma="tiktok"))
                 except Exception as e:
                     print("   versione lunga TikTok non scaricata:", e)
-            cfg_p = dict(cfg, piattaforme=p["solo"]) if p.get("solo") else cfg  # recupero: solo i social nuovi
+            cfg_p = dict(cfg, piattaforme=servizi_post(p, cfg))  # recupero/spinta: solo i loro social; ritmo Instagram
             risposta = pubblica(video, *testi, cfg_p, lungo=lungo, per_social=per_social)
             voce["yt"] = list(dict.fromkeys(YT_RE.findall(risposta)))
             try:

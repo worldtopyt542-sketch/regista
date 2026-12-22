@@ -121,6 +121,7 @@ Aggiornato: 16 dicembre 2026
 | Numeri veri dalla fonte per ogni canale (lingua x social): YouTube pubblico + Analytics, Instagram insights, TikTok; curva di ogni video (1h, 6h, 24h, 3g, 7g, 30g) ogni ora | ⬜ | src/analista.py, workflow "Numeri veri dei canali" |
 | Orari migliori misurati per lingua e social (views a 24h per ora del pubblico, follower online di Instagram) e riassunto nel resoconto | ⬜ | analista.orari, analista.ore_online, analista.riassunto |
 | Orari misurati che entrano da soli nel planning, temi pesati, /stats sul bot e cruscotto | ⬜ | Fase 3-4 del progetto statistiche (Fra 18/12) |
+| Ritmo Instagram dai numeri veri (Fra 22/12): test 4 contro 2 Reel al giorno, poi IT 3 / ES 2 / EN 2 nelle ore migliori; caroselli IG mar/gio/dom, TikTok ogni giorno | ⬜ | config pubblica.ritmo_instagram, pubblica.servizi_post, caroselli.giorni |
 | Domanda finale nei testi dei post per far commentare (0 commenti nei primi 21 post) | ⬜ | testi_post.DOMANDA |
 | Fonti in due righe corte in fondo al post e una curiosita' extra vera al loro posto (Fra 14/12) | ⬜ | testi_post.fonti_breve, testi_post.bonus, bonus_post.json |
 | Copertine con titolo corto (Fra 14-15/12): mai piu' di 4 righe (titolo riscritto da Gemini o accorciato, poi testo piu' piccolo se servono 5 righe); pannello Instagram sopra il contatore delle views della griglia | ⬜ | copertina.titolo_corto, copertina.MAX_RIGHE, tests/test_copertina_corta.py |
