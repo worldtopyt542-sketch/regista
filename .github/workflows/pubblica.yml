@@ -43,6 +43,7 @@ jobs:
           python-version: "3.12"
       - run: pip install -q requests numpy pillow yt-dlp  # numpy/pillow: copertine rifatte; yt-dlp: link di /linka
       - name: ffmpeg (copertina come primo fotogramma)
+        timeout-minutes: 8  # 22/12: apt bloccato ha fermato il bot per un'ora; cosi' riparte subito il giro dopo
         run: which ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
       - env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
