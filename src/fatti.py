@@ -26,6 +26,23 @@ SUONO_VERO = {"en": "REAL SOUND", "it": "SUONO VERO", "es": "SONIDO REAL", "hi":
 ORGANIZZAZIONI = ("NASA", "ESA/Hubble", "ESA/Webb", "ESO")  # fonti che compaiono nel riquadro "Source" a schermo
 
 
+def ordina_storia(s, voce):
+    """Le storie vanno nell'ordine della scaletta e senza etichette. Lo sceneggiatore a volte le scrive al contrario
+    come un conto alla rovescia ("Beat 5" ... "Beat 1", n120 del 22/12): si rimettono dritte prima di girarle."""
+    if (voce or {}).get("formato") not in ("storia", "whatif"):
+        return s
+    parole = lambda t: {p for p in re.findall(r"\w+", t.lower()) if len(p) > 3 or p.isdigit()}
+    tappe = [parole(v) for v in voce["voci"] if isinstance(v, str)]
+    testi = [parole(f"{it.get('nome') or ''} {it.get('testo') or ''} {it.get('soggetto') or ''}") for it in s["items"]]
+    uguali = lambda t: sum(len(a & b) for a, b in zip(tappe, t))
+    if uguali(testi[::-1]) > uguali(testi):
+        print("   storia scritta al contrario: la rimetto nell'ordine della scaletta")
+        s["items"].reverse()
+    for it in s["items"]:
+        it["label"] = ""
+    return s
+
+
 def soggetti_scaletta(s, voce):
     """I soggetti scritti nella scaletta, "(set soggetto to Moon)", valgono anche se lo sceneggiatore li lascia vuoti
     (lo fa per lune e pianeti): la loro foto vera diventa obbligatoria, senza il video non esce da solo."""
@@ -367,7 +384,8 @@ def tema_scaletta(v):
                 f"Hook idea: {v['gancio']}")
     return (f"{v['titolo']}. FORMAT STORY (not a countdown): ONE single subject told as a story in exactly 5 beats, "
             f"in this order: {'; '.join(v['voci'])}. For every item set \"label\" to \"\" and \"nome\" to a 1-3 word "
-            f"on-screen keyword of that beat. Hook idea: {v['gancio']}")
+            f"on-screen keyword of that beat. The title must keep the meaning of the one given here: do not add claims "
+            f"that are not in the beats (\"secret\", \"untold\"). Hook idea: {v['gancio']}")
 
 
 def prossime(arch, quanti, formato=None, numero=None):
@@ -617,7 +635,7 @@ def main():
                                  spunti=spunti.get(tema), brand=brand, regole=comune.regole_prompt(),
                                  lungo=fcfg.get("tiktok_lungo", True))
             print("  Titolo:", s["titolo"])
-            soggetti_scaletta(s, voce)
+            soggetti_scaletta(ordina_storia(s, voce), voce)
             if voce and voce.get("formato") == "scala":
                 s["scala"] = list(voce["voci"])
             if voce and voce.get("formato") == "suoni":

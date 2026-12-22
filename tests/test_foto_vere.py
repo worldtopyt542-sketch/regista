@@ -210,6 +210,20 @@ class Copertina(unittest.TestCase):
         self.assertEqual(foto_vere.senza_foto(segs, {1: 1}, [], "Drive Through Space"), [])
         self.assertEqual(fatti.soggetti_scaletta({"items": [{}]}, None), {"items": [{}]})
 
+    def test_storia_al_contrario(self):
+        """n120 22/12: "Beat 5 Proxima" per prima, "Beat 1 Moon" per ultima e la scritta "Beat" sopra il titolo."""
+        voce = {"formato": "storia", "voci": ["the Moon, 160 days (set soggetto to Moon)", "the Sun, 171 years", "Proxima Centauri"]}
+        voci = [("Beat 1", "The Moon", "The Moon takes 160 days."), ("Beat 2", "The Sun", "The Sun takes 171 years."),
+                ("Beat 3", "Proxima Centauri", "The nearest star.")]
+        for ordine in (voci, voci[::-1]):
+            s = {"items": [{"label": l, "nome": n, "testo": t} for l, n, t in ordine]}
+            fatti.soggetti_scaletta(fatti.ordina_storia(s, voce), voce)
+            self.assertEqual([it["nome"] for it in s["items"]], ["The Moon", "The Sun", "Proxima Centauri"])
+            self.assertEqual([it["label"] for it in s["items"]], [""] * 3)
+            self.assertEqual(s["items"][0]["soggetto"], "Moon")
+        top = {"items": [{"label": "#5", "nome": "x", "testo": "y"}]}
+        self.assertEqual(fatti.ordina_storia(top, {"formato": "top5", "voci": ["x"]})["items"][0]["label"], "#5")
+
     def test_titolo_lascia_il_posto_alla_foto(self):
         import copertina, tempfile
         with tempfile.TemporaryDirectory() as d:
