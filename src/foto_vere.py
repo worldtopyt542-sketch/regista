@@ -95,6 +95,7 @@ def _con_calma(fai):
     """Esegue una richiesta a Wikimedia rispettandone i limiti: pausa fra le richieste e attesa quando lo chiede."""
     if len(_rinunce) >= 2:
         raise Occupato("Wikimedia non risponde, saltata fino a fine giro")
+    lunga = False
     for attesa in (*ATTESE, None):
         with _turno:
             time.sleep(max(0.0, _ultima[0] + PAUSA - time.monotonic()))
@@ -110,6 +111,10 @@ def _con_calma(fai):
                     raise
                 chiesta = str((getattr(e, "headers", None) or {}).get("Retry-After") or "")
                 attesa = min(max(attesa, int(chiesta) if chiesta.isdigit() else 0), 120)
+                if attesa > 60 and lunga:  # gia' aspettato a lungo una volta: si lascia stare
+                    _rinunce.append(str(e))
+                    raise
+                lunga = attesa > 60
             finally:
                 _ultima[0] = time.monotonic()
         print(f"   Wikimedia chiede calma: riprovo fra {attesa} s")
@@ -168,12 +173,13 @@ def da_nasa(cerca):
     return out
 
 
-def candidate(soggetto, usati=()):
-    """Le foto libere che nominano il soggetto, dalla fonte piu' precisa: Wikipedia, NASA, Commons (alternate)."""
+def candidate(soggetto, usati=(), giro=0):
+    """Le foto libere che nominano il soggetto. Giro 0: solo quella della voce di Wikipedia, che quasi sempre basta (una
+    foto da scaricare invece di sei: Wikimedia limita le richieste). Giro 1: NASA e ricerca su Commons, alternate."""
     nome, chiarimento = parti(soggetto)
     ricerca = f"{nome} {chiarimento}".strip()
-    liste = []
-    for cerca in (lambda: da_wikipedia(soggetto), lambda: da_nasa(ricerca), lambda: da_commons(ricerca)):
+    liste = [] if giro == 0 else [[]]
+    for cerca in ((lambda: da_wikipedia(soggetto),) if giro == 0 else (lambda: da_nasa(ricerca), lambda: da_commons(ricerca))):
         try:
             liste.append([c for c in cerca() if nominato(soggetto, c["testo"]) and c["id"] not in usati
                           and (not c.get("w") or basta(c["w"], c["h"]))])
@@ -262,18 +268,12 @@ def _scarica(c, base, piccola=None):
     return None
 
 
-def scegli(soggetto, chiave, cartella, nome, tema="", usati=()):
-    """Cerca il soggetto e fa scegliere a Gemini la foto giusta. Ritorna (jpg, info) o (None, None). Senza la
-    conferma di Gemini la foto non si usa: mostrare la persona sbagliata e' peggio che non mostrarla."""
-    if not (soggetto or "").strip() or not chiave:
-        return None, None
-    memo = (normale(soggetto), tuple(sorted(usati)))
-    if memo in GIA_VISTE and (GIA_VISTE[memo][0] is None or os.path.exists(GIA_VISTE[memo][0])):
-        return GIA_VISTE[memo]
+def _giudica(soggetto, cand, chiave, cartella, nome, tema):
+    """Scarica le candidate e chiede a Gemini quale mostra davvero il soggetto. (jpg, info, quante viste)."""
     from PIL import Image
     import scrittore
     pronte, commons = [], 0
-    for c in candidate(soggetto, usati):
+    for c in cand:
         if c["id"].startswith("commons:"):
             commons += 1
             if commons > MAX_COMMONS:
@@ -305,8 +305,27 @@ def scegli(soggetto, chiave, cartella, nome, tema="", usati=()):
                 esito = jpg, {**c, "viso": viso, "tipo": "vicina" if r.get("tipo") == "vicina" else "foto"}
         except Exception as e:
             print(f"   foto vere: scelta non riuscita ({str(e)[:100]})")
+    return (*esito, len(pronte))
+
+
+def scegli(soggetto, chiave, cartella, nome, tema="", usati=()):
+    """Cerca il soggetto e fa scegliere a Gemini la foto giusta. Ritorna (jpg, info) o (None, None). Senza la
+    conferma di Gemini la foto non si usa: mostrare la persona sbagliata e' peggio che non mostrarla."""
+    if not (soggetto or "").strip() or not chiave:
+        return None, None
+    memo = (normale(soggetto), tuple(sorted(usati)))
+    if memo in GIA_VISTE and (GIA_VISTE[memo][0] is None or os.path.exists(GIA_VISTE[memo][0])):
+        return GIA_VISTE[memo]
+    esito, viste = (None, None), 0
+    for giro in (0, 1):
+        jpg, info, n = _giudica(soggetto, candidate(soggetto, usati, giro), chiave, cartella, f"{nome}_{giro}", tema)
+        viste += n
+        if jpg and (not esito[0] or info["tipo"] == "foto"):
+            esito = jpg, info
+        if esito[0] and esito[1]["tipo"] == "foto":
+            break  # e' proprio lui: non serve cercare altro
     print(f"   foto vera di {soggetto}: " + (f"{esito[1]['titolo'][:70]} [{esito[1]['licenza']}, {esito[1]['tipo']}]"
-                                             if esito[1] else f"nessuna adatta su {len(pronte)} candidate"))
+                                             if esito[1] else f"nessuna adatta su {viste} candidate"))
     GIA_VISTE[memo] = esito
     return esito
 

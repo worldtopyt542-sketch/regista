@@ -50,8 +50,8 @@ class Soggetto(unittest.TestCase):
         with mock.patch.object(foto_vere, "da_wikipedia", return_value=[]), \
                 mock.patch.object(foto_vere, "da_nasa", side_effect=RuntimeError("giu'")), \
                 mock.patch.object(foto_vere, "da_commons", return_value=[piccola, altra, buona]):
-            self.assertEqual([c["id"] for c in foto_vere.candidate("Laika")], ["commons:7"])
-            self.assertEqual(foto_vere.candidate("Laika", {"commons:7"}), [])
+            self.assertEqual([c["id"] for c in foto_vere.candidate("Laika", giro=1)], ["commons:7"])
+            self.assertEqual(foto_vere.candidate("Laika", {"commons:7"}, 1), [])
 
     def _scegli(self, risposta):
         import scrittore
@@ -67,6 +67,21 @@ class Soggetto(unittest.TestCase):
         self.assertEqual(self._scegli({"return_value": {"scelta": 1, "tipo": "foto", "viso_x": 0.4, "viso_y": 2}})["viso"], [0.4, 1.0])
         self.assertIsNone(self._scegli({"return_value": {"scelta": 0}}))
         self.assertIsNone(self._scegli({"side_effect": RuntimeError("quota")}))
+
+
+class Giri(unittest.TestCase):
+    def _giri(self, *esiti):
+        foto_vere.GIA_VISTE.clear()
+        with mock.patch.object(foto_vere, "candidate", return_value=[]), \
+                mock.patch.object(foto_vere, "_giudica", side_effect=list(esiti)) as g:
+            return foto_vere.scegli("Laika", "k", "/tmp", "x")[1], g.call_count
+
+    def test_si_ferma_alla_foto_vera(self):
+        foto = {"tipo": "foto", "titolo": "a", "licenza": "CC0"}
+        vicina = {**foto, "tipo": "vicina"}
+        self.assertEqual(self._giri(("a", foto, 1)), (foto, 1))
+        self.assertEqual(self._giri(("a", vicina, 1), ("b", foto, 3)), (foto, 2))
+        self.assertEqual(self._giri(("a", vicina, 1), (None, None, 3)), (vicina, 2))
 
 
 class Miniature(unittest.TestCase):
