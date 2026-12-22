@@ -1,7 +1,7 @@
 # Regole del progetto (per Claude)
 - Rispondi in italiano. Domande all'utente: brevi, sempre a scelta multipla (A, B, C, D...).
 - Risparmia token: niente spiegazioni lunghe, agisci.
-- Tema: Planet Off Scale = SOLO universo e spazio profondo (buchi neri, galassie, stelle, pianeti, lune, lanci e missioni). Niente animali/natura: deciso il 09/12. SOLO video YouTube Creative Commons BY (licenza verificata da `scopri.verifica`, anche per i link manuali) o NASA pubblico dominio / ESA-Hubble, ESA-Webb, ESO (CC BY 4.0) / Pixabay / Pexels. Credito con autore, link e licenza sempre (`comune.attribuzione`). GTA abbandonato: non riproporlo.
+- Tema: Planet Off Scale = SOLO universo e spazio profondo (buchi neri, galassie, stelle, pianeti, lune, lanci e missioni). Niente animali/natura: deciso il 09/12. SOLO video YouTube Creative Commons BY (licenza verificata da `scopri.verifica`, anche per i link manuali) o NASA pubblico dominio / ESA-Hubble, ESA-Webb, ESO (CC BY 4.0) / Pixabay / Pexels / Wikimedia Commons solo pubblico dominio, CC0 o CC BY (mai SA, NC, ND: `foto_vere.licenza`). Credito con autore, link e licenza sempre (`comune.attribuzione`). GTA abbandonato: non riproporlo.
 - Prodotto replicabile: brand kit in `config.json` -> `brand`, letto da `src/comune.py`. Niente nome del canale scritto nel codice. Catalogo format: `FORMAT.md`.
 - Format: Clip (`src/clipper.py`, notte), Top 5 (`src/top5.py`, dentro il clipper), Off Scale Facts (`src/fatti.py`, workflow "Off Scale Facts"), Caroselli a slide IG/TikTok (`src/caroselli.py`, workflow "Caroselli").
 - Look di default (Jaja, 09/12; vale per i video nuovi e per quelli rifatti, non tornare indietro):
@@ -15,6 +15,7 @@
   - Testo alternativo (Fra 22/12, `src/accessibile.py`): ogni slide dei caroselli Instagram ha l'alt text vero nella lingua del canale; per i video il campo non esiste, quindi riga "👁 Nel video si vede: ..." in fondo al testo (`pubblica.descrizione_video`).
   - Top 5: nella classifica laterale solo il numero per le posizioni non svelate, mai "???".
   - Copertine (`src/copertina.py`, Fra 11/12): logo e titolo dentro il centro 3:4 (y 240-1680), cosi' si leggono sia nei Reel sia nella griglia del profilo Instagram.
+  - Foto vere (Fra 22/12, `src/foto_vere.py`): se il video o il carosello nomina una persona, un animale, una missione o un oggetto (`soggetto`) si vede la SUA foto, intera su sfondo sfocato, mai un sosia; lo `scienziato` della scoperta entra in un cartellino con ritratto e nome quando la voce lo dice. Sceglie Gemini fra le foto con licenza controllata; senza conferma la foto non si usa.
   - Una copertina per social (Fra 12/12), mai la stessa ovunque: `copertina.PIATTAFORME` (instagram / tiktok / youtube) e il Pubblicatore carica un file per social con la sua copertina in testa (`pubblica.copertina_per`).
   - Su Telegram solo video col look di oggi (Fra, 10/12): `pubblica.look_dal` (UTC). Se il look cambia di nuovo, spostala alla data del primo video col look nuovo.
 - Rifare video vecchi: si rifanno per numero della scaletta (stessi soggetti, look nuovo), workflow "Off Scale Facts" con `numero` + `poi` + `blocco` (si rilancia da solo); i file vecchi escono dalla Release solo se c'e' il nuovo. I contenuti dei video vecchi piacevano: si cambia solo la grafica.

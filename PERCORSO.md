@@ -61,6 +61,7 @@ Aggiornato: 16 dicembre 2026
 | Niente clip sgranate: ritaglio 9:16 >= 1080 px, Gemini scarta lo sfocato, nebulosa generata come riserva | ✅ | fonti.nitida, animazione.py |
 | Look variato: palette, cornice semitrasparente, riquadro fonte, copertine, avatar, voci e musiche a rotazione | ✅ | da scegliere su Telegram |
 | Foto NASA ad alta risoluzione (Hubble, Webb) come clip con zoom | ✅ | fonti.nasa_foto |
+| Foto vere di persone, animali, missioni e scienziati nominati nel video (Fra 22/12), licenza controllata foto per foto | ⬜ | src/foto_vere.py, da vedere sul rifacimento del n. 97 |
 | Visualizzazioni NASA SVS in 1080p-4K (pubblico dominio) | ⬜ | codice pronto (fonti.svs), da provare su Actions |
 | Pianeti 3D generati da noi come riserva per i temi sui pianeti | ⬜ | codice pronto (pianeti.py), da provare su Actions |
 | Repository pubblico (Actions gratis senza limiti), stato del bot cifrato sul ramo stato e storia in chiaro cancellata | ⬜ | secret STATO_CHIAVE + workflow "Cifra lo stato", .github/cifra-stato.sh |

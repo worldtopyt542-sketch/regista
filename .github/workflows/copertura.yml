@@ -2,12 +2,16 @@ name: Controlla i filmati della scaletta
 
 on:
   workflow_dispatch:
+    inputs:
+      soggetti:
+        description: "Prova le foto vere di questi soggetti (separati da ;), es. Laika; Ham (chimpanzee). Vuoto = controlla la scaletta"
+        default: ""
   push:
     branches: [main]
     paths: [scaletta.json]
 
 permissions:
-  contents: read
+  contents: write  # il foglio di prova va nella Release anteprime
 
 jobs:
   controlla:
@@ -18,7 +22,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Prova le foto vere (src/foto_vere.py)
+        if: github.event.inputs.soggetti != ''
+        env:
+          SOGGETTI: ${{ github.event.inputs.soggetti }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          PYTHONUNBUFFERED: "1"
+        run: |
+          pip install -q numpy pillow requests
+          python src/foto_vere.py
+          if [ -f copertura/prova_foto_vere.jpg ]; then gh release upload anteprime copertura/prova_foto_vere.jpg --clobber; fi
       - name: Cerca i filmati di ogni voce (NASA, Pixabay, Pexels)
+        if: github.event.inputs.soggetti == '' || github.event_name == 'push'
         env:
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}

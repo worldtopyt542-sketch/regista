@@ -637,7 +637,8 @@ def orizzontale(path):
         return False
 
 
-SPAZIO = ("nasa", "esa", "svs", "nasafoto")  # NASA video, ESA/Hubble/Webb/ESO, NASA SVS, foto NASA
+SPAZIO = ("nasa", "esa", "svs", "nasafoto")  # (poi "commons": foto libere di Wikimedia Commons, foto_vere.py)
+# NASA video, ESA/Hubble/Webb/ESO, NASA SVS, foto NASA
 STOCK = ("pexels", "pixabay")
 
 
@@ -647,7 +648,8 @@ def ordine_fonti(fonte_preferita, n):
     def ruota(lista):
         k = n % len(lista)
         return list(lista[k:] + lista[:k])
-    return ruota(SPAZIO) + ruota(STOCK) if fonte_preferita == "nasa" else ruota(STOCK) + ruota(SPAZIO)
+    commons = ["commons"]  # prima di arrendersi a un'immagine generata: una foto libera che nomina il soggetto
+    return ruota(SPAZIO) + commons + ruota(STOCK) if fonte_preferita == "nasa" else ruota(STOCK) + commons + ruota(SPAZIO)
 
 
 def _trova_clip(query, fonte_preferita, usati, chiavi, cartella, n, tema=""):
@@ -655,7 +657,7 @@ def _trova_clip(query, fonte_preferita, usati, chiavi, cartella, n, tema=""):
     Le clip NASA (spesso con titoli, loghi, conferenze stampa) passano dal controllo di Gemini: fino a 4 candidate."""
     ordine = ordine_fonti(fonte_preferita, n)
     for f in ordine:
-        for _ in range(4 if f == "nasa" and chiavi.get("gemini") else 3 if f in ("nasafoto", "esa", "svs") else 1):
+        for _ in range(4 if f == "nasa" and chiavi.get("gemini") else 3 if f in ("nasafoto", "esa", "svs") else 2 if f == "commons" else 1):
             if f in SPENTE:
                 break
             try:
@@ -667,6 +669,9 @@ def _trova_clip(query, fonte_preferita, usati, chiavi, cartella, n, tema=""):
                     info = svs(query, usati)
                 elif f == "nasafoto":
                     info = nasa_foto(query, usati)
+                elif f == "commons":
+                    import foto_vere
+                    info = foto_vere.generica(query, usati)
                 elif f == "pexels":
                     info = pexels(query, usati, chiavi.get("pexels"))
                 else:
