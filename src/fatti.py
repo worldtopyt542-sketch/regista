@@ -271,7 +271,7 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
     editor.LOOK = None
     editor.TESTA_BARRA = "stella"
     if not out:
-        raise RuntimeError("nessuna lingua pronta: testi o voce nella lingua sbagliata")
+        raise RuntimeError("nessuna lingua pronta: voce non disponibile, o testi e voce nella lingua sbagliata")
     return out, crediti, lunghi
 
 
@@ -622,7 +622,7 @@ def main():
                                         for cod, (t, v, ok) in versioni.items()},
                                (f"✏️ Modifica {rif['modifica']} di \"{rif['gruppo'].get('titolo')}\". Correzioni applicate:\n"
                                 + "\n".join(f"• {c}" for c in rif["correzioni"]) + "\n\n" if rif else "")
-                               + (f"⚠️ Senza {', '.join(saltate)}: traduzione o voce non nella lingua giusta, da rifare\n\n" if saltate else "")
+                               + (f"⚠️ Senza {', '.join(saltate)}: traduzione o voce non riuscita, da rifare\n\n" if saltate else "")
                                + "🔎 Fonti da controllare prima di approvare:\n" + controlli + "\n\nVariante di prova: " + prova
                                + (f"\n📱 TikTok: versione lunga ({', '.join(c.upper() for c in lunghi if ':' not in c)}), oltre 60 s" if any(':' not in c for c in lunghi) else "")
                                + (f"\n⏱️ Versione corta da ~30 s ({', '.join(c.split(':')[0].upper() for c in lunghi if c.endswith(':breve'))}), esce alternata" if any(c.endswith(':breve') for c in lunghi) else ""),
