@@ -75,6 +75,22 @@ class Caroselli(unittest.TestCase):
         self.assertLess(px, 40)  # ombra nera al centro
         self.assertGreater(max(im.convert("L").getdata()), 200)  # disco luminoso
 
+    def test_stelle_di_neutroni_disegnate(self):  # 22/12: il carosello n008 aveva copertina e slide solo con le stelline
+        for t in ("5 Wildest Facts About Neutron Stars", "Le stelle di neutroni", "Una pulsar", "Estrellas de neutrones"):
+            self.assertTrue(c.e_stella_neutroni(t), t)
+        self.assertFalse(c.e_stella_neutroni("The Sun is a star"))
+        slide = [("Kilonova", "neutron star collision"), ("Magnetar", "magnetar"), ("Pulsar", "pulsar"), ("Teaspoon", "dense matter")]
+        car = {"titolo": "5 Facts About Neutron Stars", "slide": [{"nome": n, "query": q, "testo": "x"} for n, q in slide]}
+        with mock.patch.object(c, "foto_nasa", side_effect=AssertionError("niente foto")):
+            foto, crediti = c.immagini(car, {"n": 8, "titolo": "Neutron stars"}, "/tmp")
+        self.assertEqual(crediti, [])
+        self.assertEqual([foto[i].split(":")[2] for i in range(4)], ["kilonova", "campo", "fari", "vicina"])
+        self.assertTrue(all(s["credito"] == "illustrazione" for s in car["slide"]))
+        for k, f in foto.items():
+            im = c.sfondo(f, 216, 270)
+            self.assertEqual(im.size, (216, 270))
+            self.assertGreater(im.convert("L").crop((40, 20, 180, 120)).getextrema()[1], 230, f)  # la stella si vede, in alto
+
     def test_foto_controllate(self):  # 22/12: in copertina era finita la foto di una pagina con scritte in inglese
         def scarica(url, dest, max_mb=200):
             Image.new("RGB", (1200, 1500), (40, 60, 90)).save(dest, "JPEG")
