@@ -346,7 +346,7 @@ def sfondo_pulito(titoli, out, seme=0, cat=""):
     nome = soggetto(titoli, cat)
     if nome == "black hole":
         import caroselli
-        caroselli.buco_nero(2900, 1500, seme).crop((0, 0, W, H)).save(out)  # centro a circa 3/4 della larghezza
+        caroselli.buco_nero(W, 1500, seme, centro=0.75).crop((0, 0, W, H)).save(out)  # 1500: centro a meta' altezza
         return out
     if nome:
         anelli = pianeti.PIANETI[nome][2]

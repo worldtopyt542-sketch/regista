@@ -162,6 +162,7 @@ Piano di Fra del 12/12 (doc "Piano di monetizzazione Planet Off Scale"): TikTok 
 | Account TikTok EN e IT personali (non Business), TikTok IT sbloccato | ⬜ | in app |
 | Format "Lungo" YouTube: compilation 16:9 settimanale dai Facts gia' fatti | ✅ | src/lungo.py, primo giro 13/12: EN 12 min, IT e ES 13 min, HI 7 min (Release lunghi), giro della domenica 9:17 UTC; categoria scelta per lingua |
 | Lungo: capitoli tradotti nella lingua del video, miniatura e intro senza spoiler (pianeta 3D o nebulosa nostra, testo corto) | ✅ | lungo.traduci_titoli, lungo.sfondo_pulito, lungo.copertina |
+| Lungo: fuori i capitoli con voce o testi in un'altra lingua, descrizione entro il limite di YouTube, miniatura col soggetto giusto | ✅ | lungo.capitolo_ok, lungo.crediti_brevi, lungo.soggetto |
 | Pagina link in bio con affiliazioni spazio | ✅ | src/link_bio.py -> docs/link/<lingua>.html, config link_bio; a mano: tag Amazon Associates e GitHub Pages da /docs |
 | AdSense, modulo fiscale USA, pagamenti TikTok | ⬜ | a mano |
 | Piu' uscite al giorno (EN 5, IT/ES 4) per arrivare prima alle soglie | ✅ | pubblica.orari |
