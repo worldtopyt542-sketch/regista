@@ -660,6 +660,10 @@ def giro(st, cfg_pub, adesso=None, cfg=None):
     adesso = adesso or dt.datetime.now(dt.timezone.utc)
     oggi = adesso.strftime("%Y-%m-%d")
     stato = st.setdefault("caroselli", {})
+    for s in stato.values():  # fermati dal limite di richieste di Buffer: non sono usciti, si riprova
+        for l in [l for l, e in (s.get("fatti") or {}).items() if e.get("esiti") and all(
+                not x.get("ok") and ("Too many requests" in str(x.get("errore")) or x.get("attesa")) for x in e["esiti"])]:
+            s["fatti"].pop(l)
     usciti = {(l, e.get("data", "")[:10]) for s in stato.values() for l, e in (s.get("fatti") or {}).items()}
     esiti = []
     for cid, car in sorted(carica_tutti().items()):
@@ -673,7 +677,7 @@ def giro(st, cfg_pub, adesso=None, cfg=None):
         for lingua, v in car["lingue"].items():
             if lingua in s["fatti"] or (lingua, oggi) in usciti or not orario_ok(lingua, adesso, cfg):
                 continue
-            if not v.get("instagram"):
+            if not v.get("instagram") or pubblica.fermo(st, lingua, adesso):
                 continue
             if not comune.lingua_ok(" ".join([v.get("titolo", ""), v.get("descrizione", ""), v.get("domanda", ""),
                                              v.get("testo_slide", "")]), lingua):
@@ -691,8 +695,11 @@ def giro(st, cfg_pub, adesso=None, cfg=None):
                     r += buffer.pubblica_carosello(v.get(servizio) or v["instagram"], titolo, testo, [servizio],
                                                    pubblica.canali_lingua(lingua, cfg_pub))
                 except Exception as e:
-                    r.append({"servizio": servizio, "ok": False, "errore": str(e)[:300]})
+                    r.append({"servizio": servizio, "ok": False, "errore": str(e)[:300],
+                              **({"attesa": e.attesa} if isinstance(e, buffer.LimiteBuffer) else {})})
             s["fatti"][lingua] = {"data": adesso.isoformat(), "esiti": r}
+            if any(e.get("attesa") for e in r):
+                pubblica.ferma(st, lingua, max(e.get("attesa") or 0 for e in r), adesso)
             usciti.add((lingua, oggi))
             esiti.append((cid, lingua, r))
             print(f"Carosello {lingua.upper()} · {v['titolo'][:50]}: " + ", ".join(
