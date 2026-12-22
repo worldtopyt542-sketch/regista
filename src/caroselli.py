@@ -684,9 +684,9 @@ def foto_nasa(c, cartella, chiave=None):
         try:
             sogg = c["slide"][k].get("soggetto") if k != "copertina" else ""
             jpg, info = foto_vere.scegli(sogg, chiave, cartella, f"c{k}", c["slide"][k]["testo"], usati) if sogg else (None, None)
-            if jpg:  # foto intera in alto (il testo della slide sta sotto), su sfondo sfocato
+            if jpg:  # a tutta larghezza in alto, il testo della slide sta sotto (y 285-1635 = la parte che resta su Instagram)
                 usati.add(info["id"])
-                foto[k] = foto_vere.componi(jpg, os.path.join(cartella, f"foto_{k}.jpg"), (1080, 620, 725))
+                foto[k] = foto_vere.componi(jpg, os.path.join(cartella, f"foto_{k}.jpg"), info, (0, 1300), (400, 1000))
                 crediti.append(info["fonte"])
                 c["slide"][k]["credito"] = info["credito"]
                 continue

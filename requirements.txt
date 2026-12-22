@@ -4,3 +4,4 @@ yt-dlp
 faster-whisper
 numpy
 pillow
+onnxruntime
