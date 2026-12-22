@@ -149,7 +149,7 @@ Milestone decisa da Fra il 12/12: per ora si resta su Buffer, poi software nostr
 | YouTube diretto attivo (codice pronto) | ⬜ | src/youtube_diretto.py, secret YT_*, pubblica.diretto |
 | Codice diretto per YouTube, Instagram e TikTok + collega.py per canale | ✅ | PUBBLICATORE.md, src/diretto.py |
 | Instagram diretto (Graph API, account Business, app in modalita' sviluppo) | ⬜ | codice pronto, servono app Meta e IG_TOKEN_* |
-| Audit YouTube chiesto (senza audit i video API restano privati) | ⬜ | modulo yt_api_form |
+| Audit YouTube: non serve piu', dal 02/11/2026 i video caricati via API sono pubblici anche senza | ✅ | developers.google.com/youtube/v3/revision_history |
 | Insight veri per post (views, salvataggi, reach) da YouTube e Instagram dentro statistiche.json | ⬜ | src/statistiche.py |
 | TikTok diretto dopo l'audit di TikTok (senza audit i post escono solo privati) | ⬜ | serve sito + privacy policy |
 | Buffer gratuito nei limiti: letture a blocchi, coda YouTube (1 video ogni 24 ore per canale), recupero dei video persi | ✅ | src/buffer.py, pubblica.giro_youtube, PR 198 |
