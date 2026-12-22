@@ -88,31 +88,45 @@ def _scheda(p):
 PAUSA = 2.5              # secondi fra due richieste a Wikimedia: una alla volta, senza raffiche
 ATTESE = (10, 30)        # se risponde "troppe richieste" o "ricerca occupata" si aspetta e si riprova
 _ultima, _turno = [0.0], threading.Lock()
-_rinunce = []            # richieste fallite anche dopo tutte le attese: alla seconda si lascia stare per tutto il giro
+RIPOSO = 600             # dopo due rinunce quel servizio si lascia stare per 10 minuti, non per tutto il giro (22/12: la
+#                          ricerca di Commons occupata nel primo video aveva tolto Laika da quelli dopo)
+_rinunce = {}            # servizio ("ricerca", "schede", "immagini") -> istanti delle ultime rinunce
+_saltate = [0]           # quante richieste sono andate a vuoto perche' il sito era occupato (vedi scegli)
 
 
-def _con_calma(fai):
-    """Esegue una richiesta a Wikimedia rispettandone i limiti: pausa fra le richieste e attesa quando lo chiede."""
-    if len(_rinunce) >= 2:
-        raise Occupato("Wikimedia non risponde, saltata fino a fine giro")
+class Occupato(RuntimeError):
+    pass
+
+
+def _rinuncia(servizio):
+    _rinunce.setdefault(servizio, []).append(time.monotonic())
+    _saltate[0] += 1
+
+
+def _con_calma(fai, servizio="schede", attese=None):
+    """Esegue una richiesta a Wikimedia rispettandone i limiti: pausa fra le richieste e attesa quando lo chiede.
+    Ogni servizio ha le sue rinunce: se la ricerca e' occupata, voci di Wikipedia e immagini si provano lo stesso."""
+    adesso = time.monotonic()
+    _rinunce[servizio] = [t for t in _rinunce.get(servizio, []) if adesso - t < RIPOSO]
+    if len(_rinunce[servizio]) >= 2:
+        _saltate[0] += 1
+        raise Occupato(f"Wikimedia ({servizio}) occupata, la riprovo fra qualche minuto")
     lunga = False
-    for attesa in (*ATTESE, None):
+    for attesa in (*(ATTESE if attese is None else attese), None):
         with _turno:
             time.sleep(max(0.0, _ultima[0] + PAUSA - time.monotonic()))
             try:
                 esito = fai()
-                _rinunce.clear()
+                _rinunce[servizio] = []
                 return esito
             except (urllib.error.HTTPError, Occupato) as e:
                 if getattr(e, "code", 429) not in (429, 503):
                     raise
-                if attesa is None:
-                    _rinunce.append(str(e))
-                    raise
                 chiesta = str((getattr(e, "headers", None) or {}).get("Retry-After") or "")
-                attesa = min(max(attesa, int(chiesta) if chiesta.isdigit() else 0), 120)
-                if attesa > 60 and lunga:  # gia' aspettato a lungo una volta: si lascia stare
-                    _rinunce.append(str(e))
+                if attesa is not None:
+                    attesa = min(max(attesa, int(chiesta) if chiesta.isdigit() else 0), 120)
+                if attesa is None or (attesa > 60 and lunga):  # finite le prove, o gia' aspettato a lungo una volta
+                    _rinuncia(servizio)
                     raise
                 lunga = attesa > 60
             finally:
@@ -121,11 +135,7 @@ def _con_calma(fai):
         time.sleep(attesa)
 
 
-class Occupato(RuntimeError):
-    pass
-
-
-def _wiki(base, par):
+def _wiki(base, par, attese=None):
     """Risposta JSON di Wikipedia/Commons. Un errore dentro una risposta 200 (ricerca occupata) non passa per 'zero foto'."""
     def fai():
         req = urllib.request.Request(base + "?" + urllib.parse.urlencode(par), headers=fonti.UA)
@@ -135,13 +145,13 @@ def _wiki(base, par):
             codice = str(d["error"].get("code"))
             raise (Occupato if "busy" in codice or "maxlag" in codice or "ratelimit" in codice else RuntimeError)(codice)
         return d
-    return _con_calma(fai)
+    return _con_calma(fai, "ricerca" if par.get("generator") == "search" else "schede", attese)
 
 
-def _commons(**p):
+def _commons(attese=None, **p):
     par = {"action": "query", "format": "json", "prop": "imageinfo", "iiprop": "url|size|extmetadata",
            "iiurlwidth": 1920, "iiextmetadatalanguage": "en", **p}
-    pagine = (_wiki(COMMONS, par).get("query") or {}).get("pages") or {}
+    pagine = (_wiki(COMMONS, par, attese).get("query") or {}).get("pages") or {}
     return [s for s in map(_scheda, sorted(pagine.values(), key=lambda x: x.get("index", 0))) if s]
 
 
@@ -153,8 +163,8 @@ def da_wikipedia(soggetto):
     return _commons(titles="|".join("File:" + n for n in nomi)) if nomi else []
 
 
-def da_commons(cerca, quanti=20):
-    return _commons(generator="search", gsrnamespace=6, gsrlimit=quanti, gsrsearch=cerca + " filetype:bitmap")
+def da_commons(cerca, quanti=20, attese=None):
+    return _commons(attese, generator="search", gsrnamespace=6, gsrlimit=quanti, gsrsearch=cerca + " filetype:bitmap")
 
 
 def da_nasa(cerca):
@@ -205,7 +215,7 @@ def basta(w, h, riquadro=RIQUADRO):
 def generica(query, usati):
     """Fonte in piu' per le scene senza un nome proprio (fonti._trova_clip): una foto libera di Commons che contiene
     tutte le parole della ricerca, grande abbastanza per il 9:16 pieno. Il contenuto lo controlla poi Gemini."""
-    for c in da_commons(query):
+    for c in da_commons(query, attese=()):  # senza aspettare: qui ci sono altre fonti
         if c["id"] not in usati and nominato(query, c["testo"]) and fonti.altezza_utile(c["w"], c["h"]) >= fonti.MIN_FOTO \
                 and not any(p in c["testo"].lower() for p in fonti.NO_FOTO):
             grande = c["src"]
@@ -229,6 +239,7 @@ screenshot, a collage, a drawing or AI-generated picture passed off as a photo, 
 "viso_x" and "viso_y": centre of the subject's face (or of the subject) in the chosen photo, from 0.0 to 1.0.
 Reply JSON only: {{"scelta": 0, "tipo": "foto", "viso_x": 0.5, "viso_y": 0.5}}"""
 
+DA_RIPROVARE = set()  # soggetti senza foto solo perche' il sito era occupato
 GIA_VISTE = {}  # (soggetto, foto escluse) -> scelta: stesso soggetto due volte nel giro = una sola ricerca
 
 
@@ -250,7 +261,7 @@ def _scarica(c, base, piccola=None):
         grezza = base + ".orig"
         try:
             scarica = lambda: fonti.scarica(src, grezza, max_mb=40)
-            _con_calma(scarica) if wiki else scarica()
+            _con_calma(scarica, "immagini") if wiki else scarica()
             with Image.open(grezza) as im:
                 im = ImageOps.exif_transpose(im).convert("RGB")
                 if not piccola and not basta(*im.size):
@@ -316,7 +327,7 @@ def scegli(soggetto, chiave, cartella, nome, tema="", usati=()):
     memo = (normale(soggetto), tuple(sorted(usati)))
     if memo in GIA_VISTE and (GIA_VISTE[memo][0] is None or os.path.exists(GIA_VISTE[memo][0])):
         return GIA_VISTE[memo]
-    esito, viste = (None, None), 0
+    esito, viste, prima = (None, None), 0, _saltate[0]
     for giro in (0, 1):
         jpg, info, n = _giudica(soggetto, candidate(soggetto, usati, giro), chiave, cartella, f"{nome}_{giro}", tema)
         viste += n
@@ -326,8 +337,60 @@ def scegli(soggetto, chiave, cartella, nome, tema="", usati=()):
             break  # e' proprio lui: non serve cercare altro
     print(f"   foto vera di {soggetto}: " + (f"{esito[1]['titolo'][:70]} [{esito[1]['licenza']}, {esito[1]['tipo']}]"
                                              if esito[1] else f"nessuna adatta su {viste} candidate"))
-    GIA_VISTE[memo] = esito
+    if esito[0] or _saltate[0] == prima:
+        GIA_VISTE[memo] = esito
+    else:  # il sito era occupato: non vuol dire che la foto non c'e'
+        DA_RIPROVARE.add(normale(soggetto))
     return esito
+
+
+ATTESE_VIDEO = (60, 240, 600)  # se Wikimedia era occupata si riprova dopo 1, 4 e 10 minuti: il giro dura ore
+
+
+def del_video(segs, chiave, cartella):
+    """Tutte le foto vere di un video, cercate prima di ogni altra clip. Ritorna (soggetti, scienziati, mancanti):
+    {numero della scena: (jpg, info)} per i soggetti a tutto schermo e per i cartellini; mancanti = soggetti senza
+    foto perche' il sito e' rimasto occupato fino alla fine."""
+    da_fare = []
+    for n, seg in enumerate(segs):
+        if seg.get("soggetto"):
+            da_fare.append(("s", n, seg["soggetto"], f"{seg['label']} {seg['testo']}".strip()))
+        nome = seg.get("scienziato")
+        if nome and normale(nome) != parti(seg.get("soggetto"))[0]:  # se il soggetto e' lui, e' gia' a tutto schermo
+            da_fare.append(("p", n, nome, f"{seg['testo']} {seg.get('extra', '')}"))
+    trovate, viste = {}, set()
+    for attesa in (*ATTESE_VIDEO, None):
+        restano = []
+        for tipo, n, nome, tema in da_fare:
+            DA_RIPROVARE.discard(normale(nome))
+            try:
+                jpg, info = scegli(nome, chiave, cartella, f"{tipo}{n}", tema, viste)
+            except Exception as e:
+                print(f"   foto vera di {nome} non riuscita: {str(e)[:150]}")
+                continue
+            if jpg:
+                viste.add(info["id"])
+                trovate[tipo, n] = jpg, info
+            elif normale(nome) in DA_RIPROVARE:
+                restano.append((tipo, n, nome, tema))
+        da_fare = restano
+        if not da_fare or attesa is None:
+            break
+        print(f"   Wikimedia occupata: riprovo fra {attesa // 60} min per {', '.join(x[2] for x in da_fare)}")
+        time.sleep(attesa)
+        _rinunce.clear()
+    return ({n: v for (t, n), v in trovate.items() if t == "s"}, {n: v for (t, n), v in trovate.items() if t == "p"},
+            [x[2] for x in da_fare if x[0] == "s"])
+
+
+def senza_foto(segs, soggetti, mancanti, titolo):
+    """Soggetti per cui il video non deve uscire da solo: quelli non cercati fino in fondo e chi da' il titolo al video."""
+    fuori = list(mancanti)
+    for n, seg in enumerate(segs):
+        nome = seg.get("soggetto")
+        if nome and n not in soggetti and nominato(nome, titolo):
+            fuori.append(nome)
+    return list(dict.fromkeys(fuori))
 
 
 def componi(jpg, dest, riquadro=RIQUADRO):
@@ -348,11 +411,8 @@ def componi(jpg, dest, riquadro=RIQUADRO):
     return dest
 
 
-def clip(soggetto, chiave, cartella, n, tema="", usati=()):
-    """Clip 9:16 con la foto vera del soggetto (lo zoom lento lo fa il montaggio). (percorso, info) o None."""
-    jpg, info = scegli(soggetto, chiave, cartella, f"s{n}", tema, usati)
-    if not jpg:
-        return None
+def clip(jpg, info, cartella, n):
+    """Clip 9:16 con la foto vera (lo zoom lento lo fa il montaggio): (percorso, info) come le altre fonti."""
     dest = os.path.join(cartella, f"clip{n}.mp4")
     fonti.foto_in_clip(componi(jpg, os.path.join(cartella, f"vera_{n}.jpg")), dest)
     return dest, {**info, "centro_x": 0.5}

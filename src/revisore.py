@@ -247,6 +247,8 @@ def rivedi(g, chiave, cfg=None, gemini=None):
     blocchi = [f"{c.upper()} non tradotta" for c in non_tradotte(versioni)]
     if g.get("critic_ok") is False:
         blocchi.append("controllo tecnico del video non superato")
+    if g.get("foto_mancanti"):  # Fra 22/12: si nomina qualcuno e non si vede: decide una persona
+        blocchi.append("manca la foto vera di " + ", ".join(g["foto_mancanti"]))
     if any("spazio" in p for ps in dopo.values() for p in ps):
         blocchi.append("tema fuori dallo spazio")
     if not out:

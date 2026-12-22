@@ -86,7 +86,6 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
     segs, clip, crediti, impronte = segmenti(s), [], [], []
     reali = fcfg.get("foto_vere", True)
     crediti_schede = []
-    viste = set()  # foto vere gia' in questo video (in un altro video lo stesso ritratto puo' tornare)
     if s.get("scala"):  # Scale Check: le clip sono i confronti animati, disegnati da noi (uguali in ogni lingua)
         import scala
         ultimo = len(s["scala"]) - 1
@@ -99,24 +98,23 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
             print(f"  [{n + 1}/{len(segs)}] confronto: {info['id']}")
             clip.append(c)
             crediti.append(info)
+    soggetti, ritratti, mancanti = foto_vere.del_video(segs, chiavi.get("gemini"), cartella) if reali else ({}, {}, [])
+    s["foto_mancanti"] = foto_vere.senza_foto(segs, soggetti, mancanti, s["titolo"]) if reali else []
     for n, seg in enumerate([] if s.get("scala") else segs):
         print(f"  [{n + 1}/{len(segs)}] {seg['label'] or 'gancio/finale'}: {seg['query']}")
-        vera = None
-        if reali and seg.get("soggetto"):  # Fra 22/12: si nomina Laika -> si vede Laika
-            try:
-                vera = foto_vere.clip(seg["soggetto"], chiavi.get("gemini"), cartella, n, f"{seg['label']} {seg['testo']}".strip(), viste)
-            except Exception as e:
-                print(f"   foto vera di {seg['soggetto']} non riuscita: {str(e)[:150]}")
-        if vera:
-            c, info = vera
-            viste.add(info["id"])
+        if n in soggetti:  # Fra 22/12: si nomina Laika -> si vede Laika
+            c, info = foto_vere.clip(*soggetti[n], cartella, n)
             impronte.append(fonti.impronta(c))
             clip.append(c)
             crediti.append(info)
             continue
+        tema = f"{seg['label']} {seg['testo']}".strip()
+        if seg.get("soggetto"):  # la sua foto non c'e': mai un sosia (un cane qualsiasi, un attore) al suo posto
+            tema += (f" [{seg['soggetto']}: a look-alike animal or an actor in its place is NOT clean; "
+                     "the place, the rocket, the spacecraft or space are fine]")
         for prova in range(3):  # mai la stessa immagine due volte nello stesso video
             c, info = fonti.trova_clip(seg["query"], seg["fonte"], usati, chiavi, cartella, n + 10 * prova,
-                                       riserva=s.get("hook_query"), testo=f"{seg['label']} {seg['testo']}".strip())
+                                       riserva=s.get("hook_query"), testo=tema)
             usati.add(info["id"])
             imp = fonti.impronta(c)
             if not fonti.doppione(imp, impronte):
@@ -127,17 +125,15 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
         crediti.append(info)
     schede = {}  # voce -> cartellino con il ritratto dello scienziato (Fra 22/12), uguale in tutte le lingue
     for n, seg in enumerate(segs):
-        nome_s = seg.get("scienziato")
-        if not (reali and nome_s) or foto_vere.normale(nome_s) == foto_vere.parti(seg.get("soggetto"))[0]:
-            continue  # se il soggetto e' lui, la sua foto e' gia' a tutto schermo
+        if n not in ritratti:
+            continue
+        jpg, info = ritratti[n]
         try:
-            jpg, info = foto_vere.scegli(nome_s, chiavi.get("gemini"), cartella, f"p{n}", f"{seg['testo']} {seg.get('extra', '')}", viste)
-            if jpg:  # per Galileo e gli altri nati prima della fotografia va bene il ritratto dipinto
-                acc, box = editor.colori()
-                schede[n] = foto_vere.scheda(jpg, nome_s.split("(")[0].strip(), os.path.join(cartella, f"scheda{n}.png"), info["viso"], acc)
-                crediti_schede.append(info)
+            schede[n] = foto_vere.scheda(jpg, seg["scienziato"].split("(")[0].strip(), os.path.join(cartella, f"scheda{n}.png"),
+                                         info["viso"], editor.colori()[0])
+            crediti_schede.append(info)
         except Exception as e:
-            print(f"   ritratto di {nome_s} non riuscito: {str(e)[:150]}")
+            print(f"   ritratto di {seg['scienziato']} non riuscito: {str(e)[:150]}")
     suoni = {}  # Space Sounds: per ogni voce un suono vero della NASA, uguale in tutte le lingue
     for n, q in enumerate(s.get("suoni") or []):
         k = n + 1  # segmento 0 = gancio
@@ -610,6 +606,7 @@ def main():
                       "titolo": s["titolo"], "punteggio": 0, "critic_ok": tutti_ok, "auto": bool(soglia_auto and tutti_ok),
                       "fonte": None, "crediti": crediti_testo(crediti), "variante": var, "spinta": numero_in == "spinta",
                       "verifica": [it.get("verifica", "") for it in s["items"]],
+                      "foto_mancanti": s.get("foto_mancanti") or [],  # blocco del revisore: non esce da solo
                       "versioni": {cod: {"titolo": t["titolo"],
                                          "descrizione": con_fonti(t.get("descrizione", ""),
                                                                   [it.get("verifica") for it in s["items"]], cod),

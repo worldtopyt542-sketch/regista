@@ -93,17 +93,73 @@ class Miniature(unittest.TestCase):
 
 
 class Calma(unittest.TestCase):
-    def test_aspetta_riprova_e_poi_rinuncia(self):
-        volte = []
+    def setUp(self):
+        foto_vere._rinunce.clear()
+        foto_vere.GIA_VISTE.clear()
+        self.addCleanup(foto_vere._rinunce.clear)
+        self.addCleanup(foto_vere._ultima.__setitem__, 0, foto_vere._ultima[0])  # un test sposta l'orologio avanti
+        p = mock.patch.object(foto_vere.time, "sleep")
+        p.start()
+        self.addCleanup(p.stop)
 
-        def occupata():
-            volte.append(1)
-            raise foto_vere.Occupato("too busy")
-        with mock.patch.object(foto_vere.time, "sleep"), mock.patch.object(foto_vere, "_rinunce", []):
-            for _ in range(3):
-                with self.assertRaises(foto_vere.Occupato):
-                    foto_vere._con_calma(occupata)
-        self.assertEqual(len(volte), 6)  # 3 tentativi per due richieste, la terza non parte nemmeno
+    def _occupata(self):
+        self.volte = getattr(self, "volte", 0) + 1
+        raise foto_vere.Occupato("too busy")
+
+    def _rinuncia_due_volte(self):
+        for _ in range(3):
+            with self.assertRaises(foto_vere.Occupato):
+                foto_vere._con_calma(self._occupata, "ricerca")
+
+    def test_aspetta_riprova_e_poi_rinuncia(self):
+        self._rinuncia_due_volte()
+        self.assertEqual(self.volte, 6)  # 3 tentativi per due richieste, la terza non parte nemmeno
+
+    def test_ricerca_occupata_non_ferma_wikipedia_e_la_rinuncia_scade(self):
+        self._rinuncia_due_volte()
+        self.assertEqual(foto_vere._con_calma(lambda: "ok", "schede"), "ok")
+        dopo = foto_vere.time.monotonic() + foto_vere.RIPOSO + 1
+        with mock.patch.object(foto_vere.time, "monotonic", return_value=dopo):
+            self.assertEqual(foto_vere._con_calma(lambda: "ok", "ricerca"), "ok")
+
+    SEGS = [{"label": "", "testo": "h"}, {"label": "", "testo": "t", "soggetto": "Laika", "scienziato": "Oleg Gazenko"}]
+
+    def _del_video(self, occupato_per):
+        chiamate = []
+
+        def candidate(nome, usati, giro):
+            chiamate.append(nome)
+            if nome == "Laika" and chiamate.count("Laika") <= occupato_per:
+                foto_vere._saltate[0] += 1
+            return [nome]
+
+        def giudica(nome, cand, *a):
+            ok = nome == "Laika" and chiamate.count("Laika") > occupato_per
+            return ("a.jpg", {"id": "1", "tipo": "foto", "titolo": "a", "licenza": "CC0"}, 1) if ok else (None, None, 0)
+        with mock.patch.object(foto_vere, "candidate", candidate), mock.patch.object(foto_vere, "_giudica", giudica):
+            return foto_vere.del_video(self.SEGS, "k", "/tmp"), chiamate
+
+    def test_sito_occupato_si_riprova_piu_tardi(self):
+        (soggetti, ritratti, mancanti), chiamate = self._del_video(2)
+        self.assertEqual((list(soggetti), ritratti, mancanti), ([1], {}, []))
+        self.assertEqual(chiamate.count("Oleg Gazenko"), 2)  # cercato davvero e non trovato: non si ripete
+
+    def test_occupato_fino_alla_fine_blocca_l_uscita(self):
+        (soggetti, _, mancanti), _ = self._del_video(99)
+        self.assertEqual((soggetti, mancanti), ({}, ["Laika"]))
+        self.assertEqual(foto_vere.senza_foto(self.SEGS, soggetti, mancanti, "Animals in space"), ["Laika"])
+
+    def test_chi_da_il_titolo_al_video_deve_vedersi(self):
+        self.assertEqual(foto_vere.senza_foto(self.SEGS, {}, [], "Laika: The Lie"), ["Laika"])
+        self.assertEqual(foto_vere.senza_foto(self.SEGS, {}, [], "Animals in space"), [])
+        self.assertEqual(foto_vere.senza_foto(self.SEGS, {1: 1}, [], "Laika: The Lie"), [])
+
+    def test_revisore_mette_il_blocco(self):
+        import revisore
+        g = {"titolo": "x", "versioni": {"en": {"titolo": "Laika in space", "descrizione": "Space.", "hashtags": "#space"}},
+             "foto_mancanti": ["Laika"]}
+        rev = revisore.rivedi(g, None)
+        self.assertIn("manca la foto vera di Laika", (rev or g["revisione"])["blocchi"])
 
 
 class Grafica(unittest.TestCase):
