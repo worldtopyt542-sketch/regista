@@ -143,7 +143,7 @@ class GiroCompleto(unittest.TestCase):
                    ultimo_report=adesso.date().isoformat())
         salvati, chiamate = {}, []
 
-        def finta(percorso, titolo, desc, tags, canale, lingua, cfg, lungo=None, per_social=None):
+        def finta(percorso, titolo, desc, tags, canale, lingua, cfg, lungo=None, per_social=None, vede=""):
             chiamate.append(cfg["piattaforme"])
             if isinstance(esito, Exception):
                 raise esito

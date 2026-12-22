@@ -124,6 +124,7 @@ Aggiornato: 16 dicembre 2026
 | Orari misurati che entrano da soli nel planning, temi pesati, /stats sul bot e cruscotto | ⬜ | Fase 3-4 del progetto statistiche (Fra 18/12) |
 | Domanda finale nei testi dei post per far commentare (0 commenti nei primi 21 post) | ⬜ | testi_post.DOMANDA |
 | Fonti in due righe corte in fondo al post e una curiosita' extra vera al loro posto (Fra 14/12) | ⬜ | testi_post.fonti_breve, testi_post.bonus, bonus_post.json |
+| Testo alternativo (Fra 22/12): alt text vero su ogni slide Instagram, riga "Nel video si vede" in fondo al testo dei video | ⬜ | src/accessibile.py, da vedere sui primi post |
 | Copertine con titolo corto (Fra 14-15/12): mai piu' di 4 righe (titolo riscritto da Gemini o accorciato, poi testo piu' piccolo se servono 5 righe); pannello Instagram sopra il contatore delle views della griglia | ⬜ | copertina.titolo_corto, copertina.MAX_RIGHE, tests/test_copertina_corta.py |
 | Copertine dei video gia pubblicati: YouTube via thumbnails.set, Instagram/TikTok lista da cambiare a mano su Telegram | ⬜ | workflow "Copertine dei video gia pubblicati" |
 | Video con 👍 + commento rifatti come "Modifica 1, 2, 3..." con tutte le correzioni (max 3 per giro) | ✅ | src/fatti.py rifiniture |

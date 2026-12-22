@@ -205,8 +205,9 @@ def ordina(s):
     return s
 
 
-def gemini(chiave, prompt, temp=0.5, immagini=None, audio=None):
-    """Chiamata JSON generica (con fotogrammi jpg facoltativi): prova i modelli flash finche' uno risponde."""
+def gemini(chiave, prompt, temp=0.5, immagini=None, audio=None, giri=6):
+    """Chiamata JSON generica (con fotogrammi jpg facoltativi): prova i modelli flash finche' uno risponde.
+    giri=1: un solo tentativo per modello, senza attese (per chi non puo' aspettare minuti)."""
     import base64
     global ULTIMO_BUONO
     parti = [{"text": prompt}]
@@ -221,7 +222,7 @@ def gemini(chiave, prompt, temp=0.5, immagini=None, audio=None):
             "generationConfig": {"temperature": temp, "responseMimeType": "application/json"}}
     import time
     errori = []
-    for giro in range(6):  # piano gratuito: limiti al minuto (429) e sovraccarichi (503) -> aspetta e riprova
+    for giro in range(giri):  # piano gratuito: limiti al minuto (429) e sovraccarichi (503) -> aspetta e riprova
         for m in modelli_candidati(chiave, ULTIMO_BUONO):
             try:
                 r = _post(f"{BASE}models/{m}:generateContent?key={urllib.parse.quote(chiave)}", body)
@@ -230,8 +231,10 @@ def gemini(chiave, prompt, temp=0.5, immagini=None, audio=None):
                 return out
             except Exception as e:
                 errori.append(f"{m}: {str(e)[:80]}")
+        if giri == 1:
+            break
         attesa = min(60 * (giro + 1), 180)
-        print(f"   Gemini: nessun modello libero, attendo {attesa} s (giro {giro + 1}/6)")
+        print(f"   Gemini: nessun modello libero, attendo {attesa} s (giro {giro + 1}/{giri})")
         time.sleep(attesa)
     raise RuntimeError("Gemini non risponde: " + " | ".join(errori[-3:]))
 

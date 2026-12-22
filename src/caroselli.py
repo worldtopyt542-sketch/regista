@@ -9,7 +9,7 @@ import datetime as dt, json, os, random, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
-import comune
+import accessibile, comune
 
 RADICE = comune.RADICE
 CARTELLA = os.path.join(RADICE, "caroselli")
@@ -614,6 +614,7 @@ def produci():
             slide_ig[cod] = files["instagram"]
             car["lingue"][cod] = {k: t[k] for k in ("titolo", "descrizione", "hashtags", "domanda")}
             car["lingue"][cod]["testo_slide"] = testo_tutto(t)  # per il controllo lingua prima di pubblicare
+            car["lingue"][cod]["alt"] = accessibile.alt_carosello(t, cod, foto)  # testo alternativo di ogni slide
             if os.environ.get("GITHUB_TOKEN"):
                 car["lingue"][cod].update({s: [url_pubblico(p, os.path.basename(p)) for p in ps] for s, ps in files.items()})
         comune.salva(os.path.join(CARTELLA, cid + ".json"), car)
@@ -692,8 +693,9 @@ def giro(st, cfg_pub, adesso=None, cfg=None):
             for servizio in conf(cfg).get("piattaforme", ["instagram", "tiktok"]):
                 titolo, testo = testi_post.per_piattaforma(servizio, v["titolo"], v.get("descrizione", ""), tags, credito, lingua)
                 try:
-                    r += buffer.pubblica_carosello(v.get(servizio) or v["instagram"], titolo, testo, [servizio],
-                                                   pubblica.canali_lingua(lingua, cfg_pub))
+                    slide = v.get(servizio) or v["instagram"]
+                    r += buffer.pubblica_carosello(slide, titolo, testo, [servizio], pubblica.canali_lingua(lingua, cfg_pub),
+                                                   alt=accessibile.alt_post(v, lingua, len(slide)))
                 except Exception as e:
                     r.append({"servizio": servizio, "ok": False, "errore": str(e)[:300],
                               **({"attesa": e.attesa} if isinstance(e, buffer.LimiteBuffer) else {})})

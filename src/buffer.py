@@ -137,8 +137,12 @@ def pubblica(url_video, titolo, testo, servizi=("tiktok", "instagram", "youtube"
     return esiti
 
 
-def pubblica_carosello(url_immagini, titolo, testo, servizi=("instagram", "tiktok"), ammessi=None):
-    """Carosello di foto (Instagram post a slide, TikTok foto): l'ordine della lista e' l'ordine delle slide."""
+ALT_FOTO = ("instagram",)  # social dove Buffer accetta il testo alternativo delle foto
+
+
+def pubblica_carosello(url_immagini, titolo, testo, servizi=("instagram", "tiktok"), ammessi=None, alt=None):
+    """Carosello di foto (Instagram post a slide, TikTok foto): l'ordine della lista e' l'ordine delle slide.
+    alt: testo alternativo di ogni foto (solo Instagram: Buffer non lo prevede per TikTok)."""
     esiti = []
     for c in canali():
         if c["service"] not in servizi or c["isDisconnected"]:
@@ -147,10 +151,24 @@ def pubblica_carosello(url_immagini, titolo, testo, servizi=("instagram", "tikto
             continue
         meta = {"instagram": {"instagram": {"type": "post", "shouldShareToFeed": True}},
                 "tiktok": {"tiktok": {"title": titolo[:90]}}}.get(c["service"], {})
+        foto = [{"image": {"url": u}} for u in url_immagini[:10]]
+        if alt and len(alt) == len(url_immagini) and c["service"] in ALT_FOTO:
+            for f, a in zip(foto, alt):
+                f["image"]["metadata"] = {"altText": a}
         inp = {"channelId": c["id"], "text": testo, "mode": "shareNow", "schedulingType": "automatic",
-               "assets": [{"image": {"url": u}} for u in url_immagini[:10]], "metadata": meta}
+               "assets": foto, "metadata": meta}
         try:
-            r = gql(CREA, {"i": inp})["createPost"]
+            try:
+                r = gql(CREA, {"i": inp})["createPost"]
+                rifiuto = r["__typename"] == "InvalidInputError"
+            except RuntimeError as e:
+                if "altText" not in str(e):
+                    raise
+                rifiuto = True
+            if rifiuto and any("metadata" in f["image"] for f in foto):  # non creato: meglio senza alt che perso
+                print("   Buffer rifiuta il testo alternativo, il carosello esce senza")
+                inp["assets"] = [{"image": {"url": f["image"]["url"]}} for f in foto]
+                r = gql(CREA, {"i": inp})["createPost"]
             ok = r["__typename"] == "PostActionSuccess"
             esiti.append({"servizio": c["service"], "ok": ok, **({"id": r["post"]["id"]} if ok else
                                                                 {"errore": f"{r['__typename']}: {r.get('message', '')}"})})
