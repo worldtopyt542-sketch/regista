@@ -186,11 +186,15 @@ def da_nasa(cerca):
     return out
 
 
+# nomi troppo comuni: con "Moon" la NASA da' mappe dei minerali e disegni di basi lunari (n120, 22/12)
+RICERCHE = {"moon": "full moon"}
+
+
 def candidate(soggetto, usati=(), giro=0):
     """Le foto libere che nominano il soggetto. Giro 0: solo quella della voce di Wikipedia, che quasi sempre basta (una
     foto da scaricare invece di sei: Wikimedia limita le richieste). Giro 1: NASA e ricerca su Commons, alternate."""
     nome, chiarimento = parti(soggetto)
-    ricerca = f"{nome} {chiarimento}".strip()
+    ricerca = RICERCHE.get(normale(soggetto)) or f"{nome} {chiarimento}".strip()
     liste = [] if giro == 0 else [[]]
     for cerca in ((lambda: da_wikipedia(soggetto),) if giro == 0 else (lambda: da_nasa(ricerca), lambda: da_commons(ricerca))):
         try:
@@ -238,9 +242,11 @@ people posing are fine: it is a historic photo. "tipo" of your choice:
   exhibit, replica, twin spacecraft), or the painted or engraved portrait of a person who lived before photography.
 Answer 0 if none qualifies: another individual or breed with the same name, a namesake (a telescope or crater named
 after the person), a generic look-alike, only a grave or signage, a document, chart, book or magazine cover, a
-screenshot, a collage, a drawing or AI-generated picture passed off as a photo, a tiny, unreadable or distressing picture.
+screenshot, a collage, a drawing or AI-generated picture passed off as a photo, a tiny, unreadable or distressing picture,
+a picture with captions, labels or arrows, several panels side by side, a data map or a picture with missing stripes.
 The photo will fill a vertical 9:16 phone screen: among equally right photos prefer the sharpest one whose subject is
-large and still looks good once the sides are cut off.
+large and still looks good once the sides are cut off. This is only a preference: a right photo in another shape or a
+museum replica is still better than 0.
 "viso_x" and "viso_y": centre of the subject's face (or of the subject) in the chosen photo, from 0.0 to 1.0.
 "sinistra", "alto", "destra", "basso": edges of the box around the WHOLE visible subject in that photo, fractions of
 the photo's width and height from 0.0 to 1.0.
