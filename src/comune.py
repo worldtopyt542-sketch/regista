@@ -307,6 +307,20 @@ PAROLE_FRASE = {
               "negros negro sigue síguenos espera hasta unos veces pero no por un una al a muy cuando donde nunca se "
               "qué todo su sus nuestro nuestra hay está fue".split()),
 }
+# parole di piu' lingue: valgono per tutte, non sono una prova contro nessuna (22/12: "Sopravviveresti vicino a una
+# magnetar? Diccelo nei commenti!" risultava spagnolo per "a" e "una", e il carosello n008 usci' senza italiano)
+for _lingue, _parole in {
+    ("en", "it", "es"): "a no come me",
+    ("it", "es"): "un una al con la le lo se su te tu ti si mi era solo grande cielo contra tanto cosa poco",
+    ("en", "it"): "in",
+    ("it",): "ad alle agli allo dai dagli degli nei negli sui tra fra se sei siamo hai abbiamo stato era erano loro "
+             "tuo tua suo sua cui chi quale quanto tutti tutta ancora già poi così proprio senza verso dentro sotto "
+             "sopra quello quella molto poco scrivilo dillo diccelo commenti vicino mondo cielo nostra",
+    ("es",): "ti te eres somos ser sido eran todos todas otra otros ya así sin dentro bajo sobre ese esa eso mucho "
+             "poco dinos comentarios cerca mundo cielo tu tus nos lo le les",
+}.items():
+    for _k in _lingue:
+        PAROLE_FRASE[_k] |= set(_parole.split())
 
 
 def punti_frase(testo):
@@ -324,7 +338,8 @@ def frase_ok(testo, cod):
         return True
     deva = sum(1 for ch in lettere if "\u0900" <= ch <= "\u097f") / len(lettere)
     if cod == "hi":
-        return deva >= 0.3 or len(testo.split()) < 3  # "NASA", "TON 618" restano in latino
+        scritte = sum(any("\u0900" <= ch <= "\u097f" for ch in p) for p in testo.split())
+        return deva >= 0.3 or scritte >= 2 or len(testo.split()) < 3  # "NASA", "James Webb" restano in latino
     if deva > 0.2:
         return False
     if cod not in PAROLE_FRASE:

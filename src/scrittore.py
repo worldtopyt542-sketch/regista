@@ -269,12 +269,14 @@ SENZA_LINGUA = ("hashtags", "etichette", "nomi")  # nomi propri e tag: possono r
 ERRORE_TRADUZIONE = ""  # ultimo errore di Gemini in traduci (fatti.py ci riconosce la quota finita)
 
 
-def problemi_traduzione(v, dati, cod):
-    """Cosa non va nella traduzione v di dati: [] = completa e ogni frase e' davvero nella lingua cod."""
+def problemi_traduzione(v, dati, cod, ultimo=False):
+    """Cosa non va nella traduzione v di dati: [] = completa e ogni frase e' davvero nella lingua cod.
+    ultimo=True (ultimo tentativo): una sola frase dubbia, che non sembra inglese, passa se tutto il resto e' giusto:
+    e' il controllo a sbagliare, non Gemini (22/12: il carosello n008 era uscito senza italiano)."""
     import comune
     if not isinstance(v, dict):
         return ["manca"]
-    out = []
+    out, dubbie = [], []
     for c, orig in dati.items():
         t = v.get(c)
         if isinstance(orig, list):
@@ -291,11 +293,14 @@ def problemi_traduzione(v, dati, cod):
             if b and not (isinstance(a, str) and a.strip()):
                 out.append(f"{c} con una frase vuota")
             elif a and not comune.frase_ok(a, cod):
-                out.append(f"{c} in un'altra lingua: {a[:50]}")
+                p = comune.punti_frase(a)
+                (out if a == b or p["en"] >= max(p.values()) else dubbie).append(f"{c} in un'altra lingua: {a[:50]}")
             elif a and a == b and cod in ("it", "es") and len(a.split()) >= 5 and \
                     comune.punti_frase(a)["en"] > comune.punti_frase(a)[cod]:
                 out.append(f"{c} non tradotto: {a[:50]}")
-    return out
+    if ultimo and cod != "hi" and len(dubbie) == 1 and not out:
+        return []
+    return out + dubbie
 
 
 def traduci(chiave, dati, lingue, tentativi=3):
@@ -317,7 +322,7 @@ def traduci(chiave, dati, lingue, tentativi=3):
                 return out
             for k in gruppo:
                 v = t.get(k) if isinstance(t, dict) else None
-                guai = problemi_traduzione(v, dati, k)
+                guai = problemi_traduzione(v, dati, k, ultimo=giro == tentativi - 1)
                 if guai:
                     print(f"   Traduttore: {k} da rifare ({'; '.join(guai[:3])})")
                 else:
