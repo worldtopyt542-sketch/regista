@@ -132,7 +132,7 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
             continue  # se il soggetto e' lui, la sua foto e' gia' a tutto schermo
         try:
             jpg, info = foto_vere.scegli(nome_s, chiavi.get("gemini"), cartella, f"p{n}", f"{seg['testo']} {seg.get('extra', '')}", viste)
-            if jpg and info["tipo"] == "foto":
+            if jpg:  # per Galileo e gli altri nati prima della fotografia va bene il ritratto dipinto
                 acc, box = editor.colori()
                 schede[n] = foto_vere.scheda(jpg, nome_s.split("(")[0].strip(), os.path.join(cartella, f"scheda{n}.png"), info["viso"], acc)
                 crediti_schede.append(info)

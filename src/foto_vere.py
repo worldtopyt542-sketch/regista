@@ -222,7 +222,7 @@ Choose the ONE that best shows THIS EXACT subject, clearly visible and recognisa
 people posing are fine: it is a historic photo. "tipo" of your choice:
 - "foto": a real photograph of that very individual, spacecraft, mission or object;
 - "vicina": no such photo here, but an official or faithful depiction of that same subject (its statue, stamp, museum
-  exhibit, replica, twin spacecraft).
+  exhibit, replica, twin spacecraft), or the painted or engraved portrait of a person who lived before photography.
 Answer 0 if none qualifies: another individual or breed with the same name, a namesake (a telescope or crater named
 after the person), a generic look-alike, only a grave or signage, a document, chart, book or magazine cover, a
 screenshot, a collage, a drawing or AI-generated picture passed off as a photo, a tiny, unreadable or distressing picture.
