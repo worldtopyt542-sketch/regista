@@ -285,7 +285,8 @@ class BotCondiviso(unittest.TestCase):
                 mock.patch.object(pubblica, "RADICE", d), mock.patch.object(comune, "PRONTE", os.path.join(d, "pronte")), \
                 mock.patch.object(pubblica.requests, "get", return_value=risposta), \
                 mock.patch.object(pubblica, "_tg", side_effect=lambda tok, m, **k: inviati.append((m, k)) or {}), \
-                mock.patch.dict(os.environ, {"TELEGRAM_BOT_TOKEN": "x"}):
+                mock.patch.object(pubblica, "ora_limite", return_value=False), \
+                mock.patch.dict(os.environ, {"TELEGRAM_BOT_TOKEN": "x"}):  # dopo le 15 senza_ok programma g1 da solo
             pubblica.main()
         return inviati, comune.carica(os.path.join(d, "pubblica.json"), {})
 
