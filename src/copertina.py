@@ -268,7 +268,8 @@ def _crea(sorgente, titolo, out, palette, secondo, cartella, pulita, foto=None):
     if foto:
         import foto_vere
         alto, basso = LOGO_Y + ALTO_LOGO + SOTTO_LOGO, _ingombro(ass=ass)[1] - SOTTO_LOGO
-        sorgente = foto_vere.componi(foto, base + "_foto.jpg", (W, basso - alto, (alto + basso) // 2))
+        # a tutta larghezza: sfuma dietro al logo e dietro al titolo, il soggetto sta in mezzo
+        sorgente = foto_vere.componi(foto[0], base + "_foto.jpg", foto[1], (max(alto - 90, 0), min(basso + 150, H)), (alto, basso))
     sf = _sfumatura(base + "_sf.png", pulita)
     ingresso = ["-i", sorgente]
     if sorgente.lower().endswith((".mp4", ".mov", ".webm")):

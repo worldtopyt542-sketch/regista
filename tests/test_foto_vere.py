@@ -177,6 +177,52 @@ class Grafica(unittest.TestCase):
             s = Image.open(foto_vere.scheda(p, "Jocelyn Bell Burnell", os.path.join(d, "s.png"), (0.95, 0.0)))
             self.assertEqual(s.size, (foto_vere.SCHEDA_W, foto_vere.SCHEDA_FOTO_H + foto_vere.SCHEDA_NOME_H))
 
+    def test_la_foto_riempie_la_pagina(self):
+        f = foto_vere.finestra
+        x0, x1, y, w, h = f(1600, 1200, (0.8, 0.5), (0.7, 0.2, 0.9, 0.8), 1080, 1920)  # soggetto a destra, ci sta
+        self.assertEqual(x0, x1)
+        self.assertAlmostEqual(x0 + w / 2, 1280)  # al centro del soggetto
+        self.assertAlmostEqual(w / h, 1080 / 1920)
+        self.assertLessEqual(y + h, 1200)
+        x0, x1, _, w, _ = f(1600, 1100, (0.5, 0.5), (0.2, 0, 0.8, 1), 1080, 1920)  # piu' largo della pagina: scorre
+        self.assertNotEqual(x0, x1)
+        self.assertAlmostEqual(x1 + w / 2, 800)  # e si ferma col viso al centro
+        *_, h = f(3000, 3000, (0.5, 0.5), (0.45, 0.45, 0.55, 0.55), 1080, 1920)  # soggetto piccolo: ci si avvicina
+        self.assertAlmostEqual(h, 3000 / foto_vere.ZOOM_FOTO)
+        for box in (None, (0, 0, 1, 1), (0.9, 0.9, 1, 1)):  # mai fuori dalla foto
+            for m in ((800, 600), (600, 1400), (2400, 700)):
+                x0, x1, y, w, h = f(*m, (0.95, 0.1), box, 1080, 1920)
+                self.assertTrue(-0.01 <= min(x0, x1, y) and max(x0, x1) + w <= m[0] + 0.01 and y + h <= m[1] + 0.01)
+
+    def test_niente_bordi_scuri_e_margine_bianco(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "a.jpg")
+            im = Image.new("RGB", (900, 700), (250, 250, 250))
+            im.paste((120, 90, 60), (20, 20, 880, 680))
+            im.save(p, quality=95)
+            pagina = Image.open(foto_vere.componi(p, os.path.join(d, "b.jpg"))).convert("L")
+            self.assertGreater(min(pagina.getpixel(q) for q in ((5, 5), (1070, 1910), (540, 5), (5, 960))), 60)
+            self.assertLess(max(pagina.getpixel(q) for q in ((5, 5), (1070, 1910), (540, 5), (5, 960))), 200)
+
+    def test_riquadro_di_gemini(self):
+        r = {"sinistra": 100, "alto": 200, "destra": 900, "basso": 1000}
+        self.assertEqual(foto_vere.riquadro(r), [0.1, 0.2, 0.9, 1.0])
+        self.assertIsNone(foto_vere.riquadro({"sinistra": 0.5}))
+        self.assertIsNone(foto_vere.riquadro({"sinistra": 0.9, "alto": 0, "destra": 0.1, "basso": 1}))
+
+    def test_senza_modello_si_ingrandisce_lo_stesso(self):
+        import nitidezza
+        with mock.patch.object(nitidezza, "_sessione", False):
+            self.assertEqual(nitidezza.ingrandisci(Image.new("RGB", (100, 80)), 400, 320).size, (400, 320))
+
+    def test_id_nasa_con_spazi_e_scheda_rotta(self):
+        """n120 22/12: '/image/Moon to Mars Operations/collection.json' faceva perdere la foto della Luna."""
+        self.assertEqual(foto_vere.codificato("http://x.gov/a b/c%20d.json"), "https://x.gov/a%20b/c%20d.json")
+        c = {"id": "nasafoto:1", "href": "http://x.gov/a b/collection.json"}
+        with mock.patch.object(fonti, "_get_json", side_effect=OSError("404")) as g:
+            self.assertIsNone(foto_vere._scarica(c, "/tmp/x"))
+        self.assertEqual(g.call_args[0][0], "https://x.gov/a%20b/collection.json")
+
     def test_segmenti_portano_soggetto_e_scienziato(self):
         s = {"hook": "h", "hook_query": "q", "finale": "f",
              "items": [{"label": "#1", "nome": "Laika", "testo": "t", "query": "dog", "soggetto": "Laika"}]}
@@ -194,11 +240,11 @@ class Copertina(unittest.TestCase):
     def test_quale_foto(self):
         storia = self._segs(("", "Laika", "Laika"), ("", "Lancio", "Sputnik 2"), ("", "Fine", ""))
         foto = {1: ("laika.jpg", {}), 2: ("sputnik.jpg", {})}
-        self.assertEqual(fatti.foto_copertina(storia, foto, "Laika: The Tragic Truth"), "laika.jpg")
+        self.assertEqual(fatti.foto_copertina(storia, foto, "Laika: The Tragic Truth")[0], "laika.jpg")
         self.assertIsNone(fatti.foto_copertina(storia, foto, "The Lie"))  # il finale non ha foto: la clip di sempre
         top = self._segs(("#3", "Laika", "Laika"), ("#2", "Miss Baker", "Miss Baker"), ("#1", "Ham", "Ham (chimpanzee)"))
         foto = {1: ("laika.jpg", {}), 2: ("baker.jpg", {}), 3: ("ham.jpg", {})}
-        self.assertEqual(fatti.foto_copertina(top, foto, "5 Animals in Space"), "baker.jpg")
+        self.assertEqual(fatti.foto_copertina(top, foto, "5 Animals in Space")[0], "baker.jpg")
         self.assertIsNone(fatti.foto_copertina(top, {3: ("ham.jpg", {})}, "5 Animals in Space"))  # non svela il #1
 
     def test_soggetto_della_scaletta(self):

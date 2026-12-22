@@ -54,16 +54,16 @@ def soggetti_scaletta(s, voce):
 
 
 def foto_copertina(segs, soggetti, titolo):
-    """La foto vera per la copertina (jpg), None = come sempre la clip del #1. Prima chi da' il nome al video (Laika),
+    """La foto vera per la copertina (jpg, info), None = come sempre la clip del #1. Prima chi da' il nome al video (Laika),
     poi nei Top 5 la foto piu' in alto in classifica ma mai il #1 (attirare senza svelare), poi quella del finale."""
     ultimo = len(segs) - 2
     for n in sorted(soggetti):
         if foto_vere.nominato(segs[n].get("soggetto"), titolo):
-            return soggetti[n][0]
+            return soggetti[n]
     if segs[ultimo]["label"].startswith("#1"):
         altre = [n for n in soggetti if n < ultimo]
-        return soggetti[max(altre)][0] if altre else None
-    return soggetti[ultimo][0] if ultimo in soggetti else None
+        return soggetti[max(altre)] if altre else None
+    return soggetti[ultimo] if ultimo in soggetti else None
 
 
 def variante(cfg, k):

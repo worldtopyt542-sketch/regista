@@ -16,8 +16,11 @@ DUBBI = re.compile(r"deletion|disputed|missing|unknown (?:source|author|copyrigh
 ESTENSIONI = (".jpg", ".jpeg", ".png", ".tif", ".tiff")
 MASSIMO = 6           # candidate mostrate a Gemini, tutte in una chiamata sola
 MAX_COMMONS = 4       # di cui da Commons: scaricarne troppe fa scattare il suo limite (prova del 22/12)
-INGRANDIMENTO = 1.5   # una foto d'archivio si ingrandisce al massimo cosi', se no si vede sgranata
-RIQUADRO = (1080, 900, 1080)  # larghezza e altezza massime della foto intera nel 9:16, e y del suo centro
+INGRANDIMENTO = 4     # una foto d'archivio si ingrandisce al massimo cosi' (nitidezza.py la ripulisce)
+MIN_ALTEZZA = 1920 // INGRANDIMENTO  # altezza minima del ritaglio 9:16 di una foto
+ZOOM_FOTO = 1.6       # quanto ci si puo' avvicinare a un soggetto piccolo nella foto
+SCORRE_MAX, SCORRE_SEC = 0.6, 4.5  # scorrimento di un soggetto largo: al massimo 0,6 pagine, in 4,5 secondi
+SFUMA = 170           # pixel in cui la foto sfuma sotto titoli e testi (copertine, caroselli)
 
 
 def testo_semplice(s):
@@ -183,11 +186,15 @@ def da_nasa(cerca):
     return out
 
 
+# nomi troppo comuni: con "Moon" la NASA da' mappe dei minerali e disegni di basi lunari (n120, 22/12)
+RICERCHE = {"moon": "full moon"}
+
+
 def candidate(soggetto, usati=(), giro=0):
     """Le foto libere che nominano il soggetto. Giro 0: solo quella della voce di Wikipedia, che quasi sempre basta (una
     foto da scaricare invece di sei: Wikimedia limita le richieste). Giro 1: NASA e ricerca su Commons, alternate."""
     nome, chiarimento = parti(soggetto)
-    ricerca = f"{nome} {chiarimento}".strip()
+    ricerca = RICERCHE.get(normale(soggetto)) or f"{nome} {chiarimento}".strip()
     liste = [] if giro == 0 else [[]]
     for cerca in ((lambda: da_wikipedia(soggetto),) if giro == 0 else (lambda: da_nasa(ricerca), lambda: da_commons(ricerca))):
         try:
@@ -207,9 +214,9 @@ def candidate(soggetto, usati=(), giro=0):
     return fuori
 
 
-def basta(w, h, riquadro=RIQUADRO):
-    """La foto riempie il riquadro senza essere ingrandita troppo?"""
-    return bool(w and h) and min(riquadro[0] / w, riquadro[1] / h) <= INGRANDIMENTO
+def basta(w, h):
+    """La foto riempie il 9:16 senza essere ingrandita troppo?"""
+    return bool(w and h) and fonti.altezza_utile(w, h) >= MIN_ALTEZZA
 
 
 def generica(query, usati):
@@ -235,9 +242,16 @@ people posing are fine: it is a historic photo. "tipo" of your choice:
   exhibit, replica, twin spacecraft), or the painted or engraved portrait of a person who lived before photography.
 Answer 0 if none qualifies: another individual or breed with the same name, a namesake (a telescope or crater named
 after the person), a generic look-alike, only a grave or signage, a document, chart, book or magazine cover, a
-screenshot, a collage, a drawing or AI-generated picture passed off as a photo, a tiny, unreadable or distressing picture.
+screenshot, a collage, a drawing or AI-generated picture passed off as a photo, a tiny, unreadable or distressing picture,
+a picture with captions, labels or arrows, several panels side by side, a data map or a picture with missing stripes.
+The photo will fill a vertical 9:16 phone screen: among equally right photos prefer the sharpest one whose subject is
+large and still looks good once the sides are cut off. This is only a preference: a right photo in another shape or a
+museum replica is still better than 0.
 "viso_x" and "viso_y": centre of the subject's face (or of the subject) in the chosen photo, from 0.0 to 1.0.
-Reply JSON only: {{"scelta": 0, "tipo": "foto", "viso_x": 0.5, "viso_y": 0.5}}"""
+"sinistra", "alto", "destra", "basso": edges of the box around the WHOLE visible subject in that photo, fractions of
+the photo's width and height from 0.0 to 1.0.
+Reply JSON only:
+{{"scelta": 0, "tipo": "foto", "viso_x": 0.5, "viso_y": 0.5, "sinistra": 0.2, "alto": 0.1, "destra": 0.8, "basso": 0.9}}"""
 
 DA_RIPROVARE = set()  # soggetti senza foto solo perche' il sito era occupato
 GIA_VISTE = {}  # (soggetto, foto escluse) -> scelta: stesso soggetto due volte nel giro = una sola ricerca
@@ -248,6 +262,11 @@ def miniatura(c):
     return re.sub(r"/1920px-", "/500px-", c["src"]) if c["id"].startswith("commons:") and "/1920px-" in (c.get("src") or "") else None
 
 
+def codificato(url):
+    """Link https con spazi e accenti codificati (quello che e' gia' codificato resta com'e')."""
+    return urllib.parse.quote(url.replace("http://", "https://"), safe=":/?&=%~+,;@!$'()*#")
+
+
 def _scarica(c, base, piccola=None):
     """Scarica la foto e la salva come jpg leggibile da tutti; None se non si apre o e' troppo piccola.
     piccola: link della miniatura, solo da mostrare a Gemini (le misure vere sono gia' nella scheda)."""
@@ -255,7 +274,11 @@ def _scarica(c, base, piccola=None):
     srcs = [piccola] if piccola else list(dict.fromkeys(u for u in (c.get("src"), c.get("originale")) if u))
     wiki = c["id"].startswith("commons:")
     if c.get("href"):
-        assets = [a.replace("http://", "https://") for a in fonti._get_json(c["href"]) if isinstance(a, str)]
+        try:  # gli id della NASA possono avere spazi ("Moon to Mars Operations"): una scheda rotta non ferma le altre
+            assets = [codificato(a) for a in fonti._get_json(codificato(c["href"])) if isinstance(a, str)]
+        except Exception as e:
+            print(f"   foto vera non usabile: {str(e)[:100]}")
+            return None
         srcs = [a for pref in ("~large.jpg", "~orig.jpg", "~orig.png", "~medium.jpg") for a in assets if a.lower().endswith(pref)]
     for src in srcs:
         grezza = base + ".orig"
@@ -266,7 +289,7 @@ def _scarica(c, base, piccola=None):
                 im = ImageOps.exif_transpose(im).convert("RGB")
                 if not piccola and not basta(*im.size):
                     raise RuntimeError("foto troppo piccola (%dx%d)" % im.size)
-                im.thumbnail((2400, 2400))
+                im.thumbnail((4000, 4000))
                 im.save(base + ".jpg", quality=95)
             if not piccola:
                 c["src"] = src
@@ -277,6 +300,18 @@ def _scarica(c, base, piccola=None):
             if os.path.exists(grezza):
                 os.remove(grezza)
     return None
+
+
+def riquadro(r):
+    """Il riquadro del soggetto dato da Gemini (sinistra, alto, destra, basso fra 0 e 1), None se non ha senso."""
+    try:
+        b = [float(r[k]) for k in ("sinistra", "alto", "destra", "basso")]
+    except (KeyError, TypeError, ValueError):
+        return None
+    if max(b) > 1.5:  # a volte risponde in millesimi
+        b = [v / 1000 for v in b]
+    b = [min(max(v, 0.0), 1.0) for v in b]
+    return b if b[2] - b[0] >= 0.03 and b[3] - b[1] >= 0.03 else None
 
 
 def _giudica(soggetto, cand, chiave, cartella, nome, tema):
@@ -313,7 +348,7 @@ def _giudica(soggetto, cand, chiave, cartella, nome, tema):
                     if not jpg:
                         raise RuntimeError("la foto scelta non si scarica")
                 viso = [min(max(float(r.get(x, 0.5)), 0.0), 1.0) for x in ("viso_x", "viso_y")]
-                esito = jpg, {**c, "viso": viso, "tipo": "vicina" if r.get("tipo") == "vicina" else "foto"}
+                esito = jpg, {**c, "viso": viso, "box": riquadro(r), "tipo": "vicina" if r.get("tipo") == "vicina" else "foto"}
         except Exception as e:
             print(f"   foto vere: scelta non riuscita ({str(e)[:100]})")
     return (*esito, len(pronte))
@@ -394,28 +429,118 @@ def senza_foto(segs, soggetti, mancanti, titolo):
     return list(dict.fromkeys(fuori))
 
 
-def componi(jpg, dest, riquadro=RIQUADRO):
-    """Foto intera (mai tagliata, cosi' si vede tutto il soggetto) su uno sfondo 9:16 fatto con la foto stessa,
-    sfocata e scurita: anche una foto d'archivio piccola resta nitida."""
-    from PIL import Image, ImageEnhance, ImageFilter, ImageOps
-    import editor
-    W, H = editor.W, editor.H
+def senza_bordo(im):
+    """Toglie il margine bianco delle stampe scansionate, che a tutta pagina si vedrebbe. (foto, (x0, y0, x1, y1) tenuti)."""
+    import numpy as np
+    g = np.asarray(im.convert("L"), np.float32)
+
+    def bordo(righe):
+        n = 0
+        while n < len(righe) * 0.1 and righe[n].mean() > 215 and righe[n].std() < 9:
+            n += 1
+        return n + 2 if n else 0
+    su, giu, sx, dx = bordo(g), bordo(g[::-1]), bordo(g.T), bordo(g.T[::-1])
+    tenuti = sx, su, im.width - dx, im.height - giu
+    return (im.crop(tenuti) if any((su, giu, sx, dx)) else im), tenuti
+
+
+def finestra(w, h, viso, box, lw, lh, centro=0.46, quota=0.6):
+    """Ritaglio lw:lh di una foto w x h che riempie la pagina, centrato sul soggetto: (x di partenza, x d'arrivo, y,
+    larghezza, altezza) in pixel della foto. Un soggetto piccolo si avvicina (al massimo ZOOM_FOTO). Uno piu' largo
+    della pagina si scorre: si parte dal lato lontano dal viso e ci si ferma col viso al centro.
+    centro: altezza del centro del soggetto nel ritaglio; quota: quanta altezza puo' occupare."""
+    ar = lw / lh
+    tutta = min(h, w / ar)
+    if box:
+        bx0, by0, bx1, by1 = box[0] * w, box[1] * h, box[2] * w, box[3] * h
+        serve = max((by1 - by0) / quota, (bx1 - bx0) / 0.86 / ar)
+        minimo = max(tutta / ZOOM_FOTO, lh / INGRANDIMENTO)
+        cx, cy = (bx0 + bx1) / 2, (by0 + by1) / 2
+        ch = min(tutta, max(serve, minimo))
+        if bx1 - bx0 <= ch * ar:  # vicino al bordo della foto: ci si avvicina quanto basta per tenerlo al centro
+            ch = max(min(ch, 2 * min(cx, w - cx) / ar), min(ch, max(minimo, (bx1 - bx0) / ar)))
+    else:
+        ch, cx, cy = tutta, viso[0] * w, viso[1] * h
+    cw = ch * ar
+    dentro = lambda x: min(max(x, 0), w - cw)
+    y = min(max(cy - ch * centro, 0), h - ch)
+    if not box or bx1 - bx0 <= cw * 1.1:
+        x = dentro(cx - cw / 2)
+        return x, x, y, cw, ch
+    fine = dentro(min(max(viso[0] * w, bx0), bx1) - cw / 2)
+    if fine - bx0 >= bx1 - (fine + cw):  # resta piu' soggetto fuori a sinistra
+        inizio = max(dentro(bx0), fine - cw * SCORRE_MAX)
+    else:
+        inizio = min(dentro(bx1 - cw), fine + cw * SCORRE_MAX)
+    return inizio, fine, y, cw, ch
+
+
+def riempi(jpg, info, lw, lh, scorri=False, centro=0.46, quota=0.6):
+    """La foto che riempie lw x lh, ripulita e ingrandita bene: (immagine, x di partenza, x d'arrivo). Con scorri
+    l'immagine e' piu' larga di lw di quanto basta per lo scorrimento."""
+    from PIL import Image, ImageOps
+    import nitidezza
+    info = info or {}
     with Image.open(jpg) as im:
         im = im.convert("RGB")
-        fondo = ImageOps.fit(im, (W // 4, H // 4)).filter(ImageFilter.GaussianBlur(14)).resize((W, H), Image.BICUBIC)
+    w, h = im.size
+    im, (x0, y0, x1, y1) = senza_bordo(im)
+    fx = lambda v: min(max((v * w - x0) / (x1 - x0), 0.0), 1.0)
+    fy = lambda v: min(max((v * h - y0) / (y1 - y0), 0.0), 1.0)
+    viso = info.get("viso") or (0.5, 0.45)
+    box = info.get("box")
+    a, b, y, cw, ch = finestra(*im.size, (fx(viso[0]), fy(viso[1])), box and (fx(box[0]), fy(box[1]), fx(box[2]), fy(box[3])),
+                               lw, lh, centro, quota)
+    if not scorri:
+        a = b
+    sx, k = min(a, b), lw / cw
+    larga = lw + round(abs(a - b) * k)
+    im = im.crop((round(sx), round(y), min(im.width, round(sx + larga / k)), min(im.height, round(y + ch))))
+    im = nitidezza.ingrandisci(im, larga, lh)
+    # stampe sbiadite: un po' di contrasto, senza cambiare i colori
+    im = Image.blend(im, ImageOps.autocontrast(im, cutoff=(0.3, 0.3), preserve_tone=True), 0.6)
+    return im, round((a - sx) * k), round((b - sx) * k)
+
+
+def componi(jpg, dest, info=None, zona=None, fascia=None):
+    """Pagina 9:16 con la foto a tutta larghezza (Fra 22/12: mai piccola su sfondo scuro). zona: (y0, y1) che la foto
+    riempie, None = tutta la pagina; fascia: (y0, y1) libera da scritte, dove sta il soggetto. Fuori dalla zona (sotto
+    titoli e testi) la foto sfuma nella sua versione sfocata."""
+    from PIL import Image, ImageEnhance, ImageFilter
+    import editor
+    W, H = editor.W, editor.H
+    z0, z1 = zona or (0, H)
+    f0, f1 = fascia or (z0 + (z1 - z0) * 0.16, z0 + (z1 - z0) * 0.76)
+    alta = z1 - z0
+    foto, _, _ = riempi(jpg, info, W, alta, centro=((f0 + f1) / 2 - z0) / alta, quota=(f1 - f0) / alta)
+    if (z0, z1) != (0, H):
+        fondo = foto.resize((W // 4, H // 4)).filter(ImageFilter.GaussianBlur(14)).resize((W, H), Image.BICUBIC)
         fondo = ImageEnhance.Brightness(fondo).enhance(0.38)
-        lw, lh, cy = riquadro
-        k = min(lw / im.width, lh / im.height)
-        foto = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
-    fondo.paste(foto, ((W - foto.width) // 2, cy - foto.height // 2))
-    fondo.save(dest, quality=95)
+        velo = Image.new("L", (1, alta), 255)
+        for y in range(SFUMA):
+            if z0 > 0:
+                velo.putpixel((0, y), 255 * y // SFUMA)
+            if z1 < H:
+                velo.putpixel((0, alta - 1 - y), 255 * y // SFUMA)
+        fondo.paste(foto, (0, z0), velo.resize((W, alta)))
+        foto = fondo
+    foto.save(dest, quality=95)
     return dest
 
 
 def clip(jpg, info, cartella, n):
-    """Clip 9:16 con la foto vera (lo zoom lento lo fa il montaggio): (percorso, info) come le altre fonti."""
-    dest = os.path.join(cartella, f"clip{n}.mp4")
-    fonti.foto_in_clip(componi(jpg, os.path.join(cartella, f"vera_{n}.jpg")), dest)
+    """Clip 9:16 con la foto vera a tutta pagina: (percorso, info) come le altre fonti. Lo zoom lento lo fa il
+    montaggio; se il soggetto e' piu' largo della pagina la foto scorre e si ferma sul viso."""
+    import editor
+    dest, pagina = os.path.join(cartella, f"clip{n}.mp4"), os.path.join(cartella, f"vera_{n}.jpg")
+    foto, da, a = riempi(jpg, info, editor.W, editor.H, scorri=True)
+    foto.save(pagina, quality=95)
+    p = f"min(t/{SCORRE_SEC},1)"
+    x = f"{da}+({a - da})*(3*pow({p},2)-2*pow({p},3))"
+    # 30 s: piu' di qualunque frase, cosi' il montaggio non la fa ripartire da capo
+    editor.run(["ffmpeg", "-v", "error", "-y", "-loop", "1", "-framerate", "30", "-i", pagina, "-t", "30",
+                "-vf", f"crop={editor.W}:{editor.H}:x='{x}':y=0:exact=1,format=yuv420p", "-r", "30",
+                "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", dest])
     return dest, {**info, "centro_x": 0.5}
 
 
@@ -466,7 +591,7 @@ def prova(soggetti, cartella):
         if not jpg:
             continue
         print("     ", info["fonte"], flush=True)
-        cella = Image.open(componi(jpg, os.path.join(cartella, "_c.jpg"))).resize((270, 480))
+        cella = Image.open(componi(jpg, os.path.join(cartella, "_c.jpg"), info)).resize((270, 480))
         carta = Image.open(scheda(jpg, parti(s)[0], os.path.join(cartella, "_s.png"), info["viso"]))
         carta.thumbnail((110, 160))
         cella.paste(carta, (155, 5), carta)
