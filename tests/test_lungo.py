@@ -57,6 +57,51 @@ class TestLungo(unittest.TestCase):
         lungo.copertina("it", "Titolo", f, os.path.join(c, "m.jpg"), 1280, 720, corto="I pianeti piu' estremi")
         self.assertEqual(Image.open(os.path.join(c, "m.jpg")).size, (1280, 720))
 
+    def test_voce_nella_lingua_sbagliata(self):
+        en = "Measuring over 122 feet long, it is the ship that would fly from the ground to space and back"
+        self.assertFalse(lungo.voce_giusta([("it", .9, "è il razzo più potente della storia"), ("en", .95, en)], "it"))
+        self.assertFalse(lungo.voce_giusta([("it", .5, en)], "it"))  # voce italiana che legge inglese
+        self.assertTrue(lungo.voce_giusta([("it", .98, "è il razzo più potente della storia e non è il solo")], "it"))
+        self.assertTrue(lungo.voce_giusta([("ur", .7, "یہ")], "hi"))
+        self.assertFalse(lungo.voce_giusta([("en", .9, en)], "hi"))
+
+    def test_capitolo_scartato_si_riempie_e_cambia_categoria(self):
+        voci = [{"n": i, "categoria": "A" if i < 7 else "B", "formato": "storia"} for i in range(1, 13)]
+        visti, vero = [], lungo.prepara
+
+        def finto(lingua, numeri, *_):
+            visti.extend(numeri)
+            return [{"n": n} for n in numeri if n not in (1, 2)], [n for n in numeri if n in (1, 2)]
+        lungo.prepara = finto
+        try:
+            cat, cap = lungo.scegli_capitoli("it", voci, set(range(1, 13)), [], None, [], {}, "")
+            self.assertEqual((cat, [c["n"] for c in cap]), ("B", list(range(7, 13))))
+            self.assertEqual(len(visti), len(set(visti)))
+            cat, cap = lungo.scegli_capitoli("it", voci, {1, 2, 3, 4, 5}, [], None, [], {}, "")
+            self.assertEqual((cat, cap), (None, []))
+        finally:
+            lungo.prepara = vero
+
+    def test_descrizione_entro_il_limite_con_tutti_i_cc_by(self):
+        cc = [f"- ESA/Hubble (heic{i:04d}a), CC BY 4.0, modified: https://esahubble.org/videos/heic{i:04d}a/" for i in range(22)]
+        altri = [f"- NASA, {'Titolo lungo ' * 6}{i}: https://images.nasa.gov/details/{i}" for i in range(60)]
+        altri += [f"- Video by autore{i} on Pixabay: https://pixabay.com/videos/id-{i}/" for i in range(20)]
+        for l in ("en", "it", "es", "hi"):
+            d = lungo.descrizione(l, "Titolo", ["0:00 Intro"], ["🎥 Footage:"] + altri + cc, "Mixed")
+            self.assertLessEqual(len(d.encode()), 5000)
+            for r in cc + ["autore19", "images.nasa.gov"]:
+                self.assertIn(r, d)
+        self.assertNotIn("Footage", lungo.descrizione("it", "T", [], ["🎥 Footage:", "- NASA, x: y"], "Rockets"))
+
+    def test_titoli_senza_emoji(self):
+        self.assertEqual(lungo.pulisci_titolo("Vulcani: 58 km 🌋"), "Vulcani: 58 km")
+        self.assertEqual(lungo.pulisci_titolo("ब्लैक होल की फोटो"), "ब्लैक होल की फोटो")
+
+    def test_soggetto_della_miniatura(self):
+        self.assertEqual(lungo.soggetto(["Saturn V by the Numbers"], "Rockets"), "earth")
+        self.assertIsNone(lungo.soggetto(["Saturn V by the Numbers"]))
+        self.assertEqual(lungo.soggetto(["5 Biggest Black Holes", "Falling Into a Black Hole", "Mars facts"]), "black hole")
+
 
 if __name__ == "__main__":
     unittest.main()
