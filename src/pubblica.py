@@ -180,6 +180,10 @@ def testo_post(titolo, desc, tags, credito):
     return f"{titolo}\n\n{desc}\n\n{tags}" + (f"\n\n{credito}" if credito else "")
 
 
+def _attesa(e):
+    return {"attesa": e.attesa} if getattr(e, "attesa", None) else {}
+
+
 def pubblica_buffer(percorso, titolo, desc, tags, canale, lingua, cfg, lungo=None, per_social=None):
     """lungo: versione da oltre 60 s, solo per TikTok (paga solo da 1 minuto); gli altri canali hanno la corta."""
     import buffer
@@ -213,7 +217,7 @@ def pubblica_buffer(percorso, titolo, desc, tags, canale, lingua, cfg, lungo=Non
                                      canali_lingua(lingua, cfg), "private" if prova else "public")
         except RuntimeError as e:
             if "nessun canale" not in str(e):  # social non collegato per questa lingua: si salta e basta
-                esiti += [{"servizio": x, "ok": False, "errore": str(e)[:500]} for x in srvs]
+                esiti += [{"servizio": x, "ok": False, "errore": str(e)[:500], **_attesa(e)} for x in srvs]
     if tiktok_lungo:
         url = url_pubblico(lungo, f"{dt.datetime.now():%Y%m%d%H%M%S}_{lingua}_tiktok.mp4")
         buffer.CHIAVE = buffer.chiave_lingua(lingua)
@@ -221,11 +225,14 @@ def pubblica_buffer(percorso, titolo, desc, tags, canale, lingua, cfg, lungo=Non
             esiti += buffer.pubblica(url, titolo, testi(["tiktok"]), ["tiktok"],
                                      canali_lingua(lingua, cfg), "private" if prova else "public")
         except Exception as e:  # es. nessun TikTok per questa lingua: gli altri canali restano pubblicati
-            esiti.append({"servizio": "tiktok", "ok": False, "errore": str(e)[:500]})
+            esiti.append({"servizio": "tiktok", "ok": False, "errore": str(e)[:500], **_attesa(e)})
     if not esiti:
         raise RuntimeError("nessun canale Buffer collegato")
     falliti = [f"{e['servizio']}: {e['errore']}" for e in esiti if not e["ok"]]
     if falliti and len(falliti) == len(esiti):
+        attese = [e["attesa"] for e in esiti if e.get("attesa")]
+        if attese:
+            raise buffer.LimiteBuffer("Buffer: " + " | ".join(falliti), max(attese))
         raise RuntimeError("Buffer: " + " | ".join(falliti))
     return json.dumps(esiti)
 
@@ -755,10 +762,15 @@ def testo_scaletta(st, tutti, cfg, adesso=None, cache=None, massimo=25):
         g = tutti.get(p.get("gruppo")) or {}
         titolo = ((g.get("versioni") or {}).get(p["lingua"]) or {}).get("titolo") or g.get("titolo") \
             or (p.get("caption") or "").split("\n")[0] or "video"
-        dove = ", ".join(NOMI_SERVIZI.get(x, x) for x in piattaforme_lingua(p["lingua"], cfg, cache)) or "nessun canale"
+        dove = ", ".join(NOMI_SERVIZI.get(x, x) for x in p.get("solo") or piattaforme_lingua(p["lingua"], cfg, cache)
+                         if x != "youtube" or p.get("da_coda") or not yt_limitato(p["lingua"], cfg)) or "coda di YouTube"
         righe.append(f"{t:%H:%M} {p['lingua'].upper()} · {titolo[:60]} → {dove}")
     if len(prossimi) > massimo:
         righe.append(f"\n...e altri {len(prossimi) - massimo}")
+    coda = {l: len(c) for l, c in (st.get("yt_coda") or {}).items() if c and yt_limitato(l, cfg)}
+    if coda:
+        righe.append("\n▶️ YouTube: 1 video al giorno per canale, il migliore in coda ("
+                     + ", ".join(f"{l.upper()} {n}" for l, n in coda.items()) + ")")
     return "\n".join(righe)[:4000]
 
 
@@ -854,7 +866,9 @@ def programma_gruppo(token, st, g, cfg, avvisi, chi=""):
                                                                         (cfg.get("orari") or {}).get(lingua) or ORARI["en"]}))
             quando, slot = prossimo_slot(lingua + "+", occupati, cfg_sp)
         else:
-            quando, slot = prossimo_slot(lingua, occupati, cfg, dopo=None if lingua == punta else primo)
+            quando, slot = prossimo_slot(lingua, occupati, cfg, dopo=max(
+                (x for x in (None if lingua == punta else primo, fermo(st, lingua, dt.datetime.now(dt.timezone.utc))) if x),
+                default=None))
         if lingua == punta and quando - dt.datetime.now(dt.timezone.utc) < dt.timedelta(hours=24):
             primo = quando  # (se il canale di punta e' pieno per giorni, le altre lingue non restano ferme)
         occupati.add(slot)
@@ -939,7 +953,7 @@ def senza_ok(token, st, tutti, cfg, avvisi, membri=(), adesso=None):
     mancano = {}
     for lingua in (cfg.get("orari") or {}):
         if ha_destinazione(lingua, cfg):
-            slot, coperti = slot_e_coperti(lingua, st, cfg, adesso, fino)
+            slot, coperti = slot_e_coperti(lingua, st, cfg, fermo(st, lingua, adesso) or adesso, fino)
             if slot > coperti:
                 mancano[lingua] = slot - coperti
     if not mancano:
@@ -990,6 +1004,171 @@ def recupera(st, tutti, cfg, adesso=None):
     return n
 
 
+def fermo(st, lingua, adesso):
+    """Fino a quando Buffer rifiuta le richieste di quella lingua (limite del piano), o None."""
+    f = (st.get("buffer_fermo") or {}).get(lingua)
+    return dt.datetime.fromisoformat(f) if f and dt.datetime.fromisoformat(f) > adesso else None
+
+
+def ferma(st, lingua, attesa, adesso):
+    fino = adesso + dt.timedelta(seconds=int(attesa) + 60)
+    st.setdefault("buffer_fermo", {})[lingua] = fino.isoformat()
+    return fino
+
+
+def sposta_fermi(st, cfg, adesso):
+    """I post di una lingua ferma non si bruciano: passano ai primi orari liberi dopo la ripartenza."""
+    n = 0
+    for lingua in {p["lingua"] for p in st["programmati"]}:
+        fino = fermo(st, lingua, adesso)
+        if not fino:
+            continue
+        mossi = sorted((p for p in st["programmati"] if p["lingua"] == lingua
+                        and dt.datetime.fromisoformat(p["quando"]) < fino), key=lambda p: p["quando"])
+        if fino - adesso < dt.timedelta(hours=2):  # limite dei 15 minuti: basta aspettare
+            for p in mossi:
+                p["quando"] = fino.isoformat()
+            continue
+        occupati = ({p["slot"] for p in st["programmati"] if p not in mossi} | set(st.get("slot_usati", [])))
+        for p in mossi:
+            quando, p["slot"] = prossimo_slot(lingua, occupati, cfg, dopo=fino)
+            occupati.add(p["slot"])
+            p["quando"] = quando.astimezone(dt.timezone.utc).isoformat()
+            n += 1
+    return n
+
+
+def yt_limitato(lingua, cfg):
+    """True se YouTube di quella lingua passa da Buffer gratuito: 1 video ogni 24 ore per canale, gli altri rifiutati."""
+    y = cfg.get("youtube_buffer") or {}
+    if not y.get("ore") or cfg.get("prova") or lingua in (y.get("senza_limite") or []) \
+            or cfg.get("servizio", "buffer") != "buffer":
+        return False
+    import diretto
+    return "youtube" not in diretto.attivi(lingua, cfg)
+
+
+def in_coda_yt(st, gruppo, lingua, breve=False):
+    coda = st.setdefault("yt_coda", {}).setdefault(lingua, [])
+    if gruppo and all(x["gruppo"] != gruppo for x in coda):
+        coda.append({"gruppo": gruppo, "breve": bool(breve)})
+
+
+def controlla_usciti(st, cfg, adesso):
+    """Una volta al giorno per lingua (1 richiesta): cosa e' uscito davvero secondo Buffer. I video YouTube accettati
+    e poi non pubblicati tornano in coda; ritorna gli altri post falliti [(lingua, social, titolo del problema)]."""
+    import buffer
+    falliti = []
+    for lingua in cfg.get("orari") or {}:
+        if st.setdefault("yt_controllo", {}).get(lingua, "") > (adesso - dt.timedelta(hours=20)).isoformat() \
+                or fermo(st, lingua, adesso) or not (buffer.chiave_lingua(lingua) or lingua == "en"):
+            continue
+        st["yt_controllo"][lingua] = adesso.isoformat()
+        prima, buffer.CHIAVE = buffer.CHIAVE, buffer.chiave_lingua(lingua)
+        try:
+            letti = buffer.post_recenti()
+        except buffer.LimiteBuffer as e:
+            ferma(st, lingua, e.attesa, adesso)
+            continue
+        except Exception as e:
+            print("   controllo dei post usciti", lingua, str(e)[:200])
+            continue
+        finally:
+            buffer.CHIAVE = prima
+        usciti = [p for p in letti.values() if p.get("channelService") == "youtube" and p.get("status") == "sent"]
+        ultimo = max((p.get("sentAt") or "" for p in usciti), default="") or "2000-01-01T00:00:00+00:00"
+        invii = st.setdefault("yt_invii", {})
+        invii[lingua] = max(ultimo.replace("Z", "+00:00"), invii.get(lingua, ""))
+        su_yt = {x.get("gruppo") for x in st["log"] if x.get("lingua") == lingua
+                 and any(p["id"] in (x.get("buffer") or []) for p in usciti)}
+        visti = st.setdefault("falliti_visti", [])
+        for x in st["log"]:
+            for pid in x.get("buffer") or [] if x.get("lingua") == lingua else []:
+                p = letti.get(pid) or {}
+                if p.get("status") != "error" or pid in visti:
+                    continue
+                visti.append(pid)
+                motivo = str((p.get("error") or {}).get("message") or "")[:160]
+                print(f"   NON USCITO {lingua.upper()} {p.get('channelService')} · gruppo {x.get('gruppo')}: {motivo}")
+                if p.get("channelService") == "youtube" and yt_limitato(lingua, cfg):
+                    if x.get("gruppo") not in su_yt:
+                        in_coda_yt(st, x.get("gruppo"), lingua)
+                elif x.get("data", "") > (adesso - dt.timedelta(hours=48)).isoformat():
+                    falliti.append((lingua, p.get("channelService"), motivo))
+        st["falliti_visti"] = visti[-1000:]
+    return falliti
+
+
+def riprendi_persi(st, tutti, cfg, adesso, stat=None):
+    """Una volta sola: rimette in programma i video fermati da "Too many requests" (EN dal 21/12) e in coda per
+    YouTube quelli rifiutati o mai arrivati sul canale. Ritorna (programmati, in coda)."""
+    if st.get("persi_ripresi"):
+        return 0, 0
+    st["persi_ripresi"] = adesso.isoformat()
+    riusciti = {(x.get("gruppo"), x.get("lingua")) for x in st["log"] if x.get("esito") == "ok"}
+    occupati = {p["slot"] for p in st["programmati"]} | set(st.get("slot_usati", []))
+    gia = {(p.get("gruppo"), p["lingua"]) for p in st["programmati"]}
+    n = 0
+    for x in list(st["log"]):
+        chi = (x.get("gruppo"), x.get("lingua"))
+        v = ((tutti.get(chi[0]) or {}).get("versioni") or {}).get(chi[1]) or {}
+        if "Too many requests" not in str(x.get("esito")) or chi in riusciti | gia or not v.get("file_id"):
+            continue
+        gia.add(chi)
+        quando, slot = prossimo_slot(chi[1], occupati, cfg, dopo=fermo(st, chi[1], adesso))
+        occupati.add(slot)
+        st["programmati"].append({"gruppo": chi[0], "lingua": chi[1], "file_id": v["file_id"], "msg": v.get("msg", ""),
+                                  "copie": v.get("copie", []), "file_id_tiktok": v.get("file_id_tiktok"), "breve": False,
+                                  "slot": slot, "quando": quando.astimezone(dt.timezone.utc).isoformat()})
+        n += 1
+    post = ((stat or {}).get("post") or {}).values()
+    su_yt = {(p["gruppo"], p["lingua"]) for p in post if p.get("yt")}
+    mancanti = [(x.get("gruppo"), x.get("lingua")) for x in st["log"]
+                if "LimitReachedError" in str((x.get("errori") or {}).get("youtube")) + str(x.get("esito"))]
+    ieri = (adesso - dt.timedelta(hours=24)).isoformat()
+    mancanti += [(p["gruppo"], p["lingua"]) for p in post if not p.get("yt") and p.get("buffer") and p["data"] < ieri]
+    prima = sum(len(c) for c in st.setdefault("yt_coda", {}).values())
+    for gid, lingua in mancanti:
+        if (gid, lingua) not in su_yt and gid in tutti and yt_limitato(lingua, cfg):
+            in_coda_yt(st, gid, lingua)
+    return n, sum(len(c) for c in st["yt_coda"].values()) - prima
+
+
+def voto_yt(g, lingua, stat):
+    """Chi esce per primo su YouTube: punteggio del revisore + quanto e' piaciuto lo stesso video sugli altri social."""
+    views = max((p.get("views") or 0 for p in ((stat or {}).get("post") or {}).values()
+                 if p.get("gruppo") == g["id"] and p.get("lingua") == lingua), default=0)
+    return ((g.get("revisione") or {}).get("punteggio") or 0) + min(40, views / 20)
+
+
+def giro_youtube(st, tutti, cfg, adesso, stat=None):
+    """YouTube con Buffer gratuito: un video ogni 24 ore per canale, il migliore della coda, all'orario di punta
+    (config youtube_buffer.orari, finestra di 4 ore). Ritorna [(lingua, gruppo)] messi in uscita adesso."""
+    y, fatti = cfg.get("youtube_buffer") or {}, []
+    for lingua, coda in (st.get("yt_coda") or {}).items():
+        coda[:] = [x for x in coda if (((tutti.get(x["gruppo"]) or {}).get("versioni") or {}).get(lingua) or {}).get("file_id")]
+        ultimo = (st.get("yt_invii") or {}).get(lingua)
+        if not coda or not ultimo or fermo(st, lingua, adesso) or not yt_limitato(lingua, cfg) \
+                or any(p.get("da_coda") and p["lingua"] == lingua for p in st["programmati"]) \
+                or adesso - dt.datetime.fromisoformat(ultimo) < dt.timedelta(hours=float(y["ore"])):
+            continue
+        o = (cfg.get("orari") or {}).get(lingua) or ORARI.get(lingua) or ORARI["en"]
+        locale = adesso.astimezone(ZoneInfo(o["tz"]))
+        h, m = map(int, ((y.get("orari") or {}).get(lingua) or "18:30").split(":"))
+        if not 0 <= locale.hour * 60 + locale.minute - h * 60 - m < 240:
+            continue
+        x = max(coda, key=lambda x: voto_yt(tutti[x["gruppo"]], lingua, stat))
+        coda.remove(x)
+        v = tutti[x["gruppo"]]["versioni"][lingua]
+        breve = bool(x.get("breve") and v.get("file_id_breve"))
+        st["programmati"].append({"gruppo": x["gruppo"], "lingua": lingua, "msg": "", "copie": [], "breve": breve,
+                                  "file_id": v["file_id_breve"] if breve else v["file_id"], "solo": ["youtube"],
+                                  "da_coda": True, "slot": f"{lingua}|youtube|{adesso.isoformat()}",
+                                  "quando": adesso.isoformat()})
+        fatti.append((lingua, x["gruppo"]))
+    return fatti
+
+
 RIMANDA = int(os.environ.get("RIMANDA") or 0)
 PROPONI = int(os.environ.get("PROPONI") or 0)
 SCARTA_PRIMA = (os.environ.get("SCARTA_PRIMA") or "").strip()
@@ -1032,6 +1211,8 @@ def main(attesa=0):
                  "gruppi_fatti": [], "in_attesa": [], "membri": {}, "richieste": {}, "feedback": [], "extra": {}}.items():
         st.setdefault(k, v)
     import diretto
+    import buffer
+    buffer.CANALI = st.setdefault("canali_buffer", {})  # canali gia' letti: poche richieste nel piano gratuito
     diretto.STATO = st.setdefault("token_diretti", {})  # token Instagram/TikTok rinnovati da soli (stato cifrato)
     chat = carica(os.path.join(RADICE, "archivio.json"), {}).get("chat_id")
     tutti = comune.gruppi()
@@ -1231,6 +1412,13 @@ def main(attesa=0):
             programma_gruppo(token, st, tutti[gid], cfg, avvisi)
         if gid in tutti or gid in st["gruppi_fatti"]:
             st["in_attesa"].remove(gid)
+    stat = carica(os.path.join(RADICE, "statistiche.json"), {})
+    if cfg.get("youtube_buffer"):
+        for lingua, social, motivo in controlla_usciti(st, cfg, dt.datetime.now(dt.timezone.utc)):
+            print(f"   da controllare: {lingua.upper()} {social}: {motivo}")
+        ripresi = riprendi_persi(st, tutti, cfg, dt.datetime.now(dt.timezone.utc), stat)
+        if any(ripresi):
+            print(f"Ripresi: {ripresi[0]} video in programma, {ripresi[1]} in coda per YouTube")
     avvio_punta(token, st, tutti, cfg, avvisi)  # Fra 13/12: il canale di punta parte da solo, in un ordine studiato
     try:  # Andrea 21/12: ogni giorno escono video, anche se nessuno mette ✅ (config pubblica.senza_ok)
         senza_ok(token, st, tutti, cfg, avvisi, membri)
@@ -1249,7 +1437,20 @@ def main(attesa=0):
     except Exception as e:
         print("   caroselli:", str(e)[:300])
     adesso = dt.datetime.now(dt.timezone.utc)
+    for lingua, gid in giro_youtube(st, tutti, cfg, adesso, stat):
+        print(f"YouTube {lingua.upper()}: dalla coda il gruppo {gid} ({len(st['yt_coda'][lingua])} in attesa)")
+    sposta_fermi(st, cfg, adesso)
     for p in [p for p in st["programmati"] if dt.datetime.fromisoformat(p["quando"]) <= adesso]:
+        if fermo(st, p["lingua"], adesso):
+            continue  # Buffer ha appena detto basta (post precedente dello stesso giro): si sposta al prossimo giro
+        servizi = servizi_post(p, cfg)  # solo/recupero + ritmo Instagram (Fra 22/12)
+        if "youtube" in servizi and not p.get("da_coda") and p.get("gruppo") in tutti and yt_limitato(p["lingua"], cfg):
+            in_coda_yt(st, p["gruppo"], p["lingua"], p.get("breve"))  # su YouTube va il migliore del giorno
+            servizi = [s for s in servizi if s != "youtube"]
+            if not servizi:
+                st["programmati"].remove(p)
+                st.setdefault("slot_usati", []).append(p["slot"])
+                continue
         voce = {"data": adesso.isoformat(), "lingua": p["lingua"], "esito": "ok", "yt": [],
                 "gruppo": p.get("gruppo"), "formato": (tutti.get(p.get("gruppo")) or {}).get("formato")}
         chat_id, msg_id = (p.get("msg") or ":").split(":")
@@ -1261,7 +1462,7 @@ def main(attesa=0):
                 per_social = {srv: con_copertina(video, copertina_per(g_pub, p["lingua"], video, cfg, nomi=nomi_anteprime(),
                                                                       piattaforma=srv, breve=bool(p.get("breve"))),
                                                  fotogrammi_copertina(srv, cfg))
-                              for srv in servizi_post(p, cfg)}
+                              for srv in servizi}
             if p.get("gruppo") in tutti:
                 testi = testi_gruppo(tutti[p["gruppo"]], p["lingua"])
             else:
@@ -1275,7 +1476,7 @@ def main(attesa=0):
                                                                    nomi=nomi_anteprime(), piattaforma="tiktok"))
                 except Exception as e:
                     print("   versione lunga TikTok non scaricata:", e)
-            cfg_p = dict(cfg, piattaforme=servizi_post(p, cfg))  # recupero/spinta: solo i loro social; ritmo Instagram
+            cfg_p = dict(cfg, piattaforme=servizi)
             risposta = pubblica(video, *testi, cfg_p, lungo=lungo, per_social=per_social)
             voce["yt"] = list(dict.fromkeys(YT_RE.findall(risposta)))
             try:
@@ -1289,6 +1490,13 @@ def main(attesa=0):
             print(f"Pubblicato {p['lingua'].upper()} · gruppo {p.get('gruppo')} · {testi[0][:60]}")
             for e in esiti:
                 print(f"   {e.get('servizio')}: " + ("ok " + str(e.get("id", "")) if e.get("ok") else f"ERRORE {e.get('errore')}"))
+            if p.get("da_coda") and "youtube" not in ko:
+                st.setdefault("yt_invii", {})[p["lingua"]] = adesso.isoformat()
+            limitati = [e["servizio"] for e in esiti if not e.get("ok") and e.get("attesa")]
+            if limitati:  # i social rimasti fuori per il limite di Buffer escono alla ripartenza
+                fino = ferma(st, p["lingua"], max(e["attesa"] for e in esiti if e.get("attesa")), adesso)
+                st["programmati"].append(dict(p, solo=limitati, quando=fino.isoformat(), msg="", copie=[],
+                                              slot=f"{p['lingua']}|ripresa|{fino.isoformat()}"))
             if ko:
                 voce["errori"] = {e["servizio"]: str(e.get("errore"))[:300] for e in esiti if not e.get("ok")}
             st["pubblicati"].append(p.get("msg") or f"{p.get('gruppo')}:{p['lingua']}")
@@ -1298,7 +1506,19 @@ def main(attesa=0):
             for c in membri if ko else []:
                 tg(token, "sendMessage", chat_id=c, text="⚠️ " + " | ".join(
                     f"{e['servizio']}: {e.get('errore')}" for e in esiti if not e.get("ok"))[:1000])
+        except buffer.LimiteBuffer as e:  # niente di perso: il video resta in programma e riparte quando Buffer riapre
+            fino = ferma(st, p["lingua"], e.attesa, adesso)
+            print(f"Buffer fermo {p['lingua'].upper()} fino al {fino:%d/%m %H:%M} UTC: {str(e)[:200]}")
+            if e.attesa > 7200:
+                for c in membri:
+                    tg(token, "sendMessage", chat_id=c, text=f"⏸ {p['lingua'].upper()}: finite le richieste gratuite di Buffer. "
+                       f"I video ripartono da soli dal {fino.astimezone(ZoneInfo('Europe/Rome')):%d/%m alle %H:%M}, nessuno va perso.")
+            continue
         except Exception as e:
+            if p.get("da_coda"):  # rifiutato da YouTube: torna in coda e si riprova tra tre ore
+                in_coda_yt(st, p.get("gruppo"), p["lingua"], p.get("breve"))
+                st.setdefault("yt_invii", {})[p["lingua"]] = (adesso - dt.timedelta(
+                    hours=float((cfg.get("youtube_buffer") or {}).get("ore", 24)) - 3)).isoformat()
             voce["esito"] = str(e)[:200]
             import traceback
             print(f"Pubblicazione FALLITA {p['lingua'].upper()} · gruppo {p.get('gruppo')}: {str(e)[:500]}")

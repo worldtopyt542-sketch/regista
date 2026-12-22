@@ -676,6 +676,10 @@ def giro(st, cfg_pub, adesso=None, cfg=None):
     adesso = adesso or dt.datetime.now(dt.timezone.utc)
     oggi = adesso.strftime("%Y-%m-%d")
     stato = st.setdefault("caroselli", {})
+    for x in stato.values():  # fermati dal limite di richieste di Buffer: non sono usciti, si riprova
+        for k in [k for k, e in (x.get("fatti") or {}).items() if e.get("esiti") and all(
+                not y.get("ok") and ("Too many requests" in str(y.get("errore")) or y.get("attesa")) for y in e["esiti"])]:
+            x["fatti"].pop(k)
     usciti = set()  # (lingua, social o "*", giorno): un carosello al giorno per lingua e per social
     for x in stato.values():
         for k, e in (x.get("fatti") or {}).items():
@@ -694,7 +698,7 @@ def giro(st, cfg_pub, adesso=None, cfg=None):
         for lingua, v in car["lingue"].items():
             if lingua in s["fatti"] or not orario_ok(lingua, adesso, cfg):
                 continue  # (lingua senza "|social": uscito ovunque prima del 22/12, o saltato)
-            if not v.get("instagram"):
+            if not v.get("instagram") or pubblica.fermo(st, lingua, adesso):
                 continue
             servizi = [srv for srv in piattaforme if f"{lingua}|{srv}" not in s["fatti"]
                        and (lingua, srv, oggi) not in usciti and (lingua, "*", oggi) not in usciti
@@ -717,10 +721,14 @@ def giro(st, cfg_pub, adesso=None, cfg=None):
                     e = buffer.pubblica_carosello(v.get(servizio) or v["instagram"], titolo, testo, [servizio],
                                                   pubblica.canali_lingua(lingua, cfg_pub))
                 except Exception as ex:
-                    e = [{"servizio": servizio, "ok": False, "errore": str(ex)[:300]}]
+                    e = [{"servizio": servizio, "ok": False, "errore": str(ex)[:300],
+                          **({"attesa": ex.attesa} if isinstance(ex, buffer.LimiteBuffer) else {})}]
                 s["fatti"][f"{lingua}|{servizio}"] = {"data": adesso.isoformat(), "esiti": e}
                 usciti.add((lingua, servizio, oggi))
                 r += e
+                if any(x.get("attesa") for x in e):  # Buffer ha detto basta: niente altri social per ora
+                    pubblica.ferma(st, lingua, max(x.get("attesa") or 0 for x in e), adesso)
+                    break
             esiti.append((cid, lingua, r))
             print(f"Carosello {lingua.upper()} · {v['titolo'][:50]}: " + ", ".join(
                 f"{e['servizio']} {'ok' if e.get('ok') else 'ERRORE ' + str(e.get('errore'))[:120]}" for e in r))

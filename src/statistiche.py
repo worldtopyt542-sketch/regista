@@ -75,19 +75,24 @@ def metriche_youtube(ids, chiave):
 TIPI_VISTI = set()  # tipi di metrica restituiti da Buffer in questo giro (diagnosi)
 
 
-def metriche_buffer(pid, lingua):
-    """(metriche, link) di un post Buffer. Le metriche esistono solo se l'API le espone per quel social."""
+LETTI = {}  # lingua -> {id: post} letti in questo giro (una richiesta ogni 100 post, mai una per post)
+
+
+def leggi_buffer(lingua, pagine=1):
     import buffer
-    buffer.CHIAVE = buffer.chiave_lingua(lingua)
-    try:
-        d = buffer.gql("query($i: PostInput!){ post(input: $i) { externalLink channel { service } "
-                       "metrics { type value } } }", {"i": {"id": pid}})["post"] or {}
-    except Exception:
-        try:  # schema senza 'channel' o 'externalLink'
-            d = buffer.gql("query($i: PostInput!){ post(input: $i) { metrics { type value } } }", {"i": {"id": pid}})["post"] or {}
+    if lingua not in LETTI:
+        buffer.CHIAVE = buffer.chiave_lingua(lingua)
+        LETTI[lingua] = {}
+        try:
+            LETTI[lingua] = buffer.post_recenti(pagine)
         except Exception as e:
-            print("   Buffer: metriche non lette", pid, str(e)[:80])
-            return {}, None
+            print("   Buffer: metriche non lette", lingua, str(e)[:120])
+    return LETTI[lingua]
+
+
+def metriche_buffer(pid, lingua, pagine=5):
+    """(metriche, link) di un post Buffer. Le metriche esistono solo se l'API le espone per quel social."""
+    d = leggi_buffer(lingua, pagine).get(pid) or {}
     m = {}
     TIPI_VISTI.update((x.get("type") or "?") for x in d.get("metrics") or [])
     for x in d.get("metrics") or []:
@@ -96,7 +101,7 @@ def metriche_buffer(pid, lingua):
                   "comments": "commenti", "shares": "condivisioni", "saves": "salvataggi"}.get(tipo)
         if chiave:
             m[chiave] = max(m.get(chiave, 0), int(x.get("value") or 0))
-    servizio = ((d.get("channel") or {}).get("service") or "").lower()
+    servizio = (d.get("channelService") or "").lower()
     return ({servizio or "buffer": m} if m else {}), d.get("externalLink")
 
 
@@ -250,15 +255,21 @@ def aggiorna_metriche(stat, adesso=None):
     limite = (adesso - dt.timedelta(days=GIORNI_AGGIORNA)).isoformat()
     vivi = [p for p in stat["post"].values() if p["data"] >= limite]
     if os.environ.get("BUFFER_API_KEY") or any(os.environ.get(f"BUFFER_API_KEY_{l.upper()}") for l in comune.lingue(comune.carica(CONFIG, {}))):
+        # Buffer gratuito: 3.000 richieste in 30 giorni per account. Una lettura al giorno per lingua (gli ultimi 100
+        # post), tutti i post del mese una volta a settimana.
+        lette, oggi = stat.setdefault("_buffer_letto", {}), adesso.date().isoformat()
+        pagine = 5 if adesso.weekday() == 0 else 1
+        da_leggere = {p["lingua"] for p in vivi if p.get("buffer") and lette.get(p["lingua"]) != oggi}
         for p in vivi:
-            for pid in p.get("buffer") or []:
-                m, link = metriche_buffer(pid, p["lingua"])
+            for pid in (p.get("buffer") or []) if p["lingua"] in da_leggere else []:
+                m, link = metriche_buffer(pid, p["lingua"], pagine)
                 p["metriche"].update(m)
                 if link:  # per l'insight: dove e' uscito davvero (youtube/instagram/tiktok)
                     p.setdefault("link", {})[servizio_da_link(link) or next(iter(m), "buffer")] = link
                 for yid in YT_ID.findall(link or ""):
                     if yid not in p["yt"]:
                         p["yt"].append(yid)
+        lette.update({l: oggi for l in da_leggere if LETTI.get(l)})
     chiave = os.environ.get("YOUTUBE_API_KEY")
     ids = sorted({i for p in vivi for i in p.get("yt") or []})
     if chiave and ids:
