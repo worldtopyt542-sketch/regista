@@ -9,9 +9,12 @@ F = {
 }
 EN = ["The orange external tank held over 500,000 gallons of freezing liquid propellants.", "Over 24,000 unique silica tiles protected the spacecraft.", "Like and follow for more daily space stories.", "Pure engineering genius."]
 cfg = comune.carica(comune.CONFIG, {}); L = cfg["lingue"]; V = cfg["fatti"]["voci_prova"]
+def wav():
+    import subprocess, numpy as np
+    return np.frombuffer(subprocess.run("ffmpeg -v error -i p.mp3 -ac 1 -ar 16000 -f s16le -".split(), capture_output=True).stdout, np.int16).astype(np.float32) / 32768
 def prova(tipo, cod, voce, f):
     t = time.time(); editor.voce_ai(f, voce, "p.mp3"); q = lv.sentita("p.mp3")
-    seg, _ = lv._modello().transcribe("p.mp3", language=None, beam_size=1); testo = " ".join(s.text for s in seg)
+    seg, _ = lv._modello().transcribe(wav(), language=None, beam_size=1); testo = " ".join(s.text for s in seg)
     print(f"{tipo}|{cod}|{voce}|sbagliata={lv.altra_lingua(q, cod)}|{ {k: round(float(x), 2) for k, x in q.items()} }|{time.time()-t:.1f}s|{f[:60]} => {testo[:110]}", flush=True)
 for cod in F:
     for v in V.get(cod, [L[cod]["voce"]]):

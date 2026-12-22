@@ -42,8 +42,11 @@ def sentita(audio):
     if not m:
         return {}
     try:
-        from faster_whisper.audio import decode_audio
-        _, _, tutte = m.detect_language(decode_audio(audio))
+        import subprocess
+        import numpy as np  # decodifica con ffmpeg: quella di faster-whisper si rompe con le versioni nuove di PyAV
+        pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", audio, "-ac", "1", "-ar", "16000", "-f", "s16le", "-"],
+                             capture_output=True, check=True).stdout
+        _, _, tutte = m.detect_language(np.frombuffer(pcm, np.int16).astype(np.float32) / 32768)
         return quote(tutte, list(comune.PAROLE_FRASE) + ["hi"])
     except Exception as e:
         print("   ascolto della voce non riuscito:", str(e)[:120])
