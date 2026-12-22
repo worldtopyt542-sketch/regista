@@ -62,6 +62,9 @@ class TestSenzaOk(unittest.TestCase):
         tutti = {"a": {**self.g("a", 90), "scaletta": 121, "creato": "2026-12-22T08:07:40"},
                  "b": {**self.g("b", 50), "scaletta": 121, "creato": "2026-12-22T18:00:00"}}
         self.assertEqual(pubblica.senza_ok("t", self.st(), tutti, cfg, set(), adesso=self.adesso), ["b"])
+        cfg["senza_ok"]["da_rifare"] = [{"numeri": [120], "creati_prima": "2026-12-22T10:00"},
+                                        {"numeri": [121], "creati_prima": "2026-12-31T00:00"}]  # date diverse per numero
+        self.assertEqual(pubblica.senza_ok("t", self.st(), tutti, cfg, set(), adesso=self.adesso), [])
 
     def test_prima_dell_orario_niente(self):
         tutti = {"a": self.g("a")}

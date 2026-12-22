@@ -943,8 +943,9 @@ def ora_limite(cfg, adesso):
 
 def da_rifare(g, cfg):
     """True se quel video si sta rifacendo (config senza_ok.da_rifare): la versione nuova, creata dopo, esce come le altre."""
-    r = (cfg.get("senza_ok") or {}).get("da_rifare") or {}
-    return g.get("scaletta") in (r.get("numeri") or []) and (g.get("creato") or "") < (r.get("creati_prima") or "")
+    regole = (cfg.get("senza_ok") or {}).get("da_rifare") or []  # una regola o una lista, ognuna con la sua data
+    return any(g.get("scaletta") in (r.get("numeri") or []) and (g.get("creato") or "") < (r.get("creati_prima") or "")
+               for r in ([regole] if isinstance(regole, dict) else regole))
 
 
 def senza_ok(token, st, tutti, cfg, avvisi, membri=(), adesso=None):
