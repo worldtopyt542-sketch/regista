@@ -1,5 +1,5 @@
 # ==== Buffer API (GraphQL): diagnosi della struttura e dei canali collegati ====
-import json, os, sys
+import datetime as dt, json, os, sys, time
 import requests
 
 API = "https://api.buffer.com"
@@ -11,6 +11,18 @@ def chiave_lingua(lingua):
     return (os.environ.get(f"BUFFER_API_KEY_{lingua.upper()}") or "").strip() or None
 
 
+class LimiteBuffer(RuntimeError):
+    """Troppe richieste a Buffer (piano gratuito: 150 in 15 minuti, 600 al giorno, 3.000 in 30 giorni per account).
+    attesa: secondi prima di poter riprovare; finestra: "15m", "24h" o "30d"."""
+
+    def __init__(self, testo, attesa=900, finestra=""):
+        super().__init__(testo)
+        self.attesa, self.finestra = attesa, finestra
+
+
+LIMITI = {}  # ultimo stato delle richieste letto dalle intestazioni: {chiave: "15m"; r=...}
+
+
 def gql(query, variabili=None):
     r = requests.post(API, json={"query": query, "variables": variabili or {}}, timeout=120,
                       headers={"Authorization": "Bearer " + (CHIAVE or os.environ["BUFFER_API_KEY"]).strip()})
@@ -18,6 +30,19 @@ def gql(query, variabili=None):
         j = r.json()
     except Exception:
         raise RuntimeError(f"Buffer HTTP {r.status_code}: {r.text[:300]}")
+    intestazioni = getattr(r, "headers", None) or {}
+    if intestazioni.get("RateLimit"):
+        LIMITI[CHIAVE or ""] = intestazioni["RateLimit"]
+    limite = next((e["extensions"] for e in j.get("errors") or []
+                   if (e.get("extensions") or {}).get("code") == "RATE_LIMIT_EXCEEDED"), None)
+    if limite:
+        finestra = str(limite.get("window") or "")
+        riserva = {"24h": 6 * 3600, "30d": 24 * 3600}.get(finestra, 900)  # senza Retry-After si riprova piu' tardi
+        try:
+            attesa = int(intestazioni.get("Retry-After") or riserva)
+        except ValueError:
+            attesa = riserva
+        raise LimiteBuffer(f"Buffer: troppe richieste (finestra {finestra or '?'}), si riprova tra {attesa} s", attesa, finestra)
     if j.get("errors"):
         raise RuntimeError("Buffer: " + json.dumps(j["errors"])[:600])
     return j["data"]
@@ -102,6 +127,8 @@ def pubblica(url_video, titolo, testo, servizi=("tiktok", "instagram", "youtube"
                 esiti.append({"servizio": c["service"], "ok": True, "id": r["post"]["id"]})
             else:
                 esiti.append({"servizio": c["service"], "ok": False, "errore": f"{r['__typename']}: {r.get('message', '')}"})
+        except LimiteBuffer as e:
+            esiti.append({"servizio": c["service"], "ok": False, "errore": str(e), "attesa": e.attesa})
         except Exception as e:
             esiti.append({"servizio": c["service"], "ok": False, "errore": str(e)[:500]})
     if not esiti:
@@ -133,14 +160,34 @@ def pubblica_carosello(url_immagini, titolo, testo, servizi=("instagram", "tikto
 
 def visualizzazioni(post_ids):
     """Somma delle views dei post Buffer (se l'API le espone)."""
-    tot = 0
-    for pid in post_ids:
-        try:
-            m = gql("query($i: PostInput!){ post(input: $i) { metrics { type value } } }", {"i": {"id": pid}})
-            tot += sum(x["value"] or 0 for x in (m["post"].get("metrics") or []) if x["type"] == "views")
-        except Exception:
-            pass
-    return int(tot)
+    try:
+        letti = post_recenti()
+    except Exception:
+        return 0
+    return int(sum(x["value"] or 0 for pid in set(post_ids) for x in (letti.get(pid) or {}).get("metrics") or []
+                   if x["type"] == "views"))
+
+
+POST = """query($i: PostsInput!, $n: Int, $dopo: String) { posts(input: $i, first: $n, after: $dopo) {
+  edges { node { id status sentAt externalLink channelService error { message } metrics { type value } } }
+  pageInfo { hasNextPage endCursor } } }"""
+
+
+def post_recenti(giorni=31, stati=("sent", "error")):
+    """{id: post} degli ultimi giorni, 100 per richiesta. Mai una richiesta per post: il 21/12 le statistiche lette
+    cosi' avevano finito le 3.000 richieste al mese del canale EN, che ha smesso di pubblicare."""
+    inizio = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=giorni)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    out = {}
+    for org in sorted({c["org"] for c in canali()}):
+        dopo = None
+        for _ in range(20):
+            p = gql(POST, {"i": {"organizationId": org, "filter": {"status": list(stati), "startDate": inizio}},
+                           "n": 100, "dopo": dopo})["posts"]
+            out.update({e["node"]["id"]: e["node"] for e in p["edges"]})
+            if not p["pageInfo"]["hasNextPage"]:
+                break
+            dopo = p["pageInfo"]["endCursor"]
+    return out
 
 
 def mostra(nomi):
@@ -157,28 +204,56 @@ def mostra(nomi):
             print("  union:", ", ".join(e["name"] for e in t["possibleTypes"]))
 
 
+CANALI = {}  # chiave -> (quando, canali): cambiano di rado, non si richiedono a ogni post
+CANALI_VALIDI = 3600  # secondi
+
+
 def canali():
+    chiave = (CHIAVE or os.environ.get("BUFFER_API_KEY") or "").strip()
+    quando, letti = CANALI.get(chiave, (0, None))
+    if letti is not None and time.time() - quando < CANALI_VALIDI:
+        return [dict(c) for c in letti]
     org = gql("{ account { organizations { id name } } }")["account"]["organizations"]
     out = []
     for o in org:
         for c in gql("query($i: ChannelsInput!){ channels(input: $i) { id name service isDisconnected } }",
                      {"i": {"organizationId": o["id"]}})["channels"]:
             out.append({**c, "org": o["id"]})
+    CANALI[chiave] = (time.time(), [dict(c) for c in out])
     return out
+
+
+def stato_account():
+    """Diagnosi: canali, richieste rimaste e post non usciti degli ultimi giorni (workflow 'Buffer - diagnosi')."""
+    global CHIAVE
+    for nome in ["BUFFER_API_KEY"] + [f"BUFFER_API_KEY_{l}" for l in ("EN", "IT", "ES", "HI")]:
+        if not (os.environ.get(nome) or "").strip():
+            continue
+        CHIAVE = os.environ[nome].strip()
+        print(f"CANALI dell'account {nome}:")
+        try:
+            for c in canali():
+                print(f"  {c['id']}  {c['service']:<10} {c['name']}{'  (scollegato)' if c['isDisconnected'] else ''}")
+            letti = post_recenti(14)
+            conta = {}
+            for p in letti.values():
+                k = f"{p['channelService']} {p['status']}"
+                conta[k] = conta.get(k, 0) + 1
+            print("  post degli ultimi 14 giorni:", json.dumps(conta, sort_keys=True))
+            for p in sorted(letti.values(), key=lambda p: p.get("sentAt") or ""):
+                if p["status"] == "error":
+                    print(f"  NON USCITO {p['channelService']} {p.get('sentAt')} {((p.get('error') or {}).get('message') or '')[:160]}")
+        except LimiteBuffer as e:
+            riparte = dt.datetime.now(dt.timezone.utc) + dt.timedelta(seconds=e.attesa)
+            print(f"  FERMO: {e} (dalle {riparte:%d/%m %H:%M} UTC)")
+        except Exception as e:
+            print("  errore:", e)
+        print("  richieste rimaste:", LIMITI.get(CHIAVE, "?"))
 
 
 if __name__ == "__main__":
     if len(sys.argv) > 1:
         mostra(sys.argv[1:])
-        for nome in ["BUFFER_API_KEY"] + [f"BUFFER_API_KEY_{l}" for l in ("EN", "IT", "ES", "HI")]:
-            if not (os.environ.get(nome) or "").strip():
-                continue
-            CHIAVE = os.environ[nome].strip()
-            print(f"CANALI dell'account {nome}:")
-            try:
-                for c in canali():
-                    print(f"  {c['id']}  {c['service']:<10} {c['name']}{'  (scollegato)' if c['isDisconnected'] else ''}")
-            except Exception as e:
-                print("  errore:", e)
+        stato_account()
     else:
         diagnosi()
