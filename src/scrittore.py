@@ -35,7 +35,9 @@ Rules:
 - "soggetto": when the item is about a SPECIFIC real person, animal, spacecraft, rocket, mission, instrument or object,
   its exact English Wikipedia article title, so we can show its REAL photo: "Laika", "Ham (chimpanzee)", "Miss Baker",
   "Yuri Gagarin", "Sputnik 1". Add the clarification in brackets when the name alone is ambiguous. Leave "" for planets,
-  moons, stars, galaxies, places and generic things. "query" must still be filled in.
+  moons, stars, galaxies, places and generic things. "query" must still be filled in, but with
+  the PLACE, spacecraft or rocket of that story ("rocket launch", "space capsule"), never a stand-in for the person or
+  animal (no "stray dog", "monkey" or "scientist in lab").
 - "scienziato": full name of the ONE real person who discovered, photographed, measured or predicted what the item is
   about ("Edwin Hubble", "Jocelyn Bell Burnell"), only when it is well documented, else "". When you fill it in, say
   that name in "testo" or in "extra": viewers will see their portrait. Never guess, never credit a team to one person.
