@@ -89,6 +89,7 @@ Aggiornato: 16 dicembre 2026
 | Foto profilo e copertina YouTube per lingua, modello ES con bollino nel colore del canale (2560x1440, testo nell'area sicura 1546x423) | ✅ | src/banner.py, src/profilo_social.py (bollino nel colore del canale, modello HI) |
 | Format What If (60-90 s, scenari con fisica vera, timbro "WHAT IF?"), scaletta n109-n118 in 4 lingue | ⬜ | formato whatif in fatti.py; prova n109 |
 | Caroselli a slide (Instagram 4:5 + TikTok foto 9:16): copertina senza spoiler, 5 fatti con foto NASA, domanda finale; uno al giorno per lingua, auto dopo 6 h se nessuno mette ❌ | ⬜ | src/caroselli.py, workflow "Caroselli"; prova n001; 17/12 buchi neri disegnati ricchi (nebulose, lente gravitazionale, getti) e controllo lingua prima di ogni post |
+| Caroselli: ogni foto controllata (niente testo, collage o soggetto sbagliato), cielo disegnato se manca; titoli di copertina mai tagliati nel senso | ✅ | caroselli.cerca_foto, copertina.titolo_corto |
 
 ## Target 5 — Crescita misurata · **0%**
 
@@ -149,6 +150,7 @@ Milestone decisa da Fra il 12/12: per ora si resta su Buffer, poi software nostr
 | Audit YouTube chiesto (senza audit i video API restano privati) | ⬜ | modulo yt_api_form |
 | Insight veri per post (views, salvataggi, reach) da YouTube e Instagram dentro statistiche.json | ⬜ | src/statistiche.py |
 | TikTok diretto dopo l'audit di TikTok (senza audit i post escono solo privati) | ⬜ | serve sito + privacy policy |
+| Buffer gratuito nei limiti: letture a blocchi, coda YouTube (1 video ogni 24 ore per canale), recupero dei video persi | ✅ | src/buffer.py, pubblica.giro_youtube, PR 198 |
 | Buffer spento: tutte le lingue e piattaforme pubblicate dal nostro codice | ⬜ | |
 
 ## Target 7 — Monetizzazione · **50%**
