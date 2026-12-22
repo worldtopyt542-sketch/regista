@@ -127,7 +127,7 @@ Aggiornato: 16 dicembre 2026
 | Ritmo Instagram dai numeri veri (Fra 22/12): test 4 contro 2 Reel al giorno, poi IT 3 / ES 2 / EN 2 nelle ore migliori; caroselli IG mar/gio/dom, TikTok ogni giorno | ⬜ | config pubblica.ritmo_instagram, pubblica.servizi_post, caroselli.giorni |
 | Domanda finale nei testi dei post per far commentare (0 commenti nei primi 21 post) | ⬜ | testi_post.DOMANDA |
 | Fonti in due righe corte in fondo al post e una curiosita' extra vera al loro posto (Fra 14/12) | ⬜ | testi_post.fonti_breve, testi_post.bonus, bonus_post.json |
-| Testo alternativo (Fra 22/12): alt text vero su ogni slide Instagram, riga "Nel video si vede" in fondo al testo dei video | ⬜ | src/accessibile.py, da vedere sui primi post |
+| Testo alternativo (Fra 22/12): alt text vero su ogni slide Instagram; per i video le API non hanno il campo (niente riga nel testo del post) | ⬜ | src/accessibile.py, da vedere sui primi post |
 | Copertine con titolo corto (Fra 14-15/12): mai piu' di 4 righe (titolo riscritto da Gemini o accorciato, poi testo piu' piccolo se servono 5 righe); pannello Instagram sopra il contatore delle views della griglia | ⬜ | copertina.titolo_corto, copertina.MAX_RIGHE, tests/test_copertina_corta.py |
 | Copertine dei video gia pubblicati: YouTube via thumbnails.set, Instagram/TikTok lista da cambiare a mano su Telegram | ⬜ | workflow "Copertine dei video gia pubblicati" |
 | Video con 👍 + commento rifatti come "Modifica 1, 2, 3..." con tutte le correzioni (max 3 per giro) | ✅ | src/fatti.py rifiniture |
