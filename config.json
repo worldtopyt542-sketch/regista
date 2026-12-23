@@ -358,7 +358,7 @@
   "proposta_giornaliera": {"ora": "13:00", "fuso": "Europe/Rome", "quanti": 5},
   "_senza_ok": "Andrea 21/12: ogni giorno devono uscire video. Dopo quest'ora (fuso), se nelle prossime 24 ore una lingua ha orari senza video, il Pubblicatore mette in programma da solo i video pronti non decisi, nell'ordine di /vota (prima i 👍, poi il punteggio del revisore). Mai quelli con 👎, con blocchi del revisore o con la grafica vecchia. 15:00 = 9 ore dopo l'arrivo dei video su Telegram e 2 dopo la proposta del giorno. Togli 'ora' per spegnerlo.",
   "_da_rifare": "numeri della scaletta che non escono senza ✅ nelle versioni create prima di quella data (UTC). 22/12: Laika, animali e viaggio in auto usciti senza le foto vere, da rifare.",
-  "senza_ok": {"ora": "15:00", "fuso": "Europe/Rome", "da_rifare": [{"numeri": [120, 121], "creati_prima": "2026-12-22T18:35"}, {"numeri": [97], "creati_prima": "2026-12-31T00:00"}]},
+  "senza_ok": {"ora": "15:00", "fuso": "Europe/Rome", "da_rifare": [{"numeri": [120, 121], "creati_prima": "2026-12-22T18:35"}, {"numeri": [97], "creati_prima": "2026-12-23T01:52"}]},
   "servizio": "buffer",
   "diretto": ["youtube"],
   "_diretto": "social pubblicati senza Buffer (src/diretto.py, PUBBLICATORE.md) quando il canale ha i secret: youtube (YT_*, subito: dal 02/11/2026 i video sono pubblici anche senza audit di Google), instagram (IG_TOKEN_<LINGUA>, subito), tiktok (TIKTOK_*, dopo l'audit di TikTok). Un canale si collega con python src/collega.py.",
