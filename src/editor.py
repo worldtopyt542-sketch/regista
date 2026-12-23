@@ -454,11 +454,20 @@ def a_capo(testo, font_path, size, larghezza):
 TESTA_Y, TESTA_FS, TESTA_PAD, TESTA_LARGA = SICURA_SU + 12, 54, 22, 680  # stretto: non tocca il bollino
 
 
-def righe_testata(titolo, dur, box_ass, font):
-    """Titolo in alto in UN solo rettangolo colorato, largo quanto la riga piu' lunga e centrato (come in copertina)."""
-    fp = percorso_font(font)
-    righe = a_capo(titolo, fp, TESTA_FS, TESTA_LARGA)
-    passo = round(TESTA_FS * 1.18)
+TESTA_FS_MIN = 40
+
+
+def righe_testata(titolo, dur, box_ass, font, max_righe=None):
+    """Titolo in alto in UN solo rettangolo colorato, largo quanto la riga piu' lunga e centrato (come in copertina).
+    max_righe: nei Top 5 il numero grande sta subito sotto, quindi un titolo piu' lungo si rimpicciolisce (n097, 22/12)."""
+    import comune
+    fp, fs = percorso_font(font), TESTA_FS
+    righe = a_capo(titolo, fp, fs, TESTA_LARGA)
+    while max_righe and len(righe) > max_righe and fs > TESTA_FS_MIN:
+        fs -= 2
+        righe = a_capo(titolo, fp, fs, TESTA_LARGA)
+    grande = f"\\fs{round(fs * comune.scala_font(font))}" if fs != TESTA_FS else ""
+    passo = round(fs * 1.18)
     w = round(max(l for _, l in righe) + 2 * TESTA_PAD + 8)
     h = passo * len(righe) + 2 * TESTA_PAD - 8
     x0, y0 = round((W - w) / 2), TESTA_Y
@@ -468,7 +477,7 @@ def righe_testata(titolo, dur, box_ass, font):
            f"\\1c&H{bgr}&\\1a&H{alfa}&\\p1}}m 0 0 l {w} 0 {w} {h} 0 {h}{{\\p0}}"]
     for k, (r, _) in enumerate(righe):
         out.append(f"Dialogue: 1,{t_ass(0)},{t_ass(dur)},Testa,,0,0,0,,{{\\an8\\pos({W // 2},{y0 + TESTA_PAD - 4 + k * passo})"
-                   f"\\bord0\\shad0}}{r}")
+                   f"\\bord0\\shad0{grande}}}{r}")
     return out
 
 
@@ -541,7 +550,7 @@ def scrivi_ass(path, gruppi, etichetta, dur, credito, hook="", font=None, cap=84
     if particelle:  # sotto a tutto il resto (layer 0, scritte prima)
         righe += righe_particelle(dur)
     if testata:
-        righe += righe_testata(pulisci(testata).upper(), dur, box_ass, font)
+        righe += righe_testata(pulisci(testata).upper(), dur, box_ass, font, 3 if classifica else None)
     if etichetta:  # "#3 BOOTES VOID": numero grande, nome sotto piu' piccolo e bianco
         num, _, nome = pulisci(etichetta).partition(" ")
         nome = ("\\N{\\fs" + str(round(72 * k)) + "\\c&H00FFFFFF&}" + nome.upper()) if nome else ""
