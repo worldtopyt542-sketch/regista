@@ -133,6 +133,15 @@ class FormatRiferimenti(unittest.TestCase):
         self.assertIn("}#3\\N", testo)  # il numero entra con uno scatto
         self.assertIn("BOOTES VOID", testo)
 
+    def test_titolo_lungo_non_finisce_sotto_il_numero(self):
+        """n097 22/12: con 4 righe il "#5" copriva l'ultima. Nei Top 5 il titolo sta in 3 righe, piu' piccolo."""
+        lungo = "5 ANIMALI PIONIERI CHE HANNO RAGGIUNTO LO SPAZIO PRIMA DELL'UOMO"
+        self.assertEqual(len(editor.righe_testata(lungo, 4, "&H30000000", None)), 5)  # storie: 4 righe + riquadro
+        tre = editor.righe_testata(lungo, 4, "&H30000000", None, 3)
+        self.assertEqual(len(tre), 4)
+        self.assertIn("\\fs", tre[1])
+        self.assertNotIn("\\fs", editor.righe_testata("5 SCARY THINGS", 4, "&H30000000", None, 3)[1])
+
 
 class Scaletta(unittest.TestCase):
     def test_cento_voci_e_ordine(self):
