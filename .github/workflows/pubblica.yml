@@ -91,8 +91,10 @@ jobs:
         run: |
           if python src/ispirazione.py --da-fare; then  # rete di sicurezza: di solito li ha gia' fatti il bot
             python src/ispirazione.py
-            .github/salva-stato.sh "Ispirazioni" ispirazioni.json
           fi
+          # sempre: il bot analizza i link durante il giro e scrive ispirazioni.json; prima si salvava solo qui
+          # dentro l'if, cosi' "analizzati" si perdeva e lo stesso Reel tornava a ogni giro (23-24/12, #239-#242)
+          .github/salva-stato.sh "Ispirazioni" ispirazioni.json
       - name: Rilancia subito il prossimo giro (il bot non resta mai spento tra un giro e l'altro)
         if: always()
         env:

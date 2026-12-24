@@ -91,6 +91,14 @@ class TestIspirazione(unittest.TestCase):
         self.assertEqual(fatti.ispirate_in_pausa({"scaletta_fatte": [10001]}, {}), [])
         self.assertEqual(fatti.ispirate_in_pausa({}, {"ispirazioni": {"anche_in_pausa": False}}), [])
 
+    def test_workflow_salva_sempre_le_ispirazioni(self):
+        # 23-24/12: il bot analizza il link nel giro, poi --da-fare dice "niente" e il salvataggio dentro l'if
+        # non partiva: lo stesso Reel veniva rianalizzato (e riproposto su Telegram) a ogni giro
+        wf = open(os.path.join(os.path.dirname(__file__), "..", ".github", "workflows", "pubblica.yml")).read()
+        passo = wf.split("Ispirazioni da /linka", 1)[1].split("- name:", 1)[0]
+        dopo_fi = passo.rsplit("fi", 1)[1]
+        self.assertIn('salva-stato.sh "Ispirazioni" ispirazioni.json', dopo_fi)
+
     def test_piattaforma(self):
         self.assertEqual(ispirazione.piattaforma("https://youtube.com/shorts/abcdefghijk"), "YouTube")
         self.assertEqual(ispirazione.piattaforma("https://vm.tiktok.com/x"), "TikTok")
