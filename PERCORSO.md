@@ -28,7 +28,7 @@ Aggiornato: 16 dicembre 2026
 | Giro vero su Actions dopo il merge, video controllati a occhio | ⬜ | n001 ok il 09/12 (Issue #111); sottotitoli: punteggiatura staccata riattaccata ("A*", non "A *") |
 | Anteprima con un video CC vero nella CI | ⬜ | |
 | Grafica da /linka (16/12): zoom lento +15% in 4 s con curva morbida, stelle in parallasse nei primi 3 s, riquadro fonte che sfuma dopo 2.5 s | ✅ | Issue #182/#183, PR #184 unita il 22/12 |
-| Grafica da /linka (22/12): sottotitoli che entrano con un fade-in rapido e ombra morbida, dissolvenza fra le clip al posto del lampo bianco | ⬜ | Issue #212/#217, editor.testo_entra/filtro_dissolvi, config fatti.dissolvenza; aspetta l'ok di Fra sull'anteprima |
+| Grafica da /linka (22/12): sottotitoli che entrano con un fade-in rapido e ombra morbida, dissolvenza fra le clip al posto del lampo bianco | ✅ | Issue #212/#217, PR #221 unita il 22/12 (ok di Fra) |
 
 ## Target 2 — I format · **55%**
 
@@ -144,7 +144,7 @@ Aggiornato: 16 dicembre 2026
 | Copertina con la foto vera di chi da' il titolo al video (nei Top 5 mai il #1), intera fra logo e titolo; soggetti scritti nella scaletta obbligatori | ✅ | fatti.foto_copertina, copertina.crea(foto=), fatti.soggetti_scaletta |
 | Top 5: titolo lungo rimpicciolito a 3 righe, il numero grande non lo copre piu' | ✅ | editor.righe_testata (n097, 22/12) |
 | Modifiche di codice proposte su Telegram: un ✅ di uno dei due -> Issue a entrambi | ⬜ | team.github |
-| /linka su Telegram: Reel/Short/TikTok di altri canali -> spunti nei prompt, idee prima della scaletta, migliorie grafiche col ✅ | ⬜ | src/ispirazione.py, da provare col primo link vero |
+| /linka su Telegram: Reel/Short/TikTok di altri canali -> spunti nei prompt, idee prima della scaletta, migliorie grafiche col ✅ | ✅ | src/ispirazione.py; 24/12: ispirazioni.json si salva sempre, lo stesso link non torna a ogni giro (#239-#242) |
 | Prima settimana con almeno 10 video al giorno pubblicati | ⬜ | |
 
 ## Target 6 — Pubblicatore nostro, senza Buffer · **15%**
