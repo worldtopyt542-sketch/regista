@@ -49,6 +49,29 @@ class Viaggio(unittest.TestCase):
         self.assertEqual(viaggio.numero(161000, "hi"), "1.6 लाख")
         self.assertEqual(viaggio.numero(384400, "en"), "384,400")
 
+    def test_rifatto_lo_stesso_giorno_sostituisce(self):
+        import requests
+        from unittest import mock
+        nella_release, fatto = {"a.mp4": 1}, []
+
+        def risposta(dati):
+            return mock.Mock(status_code=200, json=lambda: dati)
+
+        def get(url, **k):
+            return risposta({"id": 9} if url.endswith("lunghi") else [{"name": n, "id": i} for n, i in nella_release.items()])
+
+        def arriva(percorso, nome, tipo):
+            nella_release[nome] = 2
+            return "link/" + nome
+
+        with mock.patch.object(lungo, "repo_api", lambda: "api"), mock.patch.object(lungo, "intestazioni", dict), \
+                mock.patch.object(lungo, "carica_release", arriva), mock.patch.object(requests, "get", get), \
+                mock.patch.object(requests, "delete", lambda url, **k: fatto.append(url) or risposta({})), \
+                mock.patch.object(requests, "patch", lambda url, json, **k: fatto.append((url, json["name"])) or risposta({"browser_download_url": "link/" + json["name"]})):
+            self.assertEqual(viaggio.carica_file("x", "a.mp4", "video/mp4"), ("link/a.mp4", True))
+            self.assertEqual(fatto, ["api/releases/assets/1", ("api/releases/assets/2", "a.mp4")])
+            self.assertEqual(viaggio.carica_file("x", "b.mp4", "video/mp4"), ("link/b.mp4", False))
+
 
 if __name__ == "__main__":
     unittest.main()

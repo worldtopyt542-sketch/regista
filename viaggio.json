@@ -622,12 +622,14 @@
    },
    "tipo": "pianeta",
    "mappa": "tritone",
-   "incl": 0.75,
+   "incl": 1.0,
    "colore": [
-    1.15,
-    1.05,
-    1.02
-   ]
+    1.12,
+    0.98,
+    0.92
+   ],
+   "satura": 0.12,
+   "lon": 222
   },
   {
    "nome": {
@@ -662,7 +664,7 @@
    "tipo": "pianeta",
    "mappa": "caronte",
    "incl": -0.5,
-   "lon": 180
+   "lon": 90
   },
   {
    "nome": {
@@ -838,7 +840,7 @@
     0.6,
     0.5
    ],
-   "largo": 2000
+   "largo": 1500
   },
   {
    "nome": {

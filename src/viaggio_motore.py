@@ -81,18 +81,6 @@ def _stelle(img, st, col, dist, vel, prof, f, cx, cy, lung, luce):
 
 
 @njit(cache=True, fastmath=True)
-def _estremi(x, z, r, f, c, lato):
-    """Da quale a quale pixel puo' arrivare una sfera di raggio r in (x, z): di lato la prospettiva la allunga."""
-    d = math.sqrt(x * x + z * z)
-    if d <= r * 1.001:
-        return 0, lato
-    a, b = math.atan2(x, z), math.asin(r / d)
-    lo = c + f * math.tan(a - b) if a - b > -1.5 else -1e6
-    hi = c + f * math.tan(a + b) if a + b < 1.5 else 1e6
-    return max(0, min(lato, int(lo - 4))), max(0, min(lato, int(hi + 5)))
-
-
-@njit(cache=True, fastmath=True)
 def _sfera(img, tex, notte, C, R, rot, giro, luce, f, cx, cy, atm, atm_f, emette, colore, anello, nor, ambiente, vela):
     """Sfera 3D con mappa, luce, atmosfera, lato notturno e (se c'e') anelli con le ombre giuste."""
     h, w = img.shape[0], img.shape[1]
@@ -103,14 +91,23 @@ def _sfera(img, tex, notte, C, R, rot, giro, luce, f, cx, cy, atm, atm_f, emette
     if Z < 0.05:
         return
     d2 = C[0] ** 2 + C[1] ** 2 + Z * Z
-    x0, x1 = _estremi(C[0], Z, est, f, cx, w)
-    y0, y1 = _estremi(C[1], Z, est, f, cy, h)
+    # La prospettiva allunga le sfere lontane dal centro (sembrano uova): il disco si disegna tondo, come lo
+    # vedrebbe chi si gira a guardarlo. (ax, ay, az) e' la direzione del centro, (e.., g..) destra e basso visti da li'.
+    d = math.sqrt(d2)
+    ax = C[0] / d; ay = C[1] / d; az = Z / d
+    e = math.sqrt(ax * ax + az * az)
+    ex = az / e; ez = -ax / e
+    gx = -ay * ax / e; gy = e; gz = -ay * az / e
+    sx = cx + f * C[0] / Z; sy = cy + f * C[1] / Z
+    r = f * est / math.sqrt(max(d2 - est * est, 0.02 * d2)) + 4
+    x0 = int(max(0.0, min(float(w), sx - r))); x1 = int(max(0.0, min(float(w), sx + r + 1)))
+    y0 = int(max(0.0, min(float(h), sy - r))); y1 = int(max(0.0, min(float(h), sy + r + 1)))
     lx, ly, lz = luce[0], luce[1], luce[2]
     for y in range(y0, y1):
         for x in range(x0, x1):
-            dx = (x - cx) / f; dy = (y - cy) / f
-            n = 1.0 / math.sqrt(dx * dx + dy * dy + 1)
-            dx *= n; dy *= n; dz = n
+            qx = (x - sx) / f; qy = (y - sy) / f
+            n = 1.0 / math.sqrt(qx * qx + qy * qy + 1)
+            dx = (ax + qx * ex + qy * gx) * n; dy = (ay + qy * gy) * n; dz = (az + qx * ez + qy * gz) * n
             b = dx * C[0] + dy * C[1] + dz * Z
             p2 = d2 - b * b
             dist = math.sqrt(max(p2, 0.0))
@@ -477,8 +474,15 @@ class Scena:
             self.mem[chiave] = fai()
         return self.mem[chiave]
 
-    def mappa(self, nome):
-        return self.carica("m:" + nome, lambda: [LIN[x] for x in piramide(leggi(os.path.join(self.ris, nome + ".jpg"), 4096))])
+    def mappa(self, nome, satura=1.0):
+        """satura < 1 smorza i colori forzati di certe mappe scientifiche (Tritone)."""
+        def fai():
+            a = leggi(os.path.join(self.ris, nome + ".jpg"), 4096)
+            if satura != 1:
+                g = cv2.cvtColor(cv2.cvtColor(a, cv2.COLOR_RGB2GRAY), cv2.COLOR_GRAY2RGB)
+                a = cv2.addWeighted(a, satura, g, 1 - satura, 0)
+            return [LIN[x] for x in piramide(a)]
+        return self.carica("m:" + nome, fai)
 
     def foto(self, p):
         def fai():
@@ -521,7 +525,7 @@ class Scena:
         if p["tipo"] == "stella":
             col = np.array(p["colore"], np.float32)
             _alone(img, cx + F * X / Z, cy + F * Y / Z, max(rpx, 1.2), col, min(1.0, 0.35 + rpx / 40) * p.get("corona", 1.0), t)
-        liv = self.mappa(p["mappa"])
+        liv = self.mappa(p["mappa"], p.get("satura", 1.0))
         k = int(np.clip(math.log2(max(liv[0].shape[1] / max(2 * math.pi * rpx, 1), 1)) + 0.2, 0, len(liv) - 1))
         no = self.mappa(p["notte"])[min(k, 3)] if p.get("notte") else np.zeros((1, 1, 3), np.float32)
         an = np.zeros((1, 4), np.float32)
