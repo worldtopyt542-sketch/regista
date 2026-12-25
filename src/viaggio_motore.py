@@ -81,6 +81,18 @@ def _stelle(img, st, col, dist, vel, prof, f, cx, cy, lung, luce):
 
 
 @njit(cache=True, fastmath=True)
+def _estremi(x, z, r, f, c, lato):
+    """Da quale a quale pixel puo' arrivare una sfera di raggio r in (x, z): di lato la prospettiva la allunga."""
+    d = math.sqrt(x * x + z * z)
+    if d <= r * 1.001:
+        return 0, lato
+    a, b = math.atan2(x, z), math.asin(r / d)
+    lo = c + f * math.tan(a - b) if a - b > -1.5 else -1e6
+    hi = c + f * math.tan(a + b) if a + b < 1.5 else 1e6
+    return max(0, min(lato, int(lo - 4))), max(0, min(lato, int(hi + 5)))
+
+
+@njit(cache=True, fastmath=True)
 def _sfera(img, tex, notte, C, R, rot, giro, luce, f, cx, cy, atm, atm_f, emette, colore, anello, nor, ambiente, vela):
     """Sfera 3D con mappa, luce, atmosfera, lato notturno e (se c'e') anelli con le ombre giuste."""
     h, w = img.shape[0], img.shape[1]
@@ -91,9 +103,8 @@ def _sfera(img, tex, notte, C, R, rot, giro, luce, f, cx, cy, atm, atm_f, emette
     if Z < 0.05:
         return
     d2 = C[0] ** 2 + C[1] ** 2 + Z * Z
-    pz = max(Z - est * 0.75, 0.25 * Z)
-    x0 = max(0, int(cx + f * (C[0] - est) / (pz if C[0] < est else Z) - 4)); x1 = min(w, int(cx + f * (C[0] + est) / (pz if C[0] > -est else Z) + 5))
-    y0 = max(0, int(cy + f * (C[1] - est) / (pz if C[1] < est else Z) - 4)); y1 = min(h, int(cy + f * (C[1] + est) / (pz if C[1] > -est else Z) + 5))
+    x0, x1 = _estremi(C[0], Z, est, f, cx, w)
+    y0, y1 = _estremi(C[1], Z, est, f, cy, h)
     lx, ly, lz = luce[0], luce[1], luce[2]
     for y in range(y0, y1):
         for x in range(x0, x1):
@@ -496,7 +507,7 @@ class Scena:
     # --- ogni tappa: dove si trova adesso ---
     def posizione(self, p, t):
         """(x, y, z) in raggi del corpo. Da lontano cresce piano e regolare, poi passa di lato."""
-        r = p.get("ritmo", 0.082)
+        r = p.get("ritmo", 0.062)
         vicino = p.get("vicino", 3.6)
         dt = t - p["centro"]
         z = vicino * math.exp(-r * dt) if dt < 0 else vicino - vicino * r * dt

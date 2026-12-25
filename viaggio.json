@@ -1,7 +1,7 @@
 {
  "_come": "Format 'Viaggio lo-fi' (src/viaggio.py, Fra 25/12): un'ora 16:9, la navicella al centro, corpi celesti veri coi loro nomi, musica lo-fi nostra (src/lofi.py). Le tappe sono in ordine: per un altro viaggio si cambiano qui. sotto: sole = milioni di km dal Sole, al = anni luce dalla Terra, km = km dalla Terra, luna = di quale pianeta.",
  "durata": 3600,
- "prima_tappa": 38,
+ "prima_tappa": 24,
  "ultima_tappa": 3566,
  "seme_musica": 1,
  "lingue": [

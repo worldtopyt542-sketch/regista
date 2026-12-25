@@ -386,7 +386,7 @@ def miniatura(d, lingua, dest):
         s = viaggio_motore.Scena(RIS, NAVE, [p], 80)
         Image.fromarray(s.fotogramma(int(59.0 * FPS))).save(base)
     im = Image.open(base).convert("RGB")
-    im = im.crop((160, 40, 1760, 940)).resize((1280, 720), Image.LANCZOS).convert("RGBA")
+    im = im.crop((40, 40, 1640, 940)).resize((1280, 720), Image.LANCZOS).convert("RGBA")
     buio = Image.new("L", (1280, 720))
     db = ImageDraw.Draw(buio)
     for x in range(1280):
@@ -399,7 +399,7 @@ def miniatura(d, lingua, dest):
     for k, riga in enumerate(d["testi"]["miniatura"][lingua]):
         px = 132 if k < 2 else 74
         f = lungo.font(px)
-        while dr.textlength(riga, font=f) > (470 if k < 2 else 620):
+        while dr.textlength(riga, font=f) > (470 if k < 2 else 480):
             px -= 4
             f = lungo.font(px)
         dr.text((56, y), riga, font=f, fill=col if k == 1 else "white", stroke_width=max(4, px // 16), stroke_fill=(4, 7, 22), anchor="ls")
