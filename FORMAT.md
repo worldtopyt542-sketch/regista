@@ -153,3 +153,15 @@ Copertina: titolo corto senza tagli, mai lo spoiler del #1. Le slide vanno nella
 arriva su Telegram con ✅/❌; il Pubblicatore (`caroselli.giro`) li pubblica via Buffer uno al giorno per lingua dopo
 `caroselli.ora_utc`. Con `caroselli.auto` escono da soli dopo `attesa_ore` se nessuno mette ❌.
 Prova locale: `python src/caroselli.py anteprima` (PNG in anteprima/caroselli/). Prova vera: workflow "Caroselli" con `numero`.
+
+## Viaggio lo-fi (YouTube 16:9, un'ora, Fra 25/12)
+
+La navicella 3D (pilota in cuffia) resta al centro e vola fra le stelle; ogni 66 secondi passa vicino a un corpo celeste vero
+e ne esce il nome, con una riga di distanza, nella lingua del canale. `viaggio.json` = tappe in ordine, testi delle 4 lingue,
+mappe e foto con fonte e licenza (solo pubblico dominio e CC BY). `src/viaggio_motore.py` disegna i fotogrammi (sfere con le
+mappe vere, foto vere di nebulose e galassie, buchi neri che piegano la luce), `src/lofi.py` compone la musica (nessun
+campione di altri), `src/viaggio.py` divide il lavoro, scrive i nomi, unisce e consegna. Le immagini sono uguali per tutte le
+lingue: si ricodificano solo i pezzi con una scritta. Navicella: `src/navicella3d.py` (Blender, solo se cambia il modello).
+Workflow "Viaggio lo-fi": `secondi` vuoto = l'ora intera; `secondi` = `0-20,300-330` = prova senza Telegram.
+Consegna: Release "lunghi" (mp4, miniatura, testo coi capitoli) + Telegram; su YouTube si carica a mano.
+Per un altro viaggio: nuove tappe e un altro `seme_musica` in `viaggio.json`.

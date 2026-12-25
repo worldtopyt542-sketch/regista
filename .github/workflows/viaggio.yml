@@ -1,0 +1,144 @@
+name: Viaggio lo-fi
+
+# Un'ora 16:9 con la navicella al centro, corpi celesti veri coi loro nomi e musica lo-fi nostra (src/viaggio.py, Fra 25/12).
+# Le immagini si dividono fra piu' macchine, poi una per lingua unisce, aggiunge la musica e consegna (Release "lunghi" + Telegram).
+on:
+  workflow_dispatch:
+    inputs:
+      secondi:
+        description: "Prova: solo questi intervalli, es. 0-30,300-330 (vuoto = l'ora intera)"
+        default: ""
+      parti:
+        description: "Macchine per le immagini"
+        default: "14"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: viaggio
+  cancel-in-progress: false
+
+env:
+  SECONDI: ${{ inputs.secondi }}
+  VIAGGIO_LAVORO: ${{ github.workspace }}/lavoro/viaggio
+  PYTHONUNBUFFERED: "1"
+  DIPENDENZE: numpy pillow requests numba opencv-python-headless
+
+jobs:
+  risorse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    outputs:
+      parti: ${{ steps.p.outputs.parti }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        env:
+          PARTI: ${{ inputs.parti }}
+        run: python3 -c "import json,os; print('parti=' + json.dumps(list(range(int(os.environ['PARTI'])))))" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q $DIPENDENZE
+      - uses: actions/cache/restore@v4
+        with:
+          path: lavoro/viaggio/risorse
+          key: viaggio-risorse-${{ github.run_id }}
+          restore-keys: viaggio-risorse-
+      - name: Mappe e foto vere
+        run: python src/viaggio.py risorse
+      - if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lavoro/viaggio/risorse
+          key: viaggio-risorse-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: risorse
+          path: lavoro/viaggio/risorse
+          retention-days: 3
+          compression-level: 0
+
+  immagini:
+    needs: risorse
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: ${{ fromJSON(needs.risorse.outputs.parti) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && pip install -q $DIPENDENZE
+      - uses: actions/download-artifact@v4
+        with:
+          name: risorse
+          path: lavoro/viaggio/risorse
+      - name: Disegna
+        run: python src/viaggio.py pezzi --parte ${{ matrix.parte }} --parti ${{ inputs.parti }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pezzi-${{ matrix.parte }}
+          path: lavoro/viaggio/pezzi
+          if-no-files-found: ignore
+          retention-days: 3
+          compression-level: 0
+
+  musica:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && pip install -q $DIPENDENZE && mkdir -p lavoro/viaggio
+      - run: python src/viaggio.py musica
+      - uses: actions/upload-artifact@v4
+        with:
+          name: musica
+          path: lavoro/viaggio/musica.wav
+          retention-days: 3
+
+  consegna:
+    needs: [immagini, musica]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        lingua: [it, en, es, hi]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stato del bot (ramo stato)
+        env:
+          STATO_CHIAVE: ${{ secrets.STATO_CHIAVE }}
+        run: .github/carica-stato.sh archivio.json pubblica.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && pip install -q $DIPENDENZE
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pezzi-*
+          path: lavoro/viaggio/pezzi
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: risorse
+          path: lavoro/viaggio/risorse
+      - uses: actions/download-artifact@v4
+        with:
+          name: musica
+          path: lavoro/viaggio
+      - run: python src/viaggio.py unisci --lingua ${{ matrix.lingua }}
+      - name: Consegna
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: python src/viaggio.py consegna --lingua ${{ matrix.lingua }}
