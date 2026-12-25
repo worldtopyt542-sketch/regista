@@ -71,19 +71,45 @@ class TestSuoni(unittest.TestCase):
         def finto_json(url, headers=None):
             if "images-api" in url:
                 return {"collection": {"items": []}}
-            if "/api/search/" in url:
-                return {"results": [{"id": 1, "title": "Pulsar fly-through", "description": "animation"},
-                                    {"id": 2, "title": "Sonification of a Pulsar", "description": ""}]}
-            return {"media_groups": [{"items": [{"instance": {"url": "https://svs/2/pulsar_1080p.mp4", "width": 1920, "height": 1080}},
-                                                {"instance": {"url": "https://svs/2/pulsar_sound.mp3"}}]}]}
+            if "wp-json" in url:  # SVS su science.nasa.gov (dic 2026): API WordPress, categoria SVS
+                return [{"id": 1, "link": "https://science.nasa.gov/svs/pulsar-fly/", "title": {"rendered": "Pulsar fly-through"},
+                         "excerpt": {"rendered": "<p>animation</p>"}},
+                        {"id": 2, "link": "https://science.nasa.gov/svs/pulsar-son/", "title": {"rendered": "Sonification of a Pulsar"},
+                         "excerpt": {"rendered": ""}}]
+            raise AssertionError(url)
 
+        pagina = {"media_groups": [{"items": [{"instance": {"url": "https://svs/2/pulsar_1080p.mp4", "width": 1920, "height": 1080}},
+                                              {"instance": {"url": "https://svs/2/pulsar_sound.mp3"}}]}]}
         scaricati = []
         with mock.patch.object(fonti, "_get_json", finto_json), \
+                mock.patch.object(fonti, "svs_pagina", lambda link: pagina), \
                 mock.patch.object(fonti, "scarica", lambda u, d, max_mb=0: scaricati.append(u)), \
                 mock.patch.object(fonti, "taglia_suono", lambda *a: None):
             wav, info = fonti.nasa_suono("a pulsar's beat", set(), "/tmp/s.wav")
         self.assertEqual(info["id"], "svs:2")  # la pagina senza sonificazione e' scartata
         self.assertEqual(scaricati, ["https://svs/2/pulsar_sound.mp3"])  # prima il file audio
+        self.assertIn("https://science.nasa.gov/svs/pulsar-son/", info["fonte"])
+
+    def test_svs_pagina_legge_file_e_misure(self):
+        base = "https://assets.science.nasa.gov/content/dam/science/cds/svs/a013902/"
+        html = (f'<a href="{base}DF_WIDE.mp4">x</a><span>DF_WIDE.mp4 (Original)</span> <span>MP4</span> 1920 × 1080'
+                f'<a href="{base}DF_VERT.mp4">y</a> DF_VERT.mp4 MP4 1080 × 1920 <a href="{base}suono.mp3">z</a>'
+                f'<a href="{base}DF_WIDE.mp4">di nuovo</a>')
+        with mock.patch.object(fonti, "_get_text", lambda url: html):
+            items = fonti.svs_pagina("https://science.nasa.gov/svs/x/")["media_groups"][0]["items"]
+        self.assertEqual([(i["instance"]["url"].rsplit("/", 1)[1], i["instance"]["media_type"], i["instance"]["width"],
+                           i["instance"]["height"]) for i in items],
+                         [("DF_WIDE.mp4", "Movie", 1920, 1080), ("DF_VERT.mp4", "Movie", 1080, 1920), ("suono.mp3", "Audio", 0, 0)])
+
+    def test_svs_salta_le_interviste(self):
+        risultati = [{"id": 5, "link": "https://science.nasa.gov/svs/a/", "title": "NASA Interview Opportunity: Roman", "description": ""},
+                     {"id": 6, "link": "https://science.nasa.gov/svs/b/", "title": "Saturn's Rings", "description": ""}]
+        film = {"media_groups": [{"items": [{"instance": {"url": "https://x/ring_1080.mp4", "media_type": "Movie",
+                                                           "width": 1920, "height": 1080}}]}]}
+        with mock.patch.object(fonti, "svs_cerca", lambda q: risultati), mock.patch.object(fonti, "svs_pagina", lambda l: film):
+            info = fonti.svs("Saturn rings", set())
+        self.assertEqual(info["id"], "svs:6")
+        self.assertTrue(info["fonte"].endswith("https://science.nasa.gov/svs/b/"))
 
 
 if __name__ == "__main__":

@@ -42,7 +42,7 @@ Aggiornato: 16 dicembre 2026
 | Scaletta di 100 video spazio, seguita in ordine dal bot | ✅ | scaletta.json |
 | Ogni voce della scaletta con filmati in alta qualita' | ✅ | 97 su 100 coperti con Pixabay (04/12) |
 | Formato Storia (un soggetto in 5 battute) | ✅ | scaletta: formato storia |
-| Space Sounds (sonificazioni NASA come payoff) | ⬜ | 16/12: niente podcast (#175), riserva SVS, sotto 3 suoni si salta (#176/#177); n098-n100 riscritti su suoni NASA noti (Sputnik, Voyager, Juno, Perseverance, Cassini); Chandra fuori per licenza |
+| Space Sounds (sonificazioni NASA come payoff) | ⬜ | 16/12: niente podcast (#175), riserva SVS, sotto 3 suoni si salta (#176/#177); n098-n100 riscritti su suoni NASA noti (Sputnik, Voyager, Juno, Perseverance, Cassini); Chandra fuori per licenza; 25/12: SVS spostato su science.nasa.gov, ricerca rifatta (filmati e suoni SVS di nuovo trovati) |
 | Cosmic Drift: ambient spaziale lento, musica chill originale, nome piccolo per scena | ⬜ | src/ambient.py, Fra ha scelto la prova 1 (05/12) |
 | Scale Check (confronti di grandezza) | ⬜ | src/scala.py + scala.json, scaletta n. 101-104, da provare su Actions |
 | Facts piu' corti: 70-85 parole, video 30-40 s | ⬜ | scrittore.PAROLE, da verificare su Actions |
