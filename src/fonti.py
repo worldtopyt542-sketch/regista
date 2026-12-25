@@ -210,7 +210,7 @@ def svs_suono(query, usati, dest, secondi=3.5):
     soggetto = soggetto_suono(query)
     for q in [f"{soggetto} sonification", f"{soggetto} sound"] if soggetto else []:
         try:
-            risultati = _get_json(f"{SVS}/api/search/?" + urllib.parse.urlencode({"search": q, "limit": 15})).get("results", [])
+            risultati = svs_cerca(q)
         except Exception as e:
             print("   suoni SVS:", str(e)[:120])
             continue
@@ -218,11 +218,11 @@ def svs_suono(query, usati, dest, secondi=3.5):
             sid = f"svs:{r.get('id')}"
             d = {"title": r.get("title", ""), "description": r.get("description", "")}
             testo = f"{d['title']} {d['description']}".lower()
-            if (sid in usati or any(p in testo for p in SOSPETTI) or not any(p in testo for p in VIDEO_SUONO)
+            if (sid in usati or not r.get("link") or any(p in testo for p in SOSPETTI) or not any(p in testo for p in VIDEO_SUONO)
                     or not pertinente(d, soggetto)):
                 continue
             try:
-                pagina = _get_json(f"{SVS}/api/{r['id']}/")
+                pagina = svs_pagina(r["link"])
             except Exception:
                 continue
             audio, film = [], []
@@ -245,7 +245,7 @@ def svs_suono(query, usati, dest, secondi=3.5):
                 usati.add(sid)
                 print(f"   suono trovato su SVS con '{q}'")
                 return dest, {"id": sid, "credito": "NASA",
-                              "fonte": f"NASA's Scientific Visualization Studio (sound), {d['title']}: {SVS}/{r['id']}/"}
+                              "fonte": f"NASA's Scientific Visualization Studio (sound), {d['title']}: {r['link']}"}
     return None, None
 
 
@@ -329,9 +329,58 @@ def esa(query, usati):
     return None
 
 
-# NASA Scientific Visualization Studio: animazioni scientifiche fino a 4K/8K, pubblico dominio salvo diversa indicazione
-SVS = "https://svs.gsfc.nasa.gov"
+# NASA Scientific Visualization Studio: animazioni scientifiche fino a 4K/8K, pubblico dominio salvo diversa indicazione.
+# Da dicembre 2026 SVS vive su science.nasa.gov (svs.gsfc.nasa.gov/api risponde 301 -> pagina HTML, "Expecting value"):
+# si cerca con l'API WordPress del sito, categoria SVS, e i file si leggono dalla pagina (assets.science.nasa.gov).
+SVS = "https://science.nasa.gov/svs"
+SVS_WP = "https://science.nasa.gov/wp-json/wp/v2/posts"
+SVS_CATEGORIA = 26209  # "Scientific Visualization Studio (SVS)"
+SVS_NO = ("interview", "live shot", "b-roll", "talking head")  # persone che parlano, non visualizzazioni
+SVS_FILE = re.compile(r'https://assets\.science\.nasa\.gov/content/dam/science/cds/svs/[^"\'\s<>]+?\.(?:mp4|mov|webm|mp3|wav|m4a|ogg)',
+                      re.I)
 SVS_ESCLUSI = ("caption", "print", "_frames", "thumb", "preview", "searchweb", "dome", "8k", "4320")
+
+
+def _get_text(url):
+    req = urllib.request.Request(url, headers={**UA, "Accept": "text/html"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return r.read().decode("utf-8", "ignore")
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f"HTTP {e.code}")
+
+
+def _senza_html(t):
+    import html
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", str(t or "")))).strip()
+
+
+def svs_cerca(query, quanti=15):
+    """Pagine SVS su science.nasa.gov che rispondono alla ricerca: [{id, title, description, link}]."""
+    url = SVS_WP + "?" + urllib.parse.urlencode({"categories": SVS_CATEGORIA, "search": query, "orderby": "relevance", "per_page": quanti,
+                                                 "_fields": "id,link,title,excerpt"})
+    risultati = _get_json(url)
+    if not isinstance(risultati, list):
+        raise RuntimeError("SVS: risposta inattesa dalla ricerca")
+    return [{"id": r.get("id"), "link": r.get("link") or "", "title": _senza_html((r.get("title") or {}).get("rendered")),
+             "description": _senza_html((r.get("excerpt") or {}).get("rendered"))} for r in risultati]
+
+
+def svs_pagina(link):
+    """I file di una pagina SVS, nella forma della vecchia API ({"media_groups": [{"items": [{"instance": ...}]}]}):
+    url, media_type (Movie/Audio) e, se la pagina la scrive ("nome.mp4 (Original) MP4 1920 × 1080"), la risoluzione."""
+    pagina = _get_text(link)
+    testo = _senza_html(pagina)
+    misure = {}
+    for nome, w, h in re.findall(r"([\w.-]+\.(?:mp4|mov|webm))(?: \([^)]*\))? [A-Z0-9]+ (\d+) [×x] (\d+)", testo, re.I):
+        misure.setdefault(nome, (int(w), int(h)))
+    items = []
+    for url in dict.fromkeys(m.group(0) for m in SVS_FILE.finditer(pagina)):
+        nome = url.rsplit("/", 1)[-1]
+        video = nome.lower().endswith((".mp4", ".mov", ".webm"))
+        w, h = misure.get(nome, (0, 0))
+        items.append({"instance": {"url": url, "media_type": "Movie" if video else "Audio", "width": w, "height": h}})
+    return {"media_groups": [{"items": items}]}
 
 
 def svs_mp4(pagina):
@@ -351,19 +400,18 @@ def svs_mp4(pagina):
 
 def svs(query, usati):
     """Visualizzazioni NASA SVS (pubblico dominio): pianeti, Sole, Terra, Luna, buchi neri in 1080p-4K."""
-    url = f"{SVS}/api/search/?" + urllib.parse.urlencode({"search": query, "limit": 15})
-    for r in _get_json(url).get("results", []):
+    for r in svs_cerca(query):
         sid = f"svs:{r.get('id')}"
         testo = f"{r.get('title', '')} {r.get('description', '')}".lower()
-        if sid in usati or r.get("result_type") == "Interactive" or any(p in testo for p in SOSPETTI):
+        if sid in usati or not r.get("link") or any(p in testo for p in SOSPETTI + SVS_NO):
             continue
         try:
-            alt = svs_mp4(_get_json(f"{SVS}/api/{r['id']}/"))
+            alt = svs_mp4(svs_pagina(r["link"]))
         except Exception:
             continue
         if alt:
             return {"id": sid, "src": alt[0], "alt": alt[:3], "credito": "NASA",
-                    "fonte": f"NASA's Scientific Visualization Studio, {r.get('title', '')}: {SVS}/{r['id']}/"}
+                    "fonte": f"NASA's Scientific Visualization Studio, {r.get('title', '')}: {r['link']}"}
     return None
 
 

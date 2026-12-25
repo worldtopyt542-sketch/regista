@@ -155,7 +155,7 @@ def crediti_brevi(righe):
     if nasa:
         out.append("- NASA: https://images.nasa.gov")
     if svs:
-        out.append("- NASA's Scientific Visualization Studio: https://svs.gsfc.nasa.gov")
+        out.append("- NASA's Scientific Visualization Studio: https://science.nasa.gov/svs/")
     for sito, autori in stock.items():
         out.append(f"- {sito} ({', '.join(dict.fromkeys(autori))}): https://{sito.lower()}.com")
     return out
