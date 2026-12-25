@@ -433,9 +433,45 @@ def descrizione(d, lingua):
     return out
 
 
+def carica_file(percorso, nome, tipo):
+    """(link, rifatto): mette il file nella Release; se c'e' gia' un file con quel nome lo sostituisce (stesso link),
+    e toglie il vecchio solo quando il nuovo e' arrivato."""
+    import requests
+    import lungo
+    api, h = lungo.repo_api(), lungo.intestazioni()
+
+    def presenti():
+        r = requests.get(f"{api}/releases/tags/lunghi", headers=h, timeout=60)
+        if r.status_code == 404:
+            return {}
+        r.raise_for_status()
+        tutti = {}
+        for pag in range(1, 11):                               # GitHub ne tiene al massimo 1000
+            a = requests.get(f"{api}/releases/{r.json()['id']}/assets", params={"per_page": 100, "page": pag}, headers=h, timeout=60)
+            a.raise_for_status()
+            tutti.update({x["name"]: x["id"] for x in a.json()})
+            if len(a.json()) < 100:
+                break
+        return tutti
+
+    def togli(numero_file):
+        requests.delete(f"{api}/releases/assets/{numero_file}", headers=h, timeout=60).raise_for_status()
+
+    vecchi, nuovo = presenti(), "nuovo-" + nome
+    if nome not in vecchi:
+        return lungo.carica_release(percorso, nome, tipo), False
+    if nuovo in vecchi:                                        # resto di un giro interrotto
+        togli(vecchi[nuovo])
+    lungo.carica_release(percorso, nuovo, tipo)
+    arrivato = presenti()[nuovo]
+    togli(vecchi[nome])
+    r = requests.patch(f"{api}/releases/assets/{arrivato}", json={"name": nome}, headers=h, timeout=60)
+    r.raise_for_status()
+    return r.json()["browser_download_url"], True
+
+
 def consegna(prova=False, lingua=None):
     import datetime
-    import lungo
     d = piano()
     base = datetime.date.today().isoformat() + ("_prova-viaggio" if prova else "_viaggio-lofi")
     link = {}
@@ -445,8 +481,12 @@ def consegna(prova=False, lingua=None):
         desc = descrizione(d, l)
         with open(os.path.join(LAVORO, "uscita", f"viaggio_{l}.txt"), "w", encoding="utf-8") as f:
             f.write(d["testi"]["titolo"][l] + "\n\n" + desc + "\n")
-        link[l] = [lungo.carica_release(p, f"{base}_{l}{os.path.splitext(p)[1]}", tipo) for p, tipo in
+        fatti = [carica_file(p, f"{base}_{l}{os.path.splitext(p)[1]}", tipo) for p, tipo in
                    ((v, "video/mp4"), (m, "image/jpeg"), (os.path.join(LAVORO, "uscita", f"viaggio_{l}.txt"), "text/plain"))]
+        if fatti[0][1]:                                        # rifatto lo stesso giorno: il link e' quello gia' mandato
+            print(l, "sostituito", *[x for x, _ in fatti], sep="\n  ", flush=True)
+            continue
+        link[l] = [x for x, _ in fatti]
         print(l, *link[l], sep="\n  ", flush=True)
     token = os.environ.get("TELEGRAM_BOT_TOKEN")
     if prova or not token:
