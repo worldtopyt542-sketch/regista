@@ -1,0 +1,1581 @@
+{
+ "_come": "Format 'Viaggio lo-fi' (src/viaggio.py, Fra 25/12): un'ora 16:9, la navicella al centro, corpi celesti veri coi loro nomi, musica lo-fi nostra (src/lofi.py). Le tappe sono in ordine: per un altro viaggio si cambiano qui. sotto: sole = milioni di km dal Sole, al = anni luce dalla Terra, km = km dalla Terra, luna = di quale pianeta.",
+ "durata": 3600,
+ "prima_tappa": 38,
+ "ultima_tappa": 3566,
+ "seme_musica": 1,
+ "lingue": [
+  "en",
+  "it",
+  "es",
+  "hi"
+ ],
+ "testi": {
+  "titolo": {
+   "en": "1 Hour Lo-Fi Journey Through Space 🚀 Chill Beats to Relax, Study & Sleep",
+   "it": "1 ora di viaggio nello spazio 🚀 Musica lo-fi per studiare, rilassarsi e dormire",
+   "es": "1 hora de viaje por el espacio 🚀 Música lo-fi para estudiar, relajarse y dormir",
+   "hi": "1 घंटे की अंतरिक्ष यात्रा 🚀 पढ़ाई, सुकून और नींद के लिए Lo-Fi म्यूज़िक"
+  },
+  "schermo": {
+   "en": [
+    "ONE HOUR IN SPACE",
+    "lo-fi to relax, study and sleep"
+   ],
+   "it": [
+    "UN'ORA NELLO SPAZIO",
+    "lo-fi per studiare, rilassarsi e dormire"
+   ],
+   "es": [
+    "UNA HORA EN EL ESPACIO",
+    "lo-fi para estudiar, relajarse y dormir"
+   ],
+   "hi": [
+    "अंतरिक्ष में एक घंटा",
+    "पढ़ाई, सुकून और नींद के लिए lo-fi"
+   ]
+  },
+  "fine": {
+   "en": [
+    "SAFE TRAVELS",
+    "follow us for the next journey"
+   ],
+   "it": [
+    "BUON VIAGGIO",
+    "seguici per la prossima partenza"
+   ],
+   "es": [
+    "BUEN VIAJE",
+    "síguenos para el próximo viaje"
+   ],
+   "hi": [
+    "शुभ यात्रा",
+    "अगले सफ़र के लिए हमें फ़ॉलो करें"
+   ]
+  },
+  "miniatura": {
+   "en": [
+    "1 HOUR",
+    "LO-FI",
+    "IN SPACE"
+   ],
+   "it": [
+    "1 ORA",
+    "LO-FI",
+    "NELLO SPAZIO"
+   ],
+   "es": [
+    "1 HORA",
+    "LO-FI",
+    "EN EL ESPACIO"
+   ],
+   "hi": [
+    "1 घंटा",
+    "LO-FI",
+    "अंतरिक्ष में"
+   ]
+  },
+  "descrizione": {
+   "en": "Put your headphones on and sit back: one hour aboard our little spaceship, from Earth to the farthest galaxies and back home. Every planet, moon, nebula and galaxy you pass has its name on screen.\n\nWhere would you stop first? 🪐",
+   "it": "Metti le cuffie e mettiti comodo: un'ora a bordo della nostra navicella, dalla Terra alle galassie più lontane e poi di nuovo a casa. Ogni pianeta, luna, nebulosa e galassia che incontri ha il suo nome sullo schermo.\n\nTu dove ti fermeresti per primo? 🪐",
+   "es": "Ponte los auriculares y acomódate: una hora a bordo de nuestra nave, desde la Tierra hasta las galaxias más lejanas y de vuelta a casa. Cada planeta, luna, nebulosa y galaxia lleva su nombre en pantalla.\n\n¿Dónde pararías primero? 🪐",
+   "hi": "हेडफ़ोन लगाइए और आराम से बैठिए: हमारे छोटे से अंतरिक्ष यान में एक घंटे का सफ़र, पृथ्वी से सबसे दूर की आकाशगंगाओं तक और फिर वापस घर। रास्ते में हर ग्रह, चंद्रमा, नेबुला और आकाशगंगा का नाम स्क्रीन पर है।\n\nआप सबसे पहले कहाँ रुकेंगे? 🪐"
+  },
+  "nota": {
+   "en": "Original music and original 3D animation, made by us with real maps and real photos. Sizes and distances are not to scale.",
+   "it": "Musica originale e animazione 3D originale, fatte da noi con mappe e foto vere. Dimensioni e distanze non sono in scala.",
+   "es": "Música original y animación 3D original, hechas por nosotros con mapas y fotos reales. Tamaños y distancias no están a escala.",
+   "hi": "मूल संगीत और मूल 3D एनिमेशन, असली नक्शों और तस्वीरों से हमने बनाए हैं। आकार और दूरियाँ पैमाने पर नहीं हैं।"
+  },
+  "hashtag": {
+   "en": "#lofi #space #study",
+   "it": "#lofi #spazio #studio",
+   "es": "#lofi #espacio #estudiar",
+   "hi": "#lofi #space #अंतरिक्ष"
+  },
+  "pianeti": {
+   "marte": {
+    "en": "Mars",
+    "it": "Marte",
+    "es": "Marte",
+    "hi": "मंगल"
+   },
+   "giove": {
+    "en": "Jupiter",
+    "it": "Giove",
+    "es": "Júpiter",
+    "hi": "बृहस्पति"
+   },
+   "saturno": {
+    "en": "Saturn",
+    "it": "Saturno",
+    "es": "Saturno",
+    "hi": "शनि"
+   },
+   "nettuno": {
+    "en": "Neptune",
+    "it": "Nettuno",
+    "es": "Neptuno",
+    "hi": "वरुण"
+   },
+   "plutone": {
+    "en": "Pluto",
+    "it": "Plutone",
+    "es": "Plutón",
+    "hi": "प्लूटो"
+   }
+  },
+  "sotto": {
+   "sole": {
+    "en": "{} million km from the Sun",
+    "it": "{} milioni di km dal Sole",
+    "es": "a {} millones de km del Sol",
+    "hi": "सूर्य से {} करोड़ किमी"
+   },
+   "al": {
+    "en": "{} light-years from Earth",
+    "it": "a {} anni luce dalla Terra",
+    "es": "a {} años luz de la Tierra",
+    "hi": "पृथ्वी से {} प्रकाश-वर्ष दूर"
+   },
+   "km": {
+    "en": "{} km from Earth",
+    "it": "a {} km dalla Terra",
+    "es": "a {} km de la Tierra",
+    "hi": "पृथ्वी से {} किमी दूर"
+   },
+   "luna": {
+    "en": "Moon of {}",
+    "it": "Luna di {}",
+    "es": "Luna de {}",
+    "hi": "{} का चंद्रमा"
+   },
+   "tra": {
+    "en": "Between {} and {}",
+    "it": "Tra {} e {}",
+    "es": "Entre {} y {}",
+    "hi": "{} और {} के बीच"
+   },
+   "milioni": {
+    "en": "{} million",
+    "it": "{} milioni di",
+    "es": "{} millones de",
+    "hi": "{} लाख"
+   },
+   "miliardi": {
+    "en": "{} billion",
+    "it": "{} miliardi di",
+    "es": "{} mil millones de",
+    "hi": "{} अरब"
+   }
+  }
+ },
+ "tappe": [
+  {
+   "nome": {
+    "en": "Earth",
+    "it": "Terra",
+    "es": "Tierra",
+    "hi": "पृथ्वी"
+   },
+   "sotto": {
+    "sole": 150
+   },
+   "tipo": "pianeta",
+   "mappa": "terra",
+   "notte": "terra_notte",
+   "aria": [
+    0.3,
+    0.55,
+    1
+   ],
+   "aria_f": 0.9,
+   "lon": 190,
+   "incl": -0.3,
+   "riflesso": [
+    0.5,
+    0.7,
+    1
+   ]
+  },
+  {
+   "nome": {
+    "en": "The Moon",
+    "it": "Luna",
+    "es": "Luna",
+    "hi": "चंद्रमा"
+   },
+   "sotto": {
+    "km": 384400
+   },
+   "tipo": "pianeta",
+   "mappa": "luna",
+   "colore": [
+    1.15,
+    1.13,
+    1.1
+   ]
+  },
+  {
+   "nome": {
+    "en": "Venus",
+    "it": "Venere",
+    "es": "Venus",
+    "hi": "शुक्र"
+   },
+   "sotto": {
+    "sole": 108
+   },
+   "tipo": "pianeta",
+   "mappa": "venere",
+   "aria": [
+    1,
+    0.85,
+    0.55
+   ],
+   "aria_f": 0.6,
+   "colore": [
+    1,
+    0.93,
+    0.78
+   ],
+   "riflesso": [
+    1,
+    0.85,
+    0.6
+   ]
+  },
+  {
+   "nome": {
+    "en": "Mercury",
+    "it": "Mercurio",
+    "es": "Mercurio",
+    "hi": "बुध"
+   },
+   "sotto": {
+    "sole": 58
+   },
+   "tipo": "pianeta",
+   "mappa": "mercurio",
+   "colore": [
+    1.1,
+    1.05,
+    1
+   ]
+  },
+  {
+   "nome": {
+    "en": "The Sun",
+    "it": "Sole",
+    "es": "Sol",
+    "hi": "सूर्य"
+   },
+   "sotto": {
+    "km": 150000000
+   },
+   "tipo": "stella",
+   "mappa": "sole",
+   "colore": [
+    1,
+    0.6,
+    0.2
+   ],
+   "emette": 1.9,
+   "vicino": 2.9,
+   "corona": 1.25
+  },
+  {
+   "nome": {
+    "en": "Mars",
+    "it": "Marte",
+    "es": "Marte",
+    "hi": "मंगल"
+   },
+   "sotto": {
+    "sole": 228
+   },
+   "tipo": "pianeta",
+   "mappa": "marte",
+   "aria": [
+    1,
+    0.6,
+    0.4
+   ],
+   "aria_f": 0.35,
+   "riflesso": [
+    1,
+    0.55,
+    0.35
+   ]
+  },
+  {
+   "nome": {
+    "en": "Phobos",
+    "it": "Fobos",
+    "es": "Fobos",
+    "hi": "फोबोस"
+   },
+   "sotto": {
+    "luna": "marte"
+   },
+   "tipo": "pianeta",
+   "mappa": "fobos",
+   "vicino": 4.6
+  },
+  {
+   "nome": {
+    "en": "Asteroid belt",
+    "it": "Fascia degli asteroidi",
+    "es": "Cinturón de asteroides",
+    "hi": "क्षुद्रग्रह पट्टी"
+   },
+   "sotto": {
+    "tra": [
+     "marte",
+     "giove"
+    ]
+   },
+   "tipo": "cintura",
+   "prima": 46,
+   "dopo": 30
+  },
+  {
+   "nome": {
+    "en": "Vesta",
+    "it": "Vesta",
+    "es": "Vesta",
+    "hi": "वेस्टा"
+   },
+   "sotto": {
+    "sole": 353
+   },
+   "tipo": "pianeta",
+   "mappa": "vesta",
+   "vicino": 4.2,
+   "incl": -0.3
+  },
+  {
+   "nome": {
+    "en": "Ceres",
+    "it": "Cerere",
+    "es": "Ceres",
+    "hi": "सेरेस"
+   },
+   "sotto": {
+    "sole": 414
+   },
+   "tipo": "pianeta",
+   "mappa": "cerere",
+   "incl": -0.3
+  },
+  {
+   "nome": {
+    "en": "Jupiter",
+    "it": "Giove",
+    "es": "Júpiter",
+    "hi": "बृहस्पति"
+   },
+   "sotto": {
+    "sole": 778
+   },
+   "tipo": "pianeta",
+   "mappa": "giove",
+   "vicino": 2.8,
+   "riflesso": [
+    1,
+    0.8,
+    0.6
+   ],
+   "lon": 30
+  },
+  {
+   "nome": {
+    "en": "Io",
+    "it": "Io",
+    "es": "Ío",
+    "hi": "आयो"
+   },
+   "sotto": {
+    "luna": "giove"
+   },
+   "tipo": "pianeta",
+   "mappa": "io",
+   "riflesso": [
+    1,
+    0.8,
+    0.35
+   ]
+  },
+  {
+   "nome": {
+    "en": "Europa",
+    "it": "Europa",
+    "es": "Europa",
+    "hi": "यूरोपा"
+   },
+   "sotto": {
+    "luna": "giove"
+   },
+   "tipo": "pianeta",
+   "mappa": "europa",
+   "incl": -0.3,
+   "colore": [
+    1.1,
+    1.08,
+    1.05
+   ]
+  },
+  {
+   "nome": {
+    "en": "Ganymede",
+    "it": "Ganimede",
+    "es": "Ganímedes",
+    "hi": "गैनिमीड"
+   },
+   "sotto": {
+    "luna": "giove"
+   },
+   "tipo": "pianeta",
+   "mappa": "ganimede"
+  },
+  {
+   "nome": {
+    "en": "Callisto",
+    "it": "Callisto",
+    "es": "Calisto",
+    "hi": "कैलिस्टो"
+   },
+   "sotto": {
+    "luna": "giove"
+   },
+   "tipo": "pianeta",
+   "mappa": "callisto",
+   "colore": [
+    1.7,
+    1.65,
+    1.6
+   ]
+  },
+  {
+   "nome": {
+    "en": "Saturn",
+    "it": "Saturno",
+    "es": "Saturno",
+    "hi": "शनि"
+   },
+   "sotto": {
+    "sole": 1430
+   },
+   "tipo": "pianeta",
+   "mappa": "saturno",
+   "anelli": 1,
+   "dx": 3.0,
+   "vicino": 5.2,
+   "dy": -0.95,
+   "incl": -0.42,
+   "colore": [
+    1.05,
+    0.97,
+    0.82
+   ],
+   "riflesso": [
+    1,
+    0.88,
+    0.65
+   ]
+  },
+  {
+   "nome": {
+    "en": "Titan",
+    "it": "Titano",
+    "es": "Titán",
+    "hi": "टाइटन"
+   },
+   "sotto": {
+    "luna": "saturno"
+   },
+   "tipo": "pianeta",
+   "mappa": "titano",
+   "aria": [
+    1,
+    0.62,
+    0.22
+   ],
+   "aria_f": 0.9,
+   "vela": 0.45,
+   "riflesso": [
+    1,
+    0.65,
+    0.3
+   ]
+  },
+  {
+   "nome": {
+    "en": "Enceladus",
+    "it": "Encelado",
+    "es": "Encélado",
+    "hi": "एन्सेलाडस"
+   },
+   "sotto": {
+    "luna": "saturno"
+   },
+   "tipo": "pianeta",
+   "mappa": "encelado",
+   "colore": [
+    1.3,
+    1.35,
+    1.4
+   ],
+   "incl": 0.5
+  },
+  {
+   "nome": {
+    "en": "Mimas",
+    "it": "Mimas",
+    "es": "Mimas",
+    "hi": "मिमास"
+   },
+   "sotto": {
+    "luna": "saturno"
+   },
+   "tipo": "pianeta",
+   "mappa": "mimas",
+   "lon": 110
+  },
+  {
+   "nome": {
+    "en": "Iapetus",
+    "it": "Giapeto",
+    "es": "Jápeto",
+    "hi": "आयपेटस"
+   },
+   "sotto": {
+    "luna": "saturno"
+   },
+   "tipo": "pianeta",
+   "mappa": "giapeto",
+   "lon": 180
+  },
+  {
+   "nome": {
+    "en": "Uranus",
+    "it": "Urano",
+    "es": "Urano",
+    "hi": "अरुण"
+   },
+   "sotto": {
+    "sole": 2870
+   },
+   "tipo": "pianeta",
+   "mappa": "urano",
+   "aria": [
+    0.6,
+    0.9,
+    1
+   ],
+   "aria_f": 0.5,
+   "riflesso": [
+    0.6,
+    0.9,
+    1
+   ],
+   "assez": 1.4
+  },
+  {
+   "nome": {
+    "en": "Neptune",
+    "it": "Nettuno",
+    "es": "Neptuno",
+    "hi": "वरुण"
+   },
+   "sotto": {
+    "sole": 4500
+   },
+   "tipo": "pianeta",
+   "mappa": "nettuno",
+   "aria": [
+    0.35,
+    0.55,
+    1
+   ],
+   "aria_f": 0.6,
+   "riflesso": [
+    0.4,
+    0.6,
+    1
+   ],
+   "colore": [
+    0.8,
+    0.95,
+    1.25
+   ]
+  },
+  {
+   "nome": {
+    "en": "Triton",
+    "it": "Tritone",
+    "es": "Tritón",
+    "hi": "ट्राइटन"
+   },
+   "sotto": {
+    "luna": "nettuno"
+   },
+   "tipo": "pianeta",
+   "mappa": "tritone",
+   "incl": 0.75,
+   "colore": [
+    1.15,
+    1.05,
+    1.02
+   ]
+  },
+  {
+   "nome": {
+    "en": "Pluto",
+    "it": "Plutone",
+    "es": "Plutón",
+    "hi": "प्लूटो"
+   },
+   "sotto": {
+    "sole": 5900
+   },
+   "tipo": "pianeta",
+   "mappa": "plutone",
+   "incl": -0.45,
+   "lon": 180,
+   "colore": [
+    1.1,
+    1,
+    0.92
+   ]
+  },
+  {
+   "nome": {
+    "en": "Charon",
+    "it": "Caronte",
+    "es": "Caronte",
+    "hi": "कैरन"
+   },
+   "sotto": {
+    "luna": "plutone"
+   },
+   "tipo": "pianeta",
+   "mappa": "caronte",
+   "incl": -0.5,
+   "lon": 180
+  },
+  {
+   "nome": {
+    "en": "Comet",
+    "it": "Cometa",
+    "es": "Cometa",
+    "hi": "धूमकेतु"
+   },
+   "sotto": {
+    "testo": {
+     "en": "Ice, dust and a long tail",
+     "it": "Ghiaccio, polvere e una lunga coda",
+     "es": "Hielo, polvo y una larga cola",
+     "hi": "बर्फ़, धूल और एक लंबी पूँछ"
+    }
+   },
+   "tipo": "cometa",
+   "riflesso": [
+    0.6,
+    0.9,
+    1
+   ]
+  },
+  {
+   "nome": {
+    "en": "Proxima Centauri",
+    "it": "Proxima Centauri",
+    "es": "Próxima Centauri",
+    "hi": "प्रॉक्सिमा सेंटॉरी"
+   },
+   "sotto": {
+    "al": 4.2
+   },
+   "tipo": "stella",
+   "mappa": "sole",
+   "colore": [
+    1,
+    0.33,
+    0.12
+   ],
+   "emette": 1.5,
+   "vicino": 4.2
+  },
+  {
+   "nome": {
+    "en": "Sirius",
+    "it": "Sirio",
+    "es": "Sirio",
+    "hi": "सीरियस"
+   },
+   "sotto": {
+    "al": 8.6
+   },
+   "tipo": "stella",
+   "mappa": "sole",
+   "colore": [
+    0.62,
+    0.78,
+    1
+   ],
+   "emette": 2.0
+  },
+  {
+   "nome": {
+    "en": "Vega",
+    "it": "Vega",
+    "es": "Vega",
+    "hi": "अभिजित"
+   },
+   "sotto": {
+    "al": 25
+   },
+   "tipo": "stella",
+   "mappa": "sole",
+   "colore": [
+    0.74,
+    0.86,
+    1
+   ],
+   "emette": 1.9
+  },
+  {
+   "nome": {
+    "en": "Betelgeuse",
+    "it": "Betelgeuse",
+    "es": "Betelgeuse",
+    "hi": "बीटलजूस"
+   },
+   "sotto": {
+    "al": 550
+   },
+   "tipo": "stella",
+   "mappa": "sole",
+   "colore": [
+    1,
+    0.36,
+    0.1
+   ],
+   "emette": 1.7,
+   "vicino": 2.5,
+   "gira": 0.0006
+  },
+  {
+   "nome": {
+    "en": "Pleiades",
+    "it": "Pleiadi",
+    "es": "Pléyades",
+    "hi": "कृत्तिका"
+   },
+   "sotto": {
+    "al": 440
+   },
+   "tipo": "foto",
+   "foto": "pleiadi",
+   "riflesso": [
+    0.5,
+    0.7,
+    1
+   ],
+   "forza": 0.8
+  },
+  {
+   "nome": {
+    "en": "Helix Nebula",
+    "it": "Nebulosa Elica",
+    "es": "Nebulosa de la Hélice",
+    "hi": "हेलिक्स नेबुला"
+   },
+   "sotto": {
+    "al": 650
+   },
+   "tipo": "foto",
+   "foto": "elica",
+   "riflesso": [
+    0.6,
+    0.7,
+    1
+   ]
+  },
+  {
+   "nome": {
+    "en": "Orion Nebula",
+    "it": "Nebulosa di Orione",
+    "es": "Nebulosa de Orión",
+    "hi": "ओरायन नेबुला"
+   },
+   "sotto": {
+    "al": 1350
+   },
+   "tipo": "foto",
+   "foto": "orione",
+   "riflesso": [
+    1,
+    0.6,
+    0.6
+   ],
+   "largo": 2600
+  },
+  {
+   "nome": {
+    "en": "Horsehead Nebula",
+    "it": "Nebulosa Testa di Cavallo",
+    "es": "Nebulosa Cabeza de Caballo",
+    "hi": "हॉर्सहेड नेबुला"
+   },
+   "sotto": {
+    "al": 1300
+   },
+   "tipo": "foto",
+   "foto": "cavallo",
+   "riflesso": [
+    1,
+    0.6,
+    0.5
+   ],
+   "largo": 2000
+  },
+  {
+   "nome": {
+    "en": "Cat's Eye Nebula",
+    "it": "Nebulosa Occhio di Gatto",
+    "es": "Nebulosa Ojo de Gato",
+    "hi": "कैट्स आई नेबुला"
+   },
+   "sotto": {
+    "al": 3300
+   },
+   "tipo": "foto",
+   "foto": "gatto",
+   "largo": 1500,
+   "riflesso": [
+    0.6,
+    1,
+    0.8
+   ],
+   "forma": "tonda",
+   "sfuma": 0.75
+  },
+  {
+   "nome": {
+    "en": "Butterfly Nebula",
+    "it": "Nebulosa Farfalla",
+    "es": "Nebulosa de la Mariposa",
+    "hi": "बटरफ्लाई नेबुला"
+   },
+   "sotto": {
+    "al": 3400
+   },
+   "tipo": "foto",
+   "foto": "farfalla",
+   "largo": 2000,
+   "riflesso": [
+    1,
+    0.7,
+    0.5
+   ]
+  },
+  {
+   "nome": {
+    "en": "Lagoon Nebula",
+    "it": "Nebulosa Laguna",
+    "es": "Nebulosa de la Laguna",
+    "hi": "लैगून नेबुला"
+   },
+   "sotto": {
+    "al": 4000
+   },
+   "tipo": "foto",
+   "foto": "laguna",
+   "riflesso": [
+    1,
+    0.5,
+    0.6
+   ],
+   "largo": 2600,
+   "forza": 0.7
+  },
+  {
+   "nome": {
+    "en": "Pillars of Creation",
+    "it": "Pilastri della Creazione",
+    "es": "Pilares de la Creación",
+    "hi": "पिलर्स ऑफ़ क्रिएशन"
+   },
+   "sotto": {
+    "al": 6500
+   },
+   "tipo": "foto",
+   "foto": "pilastri",
+   "largo": 1500,
+   "riflesso": [
+    1,
+    0.65,
+    0.4
+   ],
+   "dy": 0.1
+  },
+  {
+   "nome": {
+    "en": "Crab Nebula",
+    "it": "Nebulosa del Granchio",
+    "es": "Nebulosa del Cangrejo",
+    "hi": "क्रैब नेबुला"
+   },
+   "sotto": {
+    "al": 6500
+   },
+   "tipo": "foto",
+   "foto": "granchio",
+   "largo": 1700,
+   "riflesso": [
+    1,
+    0.7,
+    0.6
+   ]
+  },
+  {
+   "nome": {
+    "en": "Carina Nebula",
+    "it": "Nebulosa della Carena",
+    "es": "Nebulosa de Carina",
+    "hi": "कैरिना नेबुला"
+   },
+   "sotto": {
+    "al": 7600
+   },
+   "tipo": "foto",
+   "foto": "carena",
+   "riflesso": [
+    1,
+    0.6,
+    0.4
+   ],
+   "largo": 2700
+  },
+  {
+   "nome": {
+    "en": "Eta Carinae",
+    "it": "Eta Carinae",
+    "es": "Eta Carinae",
+    "hi": "ईटा कैरिनी"
+   },
+   "sotto": {
+    "al": 7500
+   },
+   "tipo": "foto",
+   "foto": "eta",
+   "largo": 1300,
+   "riflesso": [
+    1,
+    0.7,
+    0.7
+   ],
+   "forma": "tonda"
+  },
+  {
+   "nome": {
+    "en": "Cygnus X-1",
+    "it": "Cygnus X-1",
+    "es": "Cygnus X-1",
+    "hi": "सिग्नस X-1"
+   },
+   "sotto": {
+    "testo": {
+     "en": "Black hole",
+     "it": "Buco nero",
+     "es": "Agujero negro",
+     "hi": "ब्लैक होल"
+    }
+   },
+   "tipo": "buco",
+   "riflesso": [
+    1,
+    0.62,
+    0.32
+   ],
+   "incl": 0.16
+  },
+  {
+   "nome": {
+    "en": "Omega Centauri",
+    "it": "Omega Centauri",
+    "es": "Omega Centauri",
+    "hi": "ओमेगा सेंटॉरी"
+   },
+   "sotto": {
+    "al": 17000
+   },
+   "tipo": "foto",
+   "foto": "omega",
+   "largo": 2000,
+   "riflesso": [
+    1,
+    0.9,
+    0.75
+   ],
+   "forma": "tonda",
+   "forza": 0.75
+  },
+  {
+   "nome": {
+    "en": "Sagittarius A*",
+    "it": "Sagittarius A*",
+    "es": "Sagitario A*",
+    "hi": "सैजिटेरियस A*"
+   },
+   "sotto": {
+    "testo": {
+     "en": "The black hole at the center of the Milky Way",
+     "it": "Il buco nero al centro della Via Lattica",
+     "es": "El agujero negro del centro de la Vía Láctea",
+     "hi": "मिल्की वे के केंद्र का ब्लैक होल"
+    }
+   },
+   "tipo": "buco",
+   "riflesso": [
+    1,
+    0.62,
+    0.32
+   ],
+   "vicino": 12.5,
+   "dx": 5.2,
+   "incl": 0.3
+  },
+  {
+   "nome": {
+    "en": "Tarantula Nebula",
+    "it": "Nebulosa Tarantola",
+    "es": "Nebulosa de la Tarántula",
+    "hi": "टैरंटुला नेबुला"
+   },
+   "sotto": {
+    "al": 161000
+   },
+   "tipo": "foto",
+   "foto": "tarantola",
+   "largo": 2700,
+   "riflesso": [
+    1,
+    0.75,
+    0.6
+   ],
+   "fuori": 1
+  },
+  {
+   "nome": {
+    "en": "Andromeda Galaxy",
+    "it": "Galassia di Andromeda",
+    "es": "Galaxia de Andrómeda",
+    "hi": "एंड्रोमेडा आकाशगंगा"
+   },
+   "sotto": {
+    "al": 2500000
+   },
+   "tipo": "foto",
+   "foto": "andromeda",
+   "largo": 2500,
+   "riflesso": [
+    0.8,
+    0.85,
+    1
+   ],
+   "nero": 0.1
+  },
+  {
+   "nome": {
+    "en": "Centaurus A",
+    "it": "Centaurus A",
+    "es": "Centaurus A",
+    "hi": "सेंटॉरस A"
+   },
+   "sotto": {
+    "al": 12000000
+   },
+   "tipo": "foto",
+   "foto": "centauro",
+   "largo": 1800,
+   "riflesso": [
+    1,
+    0.7,
+    0.5
+   ],
+   "nero": 0.06
+  },
+  {
+   "nome": {
+    "en": "Pinwheel Galaxy",
+    "it": "Galassia Girandola",
+    "es": "Galaxia del Molinete",
+    "hi": "पिनव्हील आकाशगंगा"
+   },
+   "sotto": {
+    "al": 25000000
+   },
+   "tipo": "foto",
+   "foto": "girandola",
+   "largo": 2100,
+   "riflesso": [
+    0.8,
+    0.85,
+    1
+   ],
+   "forma": "tonda",
+   "gira": 0.25,
+   "nero": 0.04
+  },
+  {
+   "nome": {
+    "en": "Sombrero Galaxy",
+    "it": "Galassia Sombrero",
+    "es": "Galaxia del Sombrero",
+    "hi": "सोम्ब्रेरो आकाशगंगा"
+   },
+   "sotto": {
+    "al": 30000000
+   },
+   "tipo": "foto",
+   "foto": "sombrero",
+   "largo": 2100,
+   "riflesso": [
+    1,
+    0.85,
+    0.65
+   ],
+   "nero": 0.03,
+   "sfuma": 0.6
+  },
+  {
+   "nome": {
+    "en": "Whirlpool Galaxy",
+    "it": "Galassia Vortice",
+    "es": "Galaxia del Remolino",
+    "hi": "व्हर्लपूल आकाशगंगा"
+   },
+   "sotto": {
+    "al": 31000000
+   },
+   "tipo": "foto",
+   "foto": "vortice",
+   "largo": 2100,
+   "riflesso": [
+    0.9,
+    0.75,
+    0.9
+   ],
+   "gira": 0.18,
+   "nero": 0.04
+  },
+  {
+   "nome": {
+    "en": "Antennae Galaxies",
+    "it": "Galassie Antenne",
+    "es": "Galaxias de las Antenas",
+    "hi": "एंटेना आकाशगंगाएँ"
+   },
+   "sotto": {
+    "al": 65000000
+   },
+   "tipo": "foto",
+   "foto": "antenne",
+   "largo": 1800,
+   "riflesso": [
+    1,
+    0.7,
+    0.6
+   ],
+   "nero": 0.04
+  },
+  {
+   "nome": {
+    "en": "Hoag's Object",
+    "it": "Oggetto di Hoag",
+    "es": "Objeto de Hoag",
+    "hi": "होग्स ऑब्जेक्ट"
+   },
+   "sotto": {
+    "al": 600000000
+   },
+   "tipo": "foto",
+   "foto": "hoag",
+   "largo": 1500,
+   "riflesso": [
+    0.7,
+    0.85,
+    1
+   ],
+   "forma": "tonda",
+   "gira": 0.2,
+   "nero": 0.04
+  },
+  {
+   "nome": {
+    "en": "Webb's First Deep Field",
+    "it": "Primo campo profondo di Webb",
+    "es": "Primer campo profundo de Webb",
+    "hi": "वेब का पहला डीप फ़ील्ड"
+   },
+   "sotto": {
+    "al": 4600000000
+   },
+   "tipo": "foto",
+   "foto": "webb",
+   "largo": 2500,
+   "riflesso": [
+    1,
+    0.9,
+    0.8
+   ],
+   "forza": 0.8
+  },
+  {
+   "nome": {
+    "en": "Earth",
+    "it": "Terra",
+    "es": "Tierra",
+    "hi": "पृथ्वी"
+   },
+   "sotto": {
+    "testo": {
+     "en": "Welcome home",
+     "it": "Bentornato a casa",
+     "es": "Bienvenido a casa",
+     "hi": "घर में आपका स्वागत है"
+    }
+   },
+   "tipo": "pianeta",
+   "mappa": "terra",
+   "notte": "terra_notte",
+   "aria": [
+    0.3,
+    0.55,
+    1
+   ],
+   "aria_f": 0.9,
+   "lon": 60,
+   "incl": -0.3,
+   "riflesso": [
+    0.5,
+    0.7,
+    1
+   ],
+   "rientro": 1,
+   "vicino": 3.0,
+   "ritmo": 0.06
+  }
+ ],
+ "risorse": [
+  {
+   "nome": "cielo",
+   "commons": "ESO - Milky Way.jpg",
+   "credito": "ESO/S. Brunier (CC BY 4.0) https://www.eso.org/public/images/eso0932a/"
+  },
+  {
+   "nome": "sole",
+   "commons": "Solarsystemscope texture 8k sun.jpg",
+   "credito": "Solar System Scope (CC BY 4.0) https://www.solarsystemscope.com/textures/"
+  },
+  {
+   "nome": "mercurio",
+   "commons": "Solarsystemscope texture 8k mercury.jpg",
+   "credito": "Solar System Scope (CC BY 4.0) https://www.solarsystemscope.com/textures/"
+  },
+  {
+   "nome": "venere",
+   "commons": "Solarsystemscope texture 4k venus atmosphere.jpg",
+   "credito": "Solar System Scope (CC BY 4.0) https://www.solarsystemscope.com/textures/"
+  },
+  {
+   "nome": "terra",
+   "commons": "Solarsystemscope texture 8k earth daymap.jpg",
+   "credito": "Solar System Scope (CC BY 4.0) https://www.solarsystemscope.com/textures/",
+   "nuvole": "Solarsystemscope texture 8k earth clouds.jpg"
+  },
+  {
+   "nome": "terra_notte",
+   "commons": "Solarsystemscope texture 8k earth nightmap.jpg",
+   "credito": "Solar System Scope (CC BY 4.0) https://www.solarsystemscope.com/textures/"
+  },
+  {
+   "nome": "luna",
+   "commons": "Solarsystemscope texture 8k moon.jpg",
+   "credito": "Solar System Scope (CC BY 4.0) https://www.solarsystemscope.com/textures/"
+  },
+  {
+   "nome": "marte",
+   "commons": "Solarsystemscope texture 8k mars.jpg",
+   "credito": "Solar System Scope (CC BY 4.0) https://www.solarsystemscope.com/textures/"
+  },
+  {
+   "nome": "giove",
+   "commons": "Solarsystemscope texture 8k jupiter.jpg",
+   "credito": "Solar System Scope (CC BY 4.0) https://www.solarsystemscope.com/textures/"
+  },
+  {
+   "nome": "saturno",
+   "commons": "Solarsystemscope texture 8k saturn.jpg",
+   "credito": "Solar System Scope (CC BY 4.0) https://www.solarsystemscope.com/textures/"
+  },
+  {
+   "nome": "anelli",
+   "commons": "Solarsystemscope texture 8k saturn ring alpha.png",
+   "credito": "Solar System Scope (CC BY 4.0) https://www.solarsystemscope.com/textures/"
+  },
+  {
+   "nome": "urano",
+   "commons": "Solarsystemscope texture 2k uranus.jpg",
+   "credito": "Solar System Scope (CC BY 4.0) https://www.solarsystemscope.com/textures/"
+  },
+  {
+   "nome": "nettuno",
+   "commons": "Solarsystemscope texture 2k neptune.jpg",
+   "credito": "Solar System Scope (CC BY 4.0) https://www.solarsystemscope.com/textures/"
+  },
+  {
+   "nome": "io",
+   "usgs": "Io_GalileoSSI-Voyager_Global_Mosaic_ClrMerge_1km.tif",
+   "credito": "USGS / NASA"
+  },
+  {
+   "nome": "europa",
+   "usgs": "Europa_Voyager_GalileoSSI_global_mosaic_500m.tif",
+   "credito": "USGS / NASA",
+   "tinta": [
+    1,
+    0.94,
+    0.84
+   ]
+  },
+  {
+   "nome": "ganimede",
+   "usgs": "Ganymede_Voyager_GalileoSSI_Global_ClrMosaic_1435m.tif",
+   "credito": "USGS / NASA"
+  },
+  {
+   "nome": "callisto",
+   "usgs": "Callisto_Voyager_GalileoSSI_global_mosaic_1km.tif",
+   "credito": "USGS / NASA",
+   "tinta": [
+    1,
+    0.88,
+    0.74
+   ]
+  },
+  {
+   "nome": "titano",
+   "usgs": "Titan_ISS_P19658_Mosaic_Global_4km.tif",
+   "credito": "USGS / NASA",
+   "tinta": [
+    1,
+    0.7,
+    0.3
+   ]
+  },
+  {
+   "nome": "vesta",
+   "usgs": "Vesta_Dawn_FC_HAMO_Mosaic_Global_74ppd.tif",
+   "credito": "USGS / NASA",
+   "tinta": [
+    1,
+    0.97,
+    0.92
+   ]
+  },
+  {
+   "nome": "cerere",
+   "usgs": "Ceres_Dawn_FC_DLR_global_20ppd_Oct2015.tif",
+   "credito": "USGS / NASA",
+   "tinta": [
+    0.96,
+    0.97,
+    1
+   ]
+  },
+  {
+   "nome": "tritone",
+   "usgs": "Triton_Voyager2_ClrMosaic_GlobalFill_600m.tif",
+   "credito": "USGS / NASA"
+  },
+  {
+   "nome": "fobos",
+   "usgs": "Phobos_Viking_Mosaic_40ppd_DLRcontrol.tif",
+   "credito": "USGS / NASA",
+   "tinta": [
+    1,
+    0.87,
+    0.76
+   ]
+  },
+  {
+   "nome": "caronte",
+   "usgs": "Charon_NewHorizons_Global_Mosaic_300m_Jul2017_8bit.tif",
+   "credito": "USGS / NASA",
+   "tinta": [
+    1,
+    0.96,
+    0.92
+   ]
+  },
+  {
+   "nome": "plutone",
+   "nasa": "PIA11707",
+   "credito": "NASA/JHUAPL/SwRI",
+   "colore": 0.6
+  },
+  {
+   "nome": "encelado",
+   "nasa": "PIA18435",
+   "credito": "NASA/JPL-Caltech/SSI/LPI",
+   "colore": 0.3
+  },
+  {
+   "nome": "giapeto",
+   "nasa": "PIA18436",
+   "credito": "NASA/JPL-Caltech/SSI/LPI",
+   "colore": 0.4
+  },
+  {
+   "nome": "mimas",
+   "nasa": "PIA18437",
+   "credito": "NASA/JPL-Caltech/SSI/LPI",
+   "colore": 0.2
+  },
+  {
+   "nome": "rea",
+   "nasa": "PIA18438",
+   "credito": "NASA/JPL-Caltech/SSI/LPI",
+   "colore": 0.2
+  },
+  {
+   "nome": "dione",
+   "nasa": "PIA18434",
+   "credito": "NASA/JPL-Caltech/SSI/LPI",
+   "colore": 0.2
+  },
+  {
+   "nome": "pleiadi",
+   "commons": "Pleiades large.jpg",
+   "credito": "NASA, ESA, AURA/Caltech, Palomar Observatory"
+  },
+  {
+   "nome": "orione",
+   "commons": "Orion Nebula - Hubble 2006 mosaic 18000.jpg",
+   "credito": "NASA, ESA, M. Robberto (STScI/ESA)",
+   "largo": 3840
+  },
+  {
+   "nome": "cavallo",
+   "nasa": "PIA16008",
+   "credito": "NASA/ESA/STScI"
+  },
+  {
+   "nome": "elica",
+   "commons": "NGC7293 (2004).jpg",
+   "credito": "NASA, ESA, C.R. O'Dell, M. Meixner, P. McCullough",
+   "largo": 3840
+  },
+  {
+   "nome": "gatto",
+   "commons": "Catseye-big.jpg",
+   "credito": "NASA, ESA, HEIC, Hubble Heritage Team"
+  },
+  {
+   "nome": "farfalla",
+   "commons": "NGC 6302 Hubble 2009.full.jpg",
+   "credito": "NASA, ESA, Hubble SM4 ERO Team"
+  },
+  {
+   "nome": "pilastri",
+   "commons": "Pillars of Creation (NIRCam Image).jpg",
+   "credito": "NASA, ESA, CSA, STScI",
+   "largo": 1920
+  },
+  {
+   "nome": "laguna",
+   "commons": "VST images the Lagoon Nebula.jpg",
+   "credito": "ESO/VPHAS+ team (CC BY 4.0) https://www.eso.org/public/images/eso1403a/",
+   "largo": 3840
+  },
+  {
+   "nome": "carena",
+   "nasa": "carina_nebula",
+   "credito": "NASA, ESA, CSA, STScI"
+  },
+  {
+   "nome": "eta",
+   "commons": "Eta Carinae.jpg",
+   "credito": "Jon Morse (University of Colorado) & NASA"
+  },
+  {
+   "nome": "granchio",
+   "nasa": "PIA03606",
+   "credito": "NASA, ESA, J. Hester, A. Loll (Arizona State University)"
+  },
+  {
+   "nome": "omega",
+   "commons": "Omega Centauri by ESO.jpg",
+   "credito": "ESO (CC BY 4.0) https://www.eso.org/public/images/eso0844a/",
+   "largo": 3840
+  },
+  {
+   "nome": "tarantola",
+   "commons": "Tarantula Nebula by JWST.jpg",
+   "credito": "NASA, ESA, CSA, STScI",
+   "largo": 3840
+  },
+  {
+   "nome": "andromeda",
+   "commons": "Andromeda Galaxy (with h-alpha).jpg",
+   "credito": "Adam Evans (CC BY 2.0) https://commons.wikimedia.org/wiki/File:Andromeda_Galaxy_(with_h-alpha).jpg"
+  },
+  {
+   "nome": "girandola",
+   "commons": "M101 hires STScI-PRC2006-10a.jpg",
+   "credito": "ESA & NASA (CC BY 4.0) https://esahubble.org/images/heic0602a/",
+   "largo": 3840
+  },
+  {
+   "nome": "vortice",
+   "commons": "Messier51 sRGB.jpg",
+   "credito": "NASA, ESA, S. Beckwith (STScI)",
+   "largo": 3840
+  },
+  {
+   "nome": "sombrero",
+   "commons": "M104 ngc4594 sombrero galaxy hi-res.jpg",
+   "credito": "NASA/ESA, Hubble Heritage Team",
+   "largo": 3840
+  },
+  {
+   "nome": "centauro",
+   "commons": "ESO Centaurus A LABOCA.jpg",
+   "credito": "ESO/WFI; MPIfR/ESO/APEX/A. Weiss et al.; NASA/CXC/CfA/R. Kraft et al. (CC BY 4.0) https://www.eso.org/public/images/eso0903a/"
+  },
+  {
+   "nome": "antenne",
+   "commons": "Antennae Galaxies reloaded.jpg",
+   "credito": "ESA/Hubble & NASA (CC BY 4.0) https://esahubble.org/images/potw1345a/"
+  },
+  {
+   "nome": "hoag",
+   "commons": "Hoag's object.jpg",
+   "credito": "NASA, Hubble Heritage Team"
+  },
+  {
+   "nome": "webb",
+   "commons": "Webb's First Deep Field.jpg",
+   "credito": "NASA, ESA, CSA, STScI"
+  },
+  {
+   "nome": "cielo_fuori",
+   "commons": "Hubble ultra deep field high rez edit1.jpg",
+   "credito": "NASA, ESA",
+   "largo": 3840
+  }
+ ]
+}
