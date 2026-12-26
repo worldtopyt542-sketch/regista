@@ -225,6 +225,7 @@ def produci(s, cfg, usati, chiavi, cartella, nome, var=None):
 
         def monta(frasi, video):
             pezzi = []
+            editor.CONTA_NUMERI = bool(fcfg.get("numeri_animati", True))  # Issue #250: le cifre dette contano fino al valore
             dissolvi = float(fcfg.get("dissolvenza", 0) or 0)  # Issue #217: dissolvenza fra le clip al posto del lampo bianco
             if dissolvi:
                 editor.DISSOLVI_SCRITTE = dissolvi  # le scritte di ogni segmento entrano a dissolvenza finita

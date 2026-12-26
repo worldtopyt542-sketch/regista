@@ -490,6 +490,77 @@ def testo_entra(primo):
     return "{" + (f"\\fad({CAP_ENTRA_MS},0)" if primo else "") + f"\\blur{CAP_SFUMA}" + "}"
 
 
+CONTA_NUMERI, CONTA_SEC, CONTA_PASSO = True, 0.5, 0.05  # Issue #250: la cifra detta conta da 0 al valore (config fatti.numeri_animati)
+_NUMERO = re.compile(r"^(\D*?)(\d[\d.,]*\d|\d)(\D*)$")
+
+
+def _formato_numero(cifre):
+    """'13,800' / '13.800' / '4.6' / '1,5' -> (valore, separatore migliaia, separatore decimali, decimali).
+    Un separatore seguito da esattamente 3 cifre (in tutti i gruppi) e' delle migliaia, altrimenti e' il decimale."""
+    seps = [c for c in cifre if c in ".,"]
+    if not seps:
+        return int(cifre), "", "", 0
+    ultimo = cifre.rfind(seps[-1])
+    gruppi = re.split(r"[.,]", cifre)
+    if len(set(seps)) == 1 and all(len(g) == 3 for g in gruppi[1:]) and (len(seps) > 1 or len(gruppi[-1]) == 3):
+        return int("".join(gruppi)), seps[0], "", 0
+    intero, dec = cifre[:ultimo], cifre[ultimo + 1:]
+    mig = next((c for c in intero if c in ".,"), "")
+    return float(intero.replace(mig, "") + "." + dec) if dec else int(intero.replace(mig, "")), mig, seps[-1], len(dec)
+
+
+def numero_contato(parola, f):
+    """La parola con la cifra al punto f (0..1) del conteggio, nello stesso formato ('4.6' a meta' -> '2.3').
+    None se la parola non e' un numero da animare (niente cifre, sotto 10, anni come 1969)."""
+    m = _NUMERO.match(parola)
+    if not m:
+        return None
+    pre, cifre, post = m.groups()
+    try:
+        val, mig, dec, nd = _formato_numero(cifre)
+    except ValueError:
+        return None
+    if val < 10 or (not mig and not dec and 1000 <= val <= 2100 and len(cifre) == 4):
+        return None
+    v = val * max(0.0, min(1.0, f))
+    intero = int(v) if nd else int(round(v))
+    testo = f"{intero:,}".replace(",", mig) if mig else str(intero)
+    if nd:
+        testo += dec + f"{v - int(v):.{nd}f}"[2:]
+    return pre + testo + post
+
+
+def prima_di_dirla(parola, dopo):
+    """Una cifra ancora da pronunciare si vede a zero (poi conta quando la voce la dice), non gia' al valore finale."""
+    if not (CONTA_NUMERI and dopo):
+        return parola
+    zero = numero_contato(parola, 0)
+    return parola if zero is None else zero
+
+
+def righe_conta(a, b, g, i, acc, pulisci):
+    """Sottotitolo col numero pronunciato (parola i del gruppo g) che conta da 0 al valore nei primi CONTA_SEC.
+    [] se la parola non e' un numero: allora resta la riga normale."""
+    w = g[i][2]
+    if not CONTA_NUMERI or numero_contato(pulisci(w).upper(), 1) is None:
+        return []
+    giallo, bianco = "{\\c" + acc + "&}", r"{\c&H00FFFFFF&}"
+    durata = min(CONTA_SEC, (b - a) * 0.8)
+    passi = max(1, int(durata / CONTA_PASSO))
+    out = []
+    for k in range(passi + 1):
+        t0 = a + k * CONTA_PASSO if k < passi else a + passi * CONTA_PASSO
+        t1 = a + (k + 1) * CONTA_PASSO if k < passi else b
+        if t1 <= t0:
+            continue
+        f = 1 - (1 - k / passi) ** 2  # parte veloce e rallenta sul valore vero
+        num = numero_contato(pulisci(w).upper(), f)
+        txt = " ".join((giallo + num + bianco) if j == i else prima_di_dirla(pulisci(x).upper(), j > i)
+                       for j, (_, _, x) in enumerate(g))
+        out.append(f"Dialogue: 0,{t_ass(t0)},{t_ass(t1)},Cap,,0,0,0,,{testo_entra(i == 0 and k == 0)}{txt}")
+    return out
+
+
 RITARDATI = ("Rank", "Cap", "Fonte", "Timbro", "Lista")  # la testata e' uguale in tutti i segmenti: resta
 
 
@@ -571,7 +642,11 @@ def scrivi_ass(path, gruppi, etichetta, dur, credito, hook="", font=None, cap=84
     giallo, bianco = "{\\c" + acc + "&}", r"{\c&H00FFFFFF&}"
     for g in gruppi:  # la parola pronunciata diventa gialla (#FFD400)
         for i, (a, b, _) in enumerate(g):
-            txt = " ".join((giallo + pulisci(w).upper() + bianco) if j == i else pulisci(w).upper()
+            conta = righe_conta(a, b, g, i, acc, pulisci)  # Issue #250: la cifra detta conta fino al valore
+            if conta:
+                righe += conta
+                continue
+            txt = " ".join((giallo + pulisci(w).upper() + bianco) if j == i else prima_di_dirla(pulisci(w).upper(), j > i)
                            for j, (_, _, w) in enumerate(g))
             righe.append(f"Dialogue: 0,{t_ass(a)},{t_ass(b)},Cap,,0,0,0,,{testo_entra(i == 0)}{txt}")
     if fonte:
