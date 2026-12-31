@@ -158,7 +158,9 @@
     "es-ES-ElviraNeural"
    ]
   },
-  "avatar_ogni": 1
+  "avatar_ogni": 1,
+  "_solo_voci_maschili": "Feedback del team 29/12 (Issue #252): video su galassie o James Webb solo con voci maschili (fatti.voce_femminile / fatti.solo_maschili). Vuoto = parole di default nel codice.",
+  "solo_voci_maschili": []
  },
  "ambient": {
   "_come": "Format Cosmic Drift (src/ambient.py): 4 inquadrature lente in dissolvenza, musica chill originale, testo 'poco' (nome piccolo per inquadratura, scelto da Fra il 05/12) o 'zero'. tipo: galassia | nebulosa (generate) | pianeta (3D generato) | foto (foto NASA grande, pubblico dominio; se manca -> nebulosa). Workflow 'Off Scale Facts' con formato=ambient.",

@@ -29,7 +29,8 @@ Aggiornato: 16 dicembre 2026
 | Anteprima con un video CC vero nella CI | ⬜ | |
 | Grafica da /linka (16/12): zoom lento +15% in 4 s con curva morbida, stelle in parallasse nei primi 3 s, riquadro fonte che sfuma dopo 2.5 s | ✅ | Issue #182/#183, PR #184 unita il 22/12 |
 | Grafica da /linka (22/12): sottotitoli che entrano con un fade-in rapido e ombra morbida, dissolvenza fra le clip al posto del lampo bianco | ✅ | Issue #212/#217, PR #221 unita il 22/12 (ok di Fra) |
-| Numeri che contano (feedback del team 25/12): la cifra detta nei sottotitoli sale da 0 al valore in 0,5 s | ⬜ | Issue #250, editor.numero_contato/righe_conta, config fatti.numeri_animati; aspetta l'ok di Fra sull'anteprima |
+| Numeri che contano (feedback del team 25/12): la cifra detta nei sottotitoli sale da 0 al valore in 0,5 s | ✅ | Issue #250, PR #251 (ok di Fra 27/12), editor.numero_contato/righe_conta, config fatti.numeri_animati |
+| Galassie e James Webb solo con voci maschili (feedback del team 29/12) | ✅ | Issue #252, fatti.voce_femminile/solo_maschili, config fatti.solo_voci_maschili |
 
 ## Target 2 — I format · **55%**
 
