@@ -118,6 +118,8 @@
   "foto_vere": true,
     "_dissolvenza": "Issue #217: secondi di dissolvenza fra una clip e l'altra (al posto del lampo bianco, resta il whoosh); 0 = taglio netto col lampo",
     "dissolvenza": 0.3,
+  "numeri_animati": true,
+  "_numeri_animati": "Issue #250: la cifra detta nei sottotitoli conta da 0 al valore nei primi 0,5 s (non gli anni e i numeri sotto 10)",
   "_breve_lingue": "Fra 13/12: in queste lingue ogni video ha anche una versione da ~30 s (prima frase di ogni fatto, 12-36 s: breve_secondi); il Pubblicatore alterna corta e normale in ogni canale (pubblica.scegli_breve). Non per What If.",
   "breve_lingue": ["hi", "en", "it", "es"],
   "rifiniture_max": 3,
