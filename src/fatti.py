@@ -66,7 +66,7 @@ def foto_copertina(segs, soggetti, titolo):
     return soggetti[ultimo] if ultimo in soggetti else None
 
 
-def variante(cfg, k):
+def variante(cfg, k, testo=""):
     """Look del video numero k: palette, musica, voce per lingua, avatar. Ruotano, cosi' ogni video e' diverso
     e su Telegram si confrontano le combinazioni. Tutto da config.json -> fatti."""
     import musica
@@ -87,6 +87,8 @@ def variante(cfg, k):
     base = {cod: lg["voce"] for cod, lg in lingue(cfg).items()}
     voci = {cod: [x for x in v if comune.voce_ammessa(x, base[cod])] or [base[cod]] for cod, v in voci.items()}
     voci = {cod: filtra(v, stile.get("voci_evitare")) for cod, v in voci.items()}
+    if solo_maschili(testo, fcfg):  # feedback del team 29/12 (Issue #252): galassie e James Webb mai con voce femminile
+        voci = {cod: [x for x in v if not voce_femminile(x, fcfg)] or [base[cod]] for cod, v in voci.items()}
     avatar = bool(ogni) and k % ogni == ogni - 1
     if isinstance(stile.get("avatar"), bool):
         avatar = stile["avatar"]
@@ -95,6 +97,23 @@ def variante(cfg, k):
         testa = stile["testa_barra"]
     return {"palette": pal[k % len(pal)], "musica": temi[k % len(temi)], "testa": testa,
             "voci": {cod: v[k % len(v)] for cod, v in voci.items()}, "avatar": avatar}
+
+
+VOCI_FEMMINILI = ("isabella", "elsa", "fiamma", "palmira", "pierina", "elvira", "dalia", "ximena", "estrella", "irene",
+                  "jenny", "aria", "ava", "emma", "michelle", "sonia", "libby", "natasha", "swara", "neerja", "ananya")
+SOLO_MASCHILI = ("galass", "galax", "galáx", "webb", "jwst", "गैलेक्सी", "आकाशगंगा")
+
+
+def voce_femminile(voce, fcfg=None):
+    """True se la voce edge-tts e' femminile (nome dopo la lingua, es. it-IT-IsabellaNeural). Lista: fatti.voci_femminili."""
+    nome = voce.split("-")[-1].lower()
+    return any(nome.startswith(f) for f in ((fcfg or {}).get("voci_femminili") or VOCI_FEMMINILI))
+
+
+def solo_maschili(testo, fcfg=None):
+    """Video su galassie o sul telescopio James Webb: solo voci maschili (Issue #252). Parole: fatti.solo_voci_maschili."""
+    testo = (testo or "").lower()
+    return any(p in testo for p in ((fcfg or {}).get("solo_voci_maschili") or SOLO_MASCHILI))
 
 
 def attendi_orario(fcfg):
@@ -643,7 +662,8 @@ def main():
                 s["suoni"] = list(voce["voci"])
             if voce and voce.get("formato") == "whatif":
                 s["whatif"] = True
-            var = variante(cfg, voce["n"] if voce else len(arch["storico"]) + i)
+            var = variante(cfg, voce["n"] if voce else len(arch["storico"]) + i,
+                           testo=" ".join([tema or "", s.get("titolo", "")] + [it.get("soggetto") or "" for it in s.get("items", [])]))
             import musica
             prova = (f"🎨 {var['palette']} · 🎵 {musica.ISPIRAZIONE.get(var['musica'], var['musica'])} · 🗣 "
                      + ", ".join(var["voci"].values()) + (" · 🤖 avatar" if var["avatar"] else "") + (" · 🚀 razzo" if var.get("testa") == "razzo" else ""))
