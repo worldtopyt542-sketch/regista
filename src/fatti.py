@@ -422,7 +422,11 @@ def prossime(arch, quanti, formato=None, numero=None):
         per_n = {v["n"]: v for v in voci}
         return [per_n[n] for n in dict.fromkeys(scelti) if n in per_n]
     fatte = set(arch.get("scaletta_fatte") or [])
-    return [v for v in voci if v["n"] not in fatte and (not formato or v.get("formato") == formato)][:quanti]
+    resto = [v for v in voci if v["n"] not in fatte and (not formato or v.get("formato") == formato)]
+    # Andrea 01/01: le voci "prima" (classifiche di estremi, i video che fanno piu' views in ogni lingua) passano
+    # davanti alle altre; l'ordine della scaletta resta dentro ciascun gruppo (le idee da /linka sono comunque in testa)
+    resto.sort(key=lambda v: 0 if v["n"] >= 10001 else 1 if v.get("prima") else 2)
+    return resto[:quanti]
 
 
 def ispirate_in_pausa(arch, cfg):
