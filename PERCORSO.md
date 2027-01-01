@@ -183,6 +183,7 @@ Piano di Fra del 12/12 (doc "Piano di monetizzazione Planet Off Scale"): TikTok 
 | Pagina link in bio con affiliazioni spazio | ✅ | src/link_bio.py -> docs/link/<lingua>.html, config link_bio; a mano: tag Amazon Associates e GitHub Pages da /docs |
 | AdSense, modulo fiscale USA, pagamenti TikTok | ⬜ | a mano |
 | Piu' uscite al giorno (EN 5, IT/ES 4) per arrivare prima alle soglie | ✅ | pubblica.orari |
+| Classifiche di estremi prima in scaletta (analisi 01/01: vincono in ogni lingua, YouTube IT mediana 880 views) | ✅ | scaletta.json n123-132 "prima", fatti.prossime |
 | TikTok EN nel Creator Rewards (10.000 follower, 100.000 views in 30 giorni) | ⬜ | |
 | YouTube livello base (500 iscritti, 3 milioni di views Shorts in 90 giorni) | ⬜ | |
 | YouTube Partner Program (1.000 iscritti, 8.000 ore) | ⬜ | |
