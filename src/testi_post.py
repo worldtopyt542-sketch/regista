@@ -3,6 +3,7 @@ hashtag, crediti): nessuna chiamata in piu' a Gemini, vale anche per i video gia
 - YouTube: titolo con un'emoji del soggetto; in descrizione #shorts + 2 hashtag del soggetto (YouTube mostra i primi 3).
 - TikTok: prima riga gancio con emoji, 4 hashtag del soggetto + quello del brand, niente #shorts.
 - Instagram: prima riga d'impatto, invito a salvare e condividere (spinge la diffusione), 5 hashtag, niente #shorts.
+- Eventi (Andrea 01/01): nei giorni di eventi_post.json (es. Capodanno) una frase e gli hashtag dell'evento (evento).
 - Tutti (Fra 14/12): fonti in due righe corte in fondo (fonti_breve) e una curiosita' extra vera (bonus)."""
 
 # emoji del soggetto: la prima regola che trova una parola (in EN, IT o ES) nel titolo o nella descrizione
@@ -199,10 +200,36 @@ def bonus(titolo, desc="", lingua="en"):
     return f"🤯 {_etichette(lingua)[5]}: " + fatti[zlib.crc32(titolo.encode()) % len(fatti)]
 
 
-def _con_vede(vede, limite, prima, dopo):
-    """prima + riga "cosa si vede" + dopo. Se non ci sta, salta la riga: crediti e hashtag non si tagliano per lei."""
-    testo = _unisci(*prima, vede, *dopo)
-    return (testo if len(testo) <= limite else _unisci(*prima, *dopo))[:limite]
+def evento(titolo, lingua="en", adesso=None):
+    """(frase, hashtag) dell'evento in corso nell'ora locale del canale, da eventi_post.json; ("", []) negli altri giorni.
+    La frase e' fissa per titolo: lo stesso video ha sempre la stessa, video diversi no."""
+    import datetime as dt, json, os, zlib
+    from zoneinfo import ZoneInfo
+    radice = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+    try:
+        with open(os.path.join(radice, "eventi_post.json"), encoding="utf-8") as f:
+            eventi = json.load(f)["eventi"]
+        with open(os.path.join(radice, "config.json"), encoding="utf-8") as f:
+            orari = json.load(f)["pubblica"]["orari"]
+        tz = ZoneInfo((orari.get(lingua) or orari["en"])["tz"])
+        oggi = (adesso or dt.datetime.now(dt.timezone.utc)).astimezone(tz).date().isoformat()
+        for ev in eventi:
+            if ev["dal"] <= oggi <= ev["al"]:
+                frasi = ev.get("frasi", {}).get(lingua) or [""]
+                return frasi[zlib.crc32(titolo.encode()) % len(frasi)], list(ev.get("hashtag", {}).get(lingua) or [])
+    except (OSError, ValueError, KeyError):  # un file sbagliato non ferma mai un post
+        pass
+    return "", []
+
+
+def _componi(limite, prima, dopo, vede="", festa=""):
+    """prima + riga "cosa si vede" + dopo, con la frase dell'evento dopo il primo pezzo. Se non ci sta, salta prima
+    la riga e poi la frase: crediti e hashtag non si tagliano per loro."""
+    for v, f in ((vede, festa), ("", festa), ("", "")):
+        testo = _unisci(prima[0], f, *prima[1:], v, *dopo)
+        if len(testo) <= limite:
+            break
+    return testo[:limite]
 
 
 def per_piattaforma(servizio, titolo, desc, tags, credito, lingua="en", invito=None, vede=""):
@@ -212,17 +239,21 @@ def per_piattaforma(servizio, titolo, desc, tags, credito, lingua="en", invito=N
     extra = bonus(titolo, desc, lingua)
     e = emoji(titolo, desc)
     soggetto, brand = _tags(tags)
+    festa, tag_festa = evento(titolo, lingua)
+    visti = {h.lower() for h in tag_festa}
+    soggetto = [h for h in soggetto if h.lower() not in visti]
+    n = max(0, 4 - len(tag_festa))  # TikTok e Instagram: 5 hashtag in tutto, anche nei giorni di festa
     titolo_e = titolo if e in titolo else f"{titolo} {e}"
     if servizio == "youtube":
-        h = " ".join(["#shorts"] + soggetto[:2] + [brand])
-        return titolo_e[:100], _con_vede(vede, 4900, (desc, extra, domanda(lingua)), (h, credito))
+        h = " ".join(["#shorts"] + soggetto[:2] + tag_festa[:1] + [brand])
+        return titolo_e[:100], _componi(4900, (desc, extra, domanda(lingua)), (h, credito), vede, festa)
     if servizio == "instagram":
         inv = (invito or {}).get(lingua) or INVITO_IG.get(lingua) or INVITO_IG["en"]
-        h = " ".join(soggetto[:4] + [brand])
-        return titolo_e[:100], _con_vede(vede, 2150, (f"{e} {titolo}", desc, extra, domanda(lingua), inv), (credito, h))
+        h = " ".join(soggetto[:n] + tag_festa[:4] + [brand])
+        return titolo_e[:100], _componi(2150, (f"{e} {titolo}", desc, extra, domanda(lingua), inv), (credito, h), vede, festa)
     if servizio == "tiktok":
-        h = " ".join(soggetto[:4] + [brand])
-        return titolo_e[:90], _con_vede(vede, 2150, (f"{e} {titolo}", desc, extra, domanda(lingua)), (h, credito))
+        h = " ".join(soggetto[:n] + tag_festa[:4] + [brand])
+        return titolo_e[:90], _componi(2150, (f"{e} {titolo}", desc, extra, domanda(lingua)), (h, credito), vede, festa)
     return titolo, _unisci(titolo, desc, tags, credito)
 
 
