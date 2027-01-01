@@ -108,12 +108,14 @@ jobs:
           nuovi=$(ls output/*.mp4 output/*.jpg 2>/dev/null | wc -l)
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/anteprime" --jq .id > /tmp/rel.txt
           for p in $(seq 1 12); do
-            gh api "repos/$GITHUB_REPOSITORY/releases/$(cat /tmp/rel.txt)/assets?per_page=100&page=$p" --jq '.[] | "\(.created_at) \(.name)"'
+            gh api "repos/$GITHUB_REPOSITORY/releases/$(cat /tmp/rel.txt)/assets?per_page=100&page=$p" --jq '.[] | "\(.created_at) \(.id) \(.name)"'
           done | sort > /tmp/tutti.txt
           troppi=$(( $(wc -l < /tmp/tutti.txt) + nuovi - 980 ))
           if [ "$troppi" -gt 0 ]; then
-            head -n "$troppi" /tmp/tutti.txt | while read -r _ a; do
-              [ -e "output/$a" ] || gh release delete-asset anteprime "$a" -y >/dev/null && echo "spazio: tolto $a"
+            head -n "$troppi" /tmp/tutti.txt | while read -r _ id a; do
+              [ -e "output/$a" ] && continue
+              # per id: un caricamento interrotto non si trova per nome (26/12); un errore qui non ferma le anteprime
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$id" >/dev/null && echo "spazio: tolto $a" || true
             done
           fi
           gh release upload anteprime --clobber output/*.mp4 $(ls output/*.jpg 2>/dev/null)

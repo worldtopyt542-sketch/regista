@@ -750,7 +750,7 @@ def url_pubblico(percorso, nome):
     repo = os.environ.get("MEDIA_REPO") or os.environ["GITHUB_REPOSITORY"]
     token = os.environ.get("MEDIA_TOKEN") or os.environ["GITHUB_TOKEN"]
     h = {"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json"}
-    tag = "caroselli-" + dt.date.today().strftime("%Y%m")  # una al mese: max 1000 file per Release
+    tag = "caroselli-" + dt.date.today().strftime("%Gw%V")  # una a settimana: max 1000 file per Release (56 al giorno: a dicembre quella del mese si e' riempita)
     r = requests.get(f"https://api.github.com/repos/{repo}/releases/tags/{tag}", headers=h, timeout=60)
     if r.status_code == 404:
         r = requests.post(f"https://api.github.com/repos/{repo}/releases", headers=h, timeout=60,
