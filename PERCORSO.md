@@ -94,6 +94,7 @@ Aggiornato: 16 dicembre 2026
 | Foto profilo e copertina YouTube per lingua, modello ES con bollino nel colore del canale (2560x1440, testo nell'area sicura 1546x423) | ✅ | src/banner.py, src/profilo_social.py (bollino nel colore del canale, modello HI) |
 | Format What If (60-90 s, scenari con fisica vera, timbro "WHAT IF?"), scaletta n109-n118 in 4 lingue | ⬜ | formato whatif in fatti.py; prova n109 |
 | Argomenti nuovi con foto vere, scaletta n119-n121 (cielo del 2027, in auto nello spazio, Laika) | ⬜ | scelti da Fra il 22/12; si producono dopo le foto vere nei video; n119 entro inizio gennaio |
+| Video di Capodanno: la Terra nel punto piu' vicino al Sole (perielio del 3/1/2027, 147,1 milioni di km), scaletta n122 | ⬜ | date e distanza da IMCCE; si vota su Telegram, da far uscire entro il 3-4 gennaio |
 | Caroselli a slide (Instagram 4:5 + TikTok foto 9:16): copertina senza spoiler, 5 fatti con foto NASA, domanda finale; uno al giorno per lingua, auto dopo 6 h se nessuno mette ❌ | ⬜ | src/caroselli.py, workflow "Caroselli"; prova n001; 17/12 buchi neri disegnati ricchi (nebulose, lente gravitazionale, getti), 22/12 anche stelle di neutroni (pulsar, magnetar, kilonova), titoletti mai lasciati in inglese e controllo lingua prima di ogni post |
 | Caroselli: ogni foto controllata (niente testo, collage o soggetto sbagliato), cielo disegnato se manca; titoli di copertina mai tagliati nel senso | ✅ | caroselli.cerca_foto, copertina.titolo_corto |
 
@@ -182,7 +183,7 @@ Piano di Fra del 12/12 (doc "Piano di monetizzazione Planet Off Scale"): TikTok 
 | Pagina link in bio con affiliazioni spazio | ✅ | src/link_bio.py -> docs/link/<lingua>.html, config link_bio; a mano: tag Amazon Associates e GitHub Pages da /docs |
 | AdSense, modulo fiscale USA, pagamenti TikTok | ⬜ | a mano |
 | Piu' uscite al giorno (EN 5, IT/ES 4) per arrivare prima alle soglie | ✅ | pubblica.orari |
-| Classifiche di estremi prima in scaletta (analisi 01/01: vincono in ogni lingua, YouTube IT mediana 880 views) | ✅ | scaletta.json n122-131 "prima", fatti.prossime |
+| Classifiche di estremi prima in scaletta (analisi 01/01: vincono in ogni lingua, YouTube IT mediana 880 views) | ✅ | scaletta.json n123-132 "prima", fatti.prossime |
 | TikTok EN nel Creator Rewards (10.000 follower, 100.000 views in 30 giorni) | ⬜ | |
 | YouTube livello base (500 iscritti, 3 milioni di views Shorts in 90 giorni) | ⬜ | |
 | YouTube Partner Program (1.000 iscritti, 8.000 ore) | ⬜ | |
