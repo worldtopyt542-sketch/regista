@@ -170,6 +170,21 @@ class Caroselli(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             pubblica.pubblica("v.mp4", it, it, "#a", "", "en", {})
 
+    def test_release_una_a_settimana(self):
+        """Una al mese si riempiva (1000 file, 30/12): le slide di due settimane diverse vanno in Release diverse."""
+        tag = []
+        risposta = mock.Mock(status_code=200)
+        risposta.json.return_value = {"id": 1, "browser_download_url": "u"}
+        with tempfile.NamedTemporaryFile(suffix=".jpg") as f, \
+             mock.patch.dict(os.environ, {"GITHUB_REPOSITORY": "a/b", "GITHUB_TOKEN": "x"}), \
+             mock.patch("requests.get", side_effect=lambda url, **k: tag.append(url.rsplit("/", 1)[1]) or risposta), \
+             mock.patch("requests.post", return_value=risposta), \
+             mock.patch.object(c.dt, "date", mock.Mock(wraps=dt.date)) as oggi:
+            for giorno in (dt.date(2027, 1, 11), dt.date(2027, 1, 17), dt.date(2027, 1, 18)):
+                oggi.today.return_value = giorno
+                self.assertEqual(c.url_pubblico(f.name, "s.jpg"), "u")
+        self.assertEqual(tag, ["caroselli-2027w02", "caroselli-2027w02", "caroselli-2027w03"])
+
 
 if __name__ == "__main__":
     unittest.main()

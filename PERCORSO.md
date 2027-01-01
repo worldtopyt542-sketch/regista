@@ -30,6 +30,7 @@ Aggiornato: 16 dicembre 2026
 | Grafica da /linka (16/12): zoom lento +15% in 4 s con curva morbida, stelle in parallasse nei primi 3 s, riquadro fonte che sfuma dopo 2.5 s | ✅ | Issue #182/#183, PR #184 unita il 22/12 |
 | Grafica da /linka (22/12): sottotitoli che entrano con un fade-in rapido e ombra morbida, dissolvenza fra le clip al posto del lampo bianco | ✅ | Issue #212/#217, PR #221 unita il 22/12 (ok di Fra) |
 | Numeri che contano (feedback del team 25/12): la cifra detta nei sottotitoli sale da 0 al valore in 0,5 s | ✅ | Issue #250, PR #251 (ok di Fra 27/12), editor.numero_contato/righe_conta, config fatti.numeri_animati |
+| Numeri con la virgola sempre interi nei sottotitoli ("23.4", non "23. 4") | ⬜ | editor._stesso_numero; da vedere sul prossimo video con decimali |
 | Galassie e James Webb solo con voci maschili (feedback del team 29/12) | ✅ | Issue #252, fatti.voce_femminile/solo_maschili, config fatti.solo_voci_maschili |
 
 ## Target 2 — I format · **55%**
@@ -97,6 +98,7 @@ Aggiornato: 16 dicembre 2026
 | Video di Capodanno: la Terra nel punto piu' vicino al Sole (perielio del 3/1/2027, 147,1 milioni di km), scaletta n122 | ⬜ | date e distanza da IMCCE; si vota su Telegram, da far uscire entro il 3-4 gennaio |
 | Caroselli a slide (Instagram 4:5 + TikTok foto 9:16): copertina senza spoiler, 5 fatti con foto NASA, domanda finale; uno al giorno per lingua, auto dopo 6 h se nessuno mette ❌ | ⬜ | src/caroselli.py, workflow "Caroselli"; prova n001; 17/12 buchi neri disegnati ricchi (nebulose, lente gravitazionale, getti), 22/12 anche stelle di neutroni (pulsar, magnetar, kilonova), titoletti mai lasciati in inglese e controllo lingua prima di ogni post |
 | Caroselli: ogni foto controllata (niente testo, collage o soggetto sbagliato), cielo disegnato se manca; titoli di copertina mai tagliati nel senso | ✅ | caroselli.cerca_foto, copertina.titolo_corto |
+| Caroselli: una Release a settimana (a dicembre quella del mese e' arrivata a 1000 file e il 30 e 31/12 non sono usciti) | ⬜ | caroselli.url_pubblico; da vedere al primo giro dopo il merge |
 
 ## Target 5 — Crescita misurata · **0%**
 

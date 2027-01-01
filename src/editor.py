@@ -57,6 +57,15 @@ def t_ass(s):
     return f"{cs // 360000}:{cs // 6000 % 60:02d}:{cs // 100 % 60:02d}.{cs % 100:02d}"
 
 
+def _stesso_numero(prima, dopo, testo):
+    """True se la voce ha spezzato in due un numero che nel testo e' intero ("23." + "4", "940." + "000").
+    "Nel 1969. 4 anni dopo" resta di due parole: nel testo c'e' lo spazio."""
+    prima = prima.strip()
+    a_cavallo = (re.search(r"\d[.,]$", prima) and re.match(r"\d", dopo)) or \
+                (re.search(r"\d$", prima) and re.match(r"[.,]\d", dopo))
+    return bool(a_cavallo) and prima + dopo in testo
+
+
 def gruppi_parole(parole, testo, dur, n=3):
     if not parole:  # nessun tempo dalla voce: divido il testo in modo uniforme
         w = testo.split()
@@ -68,6 +77,9 @@ def gruppi_parole(parole, testo, dur, n=3):
         if unite and w.strip() and not any(c.isalnum() for c in w):
             pa, _, pw = unite[-1]
             unite[-1] = (pa, b, pw + w.strip())
+        elif unite and _stesso_numero(unite[-1][2], w.strip(), testo):  # "23." + "4" -> "23.4"
+            pa, _, pw = unite[-1]
+            unite[-1] = (pa, b, pw.strip() + w.strip())
         else:
             unite.append((a, b, w))
     parole = unite
