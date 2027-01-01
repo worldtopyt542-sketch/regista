@@ -769,7 +769,9 @@ def testo_scaletta(st, tutti, cfg, adesso=None, cache=None, massimo=25):
         righe.append(f"\n...e altri {len(prossimi) - massimo}")
     coda = {l: len(c) for l, c in (st.get("yt_coda") or {}).items() if c and yt_limitato(l, cfg)}
     if coda:
-        righe.append("\n▶️ YouTube: 1 video al giorno per canale, il migliore in coda ("
+        righe.append(("\n⏸ YouTube fermo: Buffer gratuito non ci pubblica più, i video aspettano in coda ("
+                      if any(l in (st.get("yt_chiuso") or {}) for l in coda) else
+                      "\n▶️ YouTube: 1 video al giorno per canale, il migliore in coda (")
                      + ", ".join(f"{l.upper()} {n}" for l, n in coda.items()) + ")")
     return "\n".join(righe)[:4000]
 
@@ -1153,6 +1155,28 @@ def riprendi_persi(st, tutti, cfg, adesso, stat=None):
     return n, sum(len(c) for c in st["yt_coda"].values()) - prima
 
 
+YT_CHIUSO = "publishing to YouTube is not available on the Free plan"  # Buffer gratuito, dal 28/12/2026 in tutti gli account
+
+
+def yt_chiuso(st, lingua, errore, adesso):
+    """Buffer gratuito non pubblica piu' su YouTube: si riprova una volta al giorno invece che ogni 3 ore.
+    Ritorna (e' questo il caso, testo dell'avviso o None): un avviso solo per tutte le lingue, non uno per tentativo."""
+    if YT_CHIUSO not in str(errore):
+        return False, None
+    primo = not st.get("yt_chiuso")
+    st.setdefault("yt_chiuso", {}).setdefault(lingua, adesso.isoformat())
+    st.setdefault("yt_invii", {})[lingua] = adesso.isoformat()
+    return True, ("⏸ YouTube fermo in tutte le lingue: Buffer gratuito non ci pubblica più. TikTok e Instagram escono "
+                  "come sempre, i video YouTube restano in coda. Per ripartire gratis: collegare i canali a Google con "
+                  "src/collega.py (PUBBLICATORE.md). Riprovo una volta al giorno senza altri avvisi.") if primo else None
+
+
+def prima_in_coda(g, cfg, adesso):
+    """Video legati a una data (config youtube_buffer.prima: numero della scaletta, 'fino' compreso): passano davanti."""
+    return any(g.get("scaletta") == x.get("numero") and adesso.date().isoformat() <= x.get("fino", "")
+               for x in (cfg.get("youtube_buffer") or {}).get("prima") or [])
+
+
 def voto_yt(g, lingua, stat):
     """Chi esce per primo su YouTube: punteggio del revisore + quanto e' piaciuto lo stesso video sugli altri social."""
     views = max((p.get("views") or 0 for p in ((stat or {}).get("post") or {}).values()
@@ -1180,7 +1204,7 @@ def giro_youtube(st, tutti, cfg, adesso, stat=None):
         h, m = map(int, ((y.get("orari") or {}).get(lingua) or "18:30").split(":"))
         if not (0 <= locale.hour * 60 + locale.minute - h * 60 - m < 240 if limitato else 10 <= locale.hour < 22):
             continue
-        x = max(coda, key=lambda x: voto_yt(tutti[x["gruppo"]], lingua, stat))
+        x = max(coda, key=lambda x: (prima_in_coda(tutti[x["gruppo"]], cfg, adesso), voto_yt(tutti[x["gruppo"]], lingua, stat)))
         coda.remove(x)
         v = tutti[x["gruppo"]]["versioni"][lingua]
         breve = bool(x.get("breve") and v.get("file_id_breve"))
@@ -1517,6 +1541,7 @@ def main(attesa=0):
                 print(f"   {e.get('servizio')}: " + ("ok " + str(e.get("id", "")) if e.get("ok") else f"ERRORE {e.get('errore')}"))
             if p.get("da_coda") and "youtube" not in ko:
                 st.setdefault("yt_invii", {})[p["lingua"]] = adesso.isoformat()
+                (st.get("yt_chiuso") or {}).pop(p["lingua"], None)  # YouTube e' ripartito
             limitati = [e["servizio"] for e in esiti if not e.get("ok") and e.get("attesa")]
             if limitati:  # i social rimasti fuori per il limite di Buffer escono alla ripartenza
                 fino = ferma(st, p["lingua"], max(e["attesa"] for e in esiti if e.get("attesa")), adesso)
@@ -1548,13 +1573,15 @@ def main(attesa=0):
                 st.setdefault("yt_invii", {})[p["lingua"]] = (adesso - dt.timedelta(
                     hours=ore_yt(p["lingua"], cfg) - 3)).isoformat()
             voce["esito"] = str(e)[:200]
+            chiuso, avviso = yt_chiuso(st, p["lingua"], e, adesso) if p.get("da_coda") else (False, None)
             import traceback
             print(f"Pubblicazione FALLITA {p['lingua'].upper()} · gruppo {p.get('gruppo')}: {str(e)[:500]}")
             traceback.print_exc(limit=4)
             if msg_id:
                 segna(token, chat_id, msg_id, "⚠️ Errore: " + str(e)[:40])
-            for c in membri:
-                tg(token, "sendMessage", chat_id=c, text=f"⚠️ Pubblicazione fallita ({p['lingua']}): {str(e)[:300]}")
+            testo = avviso if chiuso else f"⚠️ Pubblicazione fallita ({p['lingua']}): {str(e)[:300]}"
+            for c in membri if testo else []:
+                tg(token, "sendMessage", chat_id=c, text=testo)
         st["programmati"].remove(p)
         st.setdefault("slot_usati", []).append(p["slot"])
         st["log"].append(voce)

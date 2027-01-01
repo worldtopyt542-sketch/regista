@@ -167,6 +167,7 @@ Milestone decisa da Fra il 12/12: per ora si resta su Buffer, poi software nostr
 | Insight veri per post (views, salvataggi, reach) da YouTube e Instagram dentro statistiche.json | ⬜ | src/statistiche.py |
 | TikTok diretto dopo l'audit di TikTok (senza audit i post escono solo privati) | ⬜ | serve sito + privacy policy |
 | Buffer gratuito nei limiti: letture a blocchi, coda YouTube (1 video ogni 24 ore per canale), recupero dei video persi | ✅ | src/buffer.py, pubblica.giro_youtube, PR 198 |
+| Buffer gratuito chiude YouTube (28/12/2026): un solo avviso, un tentativo al giorno, coda salva, video legati a una data davanti | ✅ | pubblica.yt_chiuso, config youtube_buffer.prima; riparte coi secret YT_* (#71) |
 | Buffer spento: tutte le lingue e piattaforme pubblicate dal nostro codice | ⬜ | |
 
 ## Target 7 — Monetizzazione · **50%**

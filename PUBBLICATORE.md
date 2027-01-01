@@ -18,6 +18,11 @@ Noi il calendario lo abbiamo gia': `pubblica.py` gira ogni 15 minuti, sceglie gl
 
 ## I limiti che restano (sono dei social, valgono anche per Buffer)
 - **YouTube**: 100 caricamenti al giorno per progetto Google. Dal 02/11/2026 i video sono pubblici anche senza l'audit di Google ([novita'](https://developers.google.com/youtube/v3/revision_history)): l'audit serve solo per superare i 100 al giorno. Se un video resta privato, il bot torna da solo su Buffer e lo scrive.
+  Dal 28/12/2026 Buffer gratuito non pubblica piu' su YouTube: gratis si esce solo collegando i canali cosi':
+  1. [console.cloud.google.com](https://console.cloud.google.com): un progetto nuovo, attiva "YouTube Data API v3" e "YouTube Analytics API".
+  2. Schermata di consenso OAuth: utenti esterni, poi "Pubblica app" (In produzione; in "Test" il token scade dopo 7 giorni).
+  3. Credenziali -> ID client OAuth -> "App desktop" -> scarica il JSON (resta sul PC, mai in chat o nel repo).
+  4. `python src/collega.py youtube it client.json`, poi `en`, `es`, `hi`: l'avviso "app non verificata" e' normale (Avanzate -> Continua), lo script chiede conferma del nome del canale. Dal giro dopo la coda si smaltisce da sola.
 - **Instagram**: 100 post ogni 24 ore per account. Con l'app Meta in modalita' sviluppo funziona per i nostri account senza revisione. Account professionale.
 - **TikTok**: senza audit i post escono solo privati. L'audit vuole un sito con privacy policy e termini; finche' non passa TikTok resta su Buffer (`tiktok_auditato: false`). Le foto (caroselli) vogliono un dominio verificato: si fa dopo, con GitHub Pages.
 

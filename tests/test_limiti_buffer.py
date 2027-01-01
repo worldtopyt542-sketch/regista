@@ -128,6 +128,36 @@ class Coda(unittest.TestCase):
             self.assertEqual(post.call_args.kwargs["json"]["snippet"]["categoryId"], "28")
             self.assertFalse(youtube_diretto.attivo("it"))
 
+    def test_buffer_chiude_youtube_un_solo_avviso(self):
+        errore = RuntimeError("Buffer: youtube: InvalidInputError: Automatic publishing to YouTube is not available on the Free plan right now.")
+        st = stato(yt_coda={"it": [{"gruppo": "a"}]})
+        chiuso, avviso = pubblica.yt_chiuso(st, "it", errore, ORA)
+        self.assertTrue(chiuso and "YouTube fermo" in avviso)
+        self.assertEqual(pubblica.yt_chiuso(st, "hi", errore, ORA), (True, None))
+        self.assertEqual(pubblica.yt_chiuso(st, "it", RuntimeError("altro"), ORA), (False, None))
+        tutti = {"a": gruppo("a")}
+        self.assertEqual(pubblica.giro_youtube(st, tutti, CFG, ORA + dt.timedelta(hours=3)), [])  # non ogni 3 ore
+        self.assertEqual(pubblica.giro_youtube(st, tutti, CFG, ORA + dt.timedelta(hours=24.5)), [("it", "a")])
+
+    def test_video_legato_a_una_data_passa_davanti(self):
+        tutti = {"a": dict(gruppo("a", 10), scaletta=122), "b": gruppo("b", 90)}
+        cfg = dict(CFG, youtube_buffer=dict(CFG["youtube_buffer"], prima=[{"numero": 122, "fino": "2026-12-22"}]))
+        for quando, atteso in ((ORA, "a"), (ORA + dt.timedelta(days=1), "b")):
+            st = stato(yt_invii={"it": "2000-01-01T00:00:00+00:00"}, yt_coda={"it": [{"gruppo": "a"}, {"gruppo": "b"}]})
+            self.assertEqual(pubblica.giro_youtube(st, tutti, cfg, quando), [("it", atteso)])
+
+    def test_collega_non_salva_il_canale_sbagliato(self):
+        import collega, youtube_diretto
+        r = {"YT_CLIENT_ID": "i", "YT_CLIENT_SECRET": "s", "refresh": "r", "canale": "Altro"}
+        for risposta, salvati in (("n", 0), ("s", 3)):
+            with mock.patch.object(youtube_diretto, "autorizza", return_value=r), mock.patch("builtins.input", return_value=risposta), \
+                    mock.patch.object(collega, "metti_secret") as m:
+                try:
+                    collega.collega("youtube", "it", ["c.json"])
+                except SystemExit:
+                    pass
+                self.assertEqual(m.call_count, salvati)
+
     def test_fuori_orario_aspetta(self):
         st = stato(yt_invii={"it": "2000-01-01T00:00:00+00:00"}, yt_coda={"it": [{"gruppo": "a"}]})
         self.assertEqual(pubblica.giro_youtube(st, {"a": gruppo("a")}, CFG, ORA - dt.timedelta(hours=8)), [])
