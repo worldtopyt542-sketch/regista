@@ -1,4 +1,5 @@
-import os, sys, unittest
+import datetime as dt, os, sys, unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 import testi_post as t
@@ -61,6 +62,26 @@ class TestiPost(unittest.TestCase):
             b = t.bonus("5 Biggest Black Holes", "", lingua)
             self.assertTrue(b.startswith("🤯 ") and len(b) > 30, lingua)
         self.assertEqual(t.bonus("Saturn rings"), t.bonus("Saturn rings"))  # stesso video, stessa curiosita'
+
+    def test_evento_capodanno(self):
+        """Andrea 01/01: frase e hashtag di Capodanno solo in quei giorni, nell'ora del canale, senza sforare i 5 hashtag."""
+        festa = dt.datetime(2027, 1, 1, 12, tzinfo=dt.timezone.utc)
+        for lingua in ("en", "it", "es", "hi"):
+            frase, tag = t.evento("Titolo", lingua, festa)
+            self.assertTrue(frase.startswith("🎆") and len(tag) == 2, lingua)
+            self.assertEqual(t.evento("Titolo", lingua, dt.datetime(2027, 1, 10, tzinfo=dt.timezone.utc)), ("", []))
+            with mock.patch.object(t, "evento", return_value=(frase, tag)):
+                for s in ("youtube", "tiktok", "instagram"):
+                    _, testo = t.per_piattaforma(s, "5 Biggest Black Holes", DESC, TAGS, CRED, lingua)
+                    self.assertIn(frase, testo)
+                    self.assertIn(tag[0], testo)
+                    self.assertLessEqual(testo.count("#"), 5)
+                    self.assertIn("#planetoffscale", testo)
+                _, lungo = t.per_piattaforma("instagram", "X", "d" * 1750, TAGS, CRED, lingua, vede="v" * 300)
+                self.assertTrue(lungo.endswith("#planetoffscale"))  # crediti e hashtag mai tagliati per la frase
+        fine = dt.datetime(2027, 1, 4, 3, tzinfo=dt.timezone.utc)  # a New York e' ancora il 3, a Roma il 4
+        self.assertTrue(t.evento("Titolo", "en", fine)[0])
+        self.assertEqual(t.evento("Titolo", "it", fine), ("", []))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,38 @@
+{
+ "_come": "Eventi del calendario nei post (src/testi_post.py evento): dal/al compresi, nell'ora locale del canale (pubblica.orari.tz). Nei giorni dell'evento ogni post ha una frase legata allo spazio (scelta fissa per titolo) e gli hashtag dell'evento al posto di altrettanti hashtag del soggetto: il totale non cambia. Fuori da quei giorni torna tutto normale da solo.",
+ "eventi": [
+  {
+   "nome": "Capodanno 2027",
+   "dal": "2026-12-31",
+   "al": "2027-01-03",
+   "hashtag": {
+    "en": ["#newyear2027", "#happynewyear"],
+    "it": ["#capodanno2027", "#buonanno"],
+    "es": ["#añonuevo2027", "#felizañonuevo"],
+    "hi": ["#newyear2027", "#नयासाल"]
+   },
+   "frasi": {
+    "en": [
+     "🎆 Happy New Year! 2027 = one more lap around the Sun: 584 million miles, and you're already on board.",
+     "🎆 Happy 2027! Right now you're riding Earth around the Sun at about 67,000 mph. Best New Year's trip ever.",
+     "🎆 Happy New Year! Early January is when Earth gets closest to the Sun: about 91 million miles away."
+    ],
+    "it": [
+     "🎆 Buon anno! 2027 = un altro giro intorno al Sole: 940 milioni di km, e sei già a bordo.",
+     "🎆 Buon 2027! In questo momento viaggi con la Terra intorno al Sole a circa 107.000 km/h. Altro che viaggio di Capodanno.",
+     "🎆 Buon anno! A inizio gennaio la Terra è nel punto più vicino al Sole: circa 147 milioni di km."
+    ],
+    "es": [
+     "🎆 ¡Feliz año! 2027 = otra vuelta alrededor del Sol: 940 millones de km, y ya vas a bordo.",
+     "🎆 ¡Feliz 2027! Ahora mismo viajas con la Tierra alrededor del Sol a unos 107.000 km/h. El mejor viaje de Año Nuevo.",
+     "🎆 ¡Feliz año! A principios de enero la Tierra está en su punto más cercano al Sol: unos 147 millones de km."
+    ],
+    "hi": [
+     "🎆 नया साल मुबारक! 2027 = सूरज का एक और चक्कर: 94 करोड़ किलोमीटर, और आप पहले से सवार हैं।",
+     "🎆 2027 मुबारक! इस वक्त आप पृथ्वी के साथ सूरज के चारों ओर करीब 1,07,000 किमी/घंटा की रफ्तार से घूम रहे हैं।",
+     "🎆 नया साल मुबारक! जनवरी की शुरुआत में पृथ्वी सूरज के सबसे करीब होती है: करीब 14.7 करोड़ किलोमीटर।"
+    ]
+   }
+  }
+ ]
+}
