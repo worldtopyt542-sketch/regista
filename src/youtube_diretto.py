@@ -64,6 +64,14 @@ def carica(percorso, titolo, descrizione, tags, lingua, privacy="public"):
     return video["id"]
 
 
+def nome_canale(token):
+    """Il canale YouTube di quel login: con piu' canali sullo stesso Google e' facile scegliere quello sbagliato."""
+    r = requests.get("https://www.googleapis.com/youtube/v3/channels", timeout=60, params={"part": "snippet", "mine": "true"},
+                     headers={"Authorization": "Bearer " + token})
+    voci = r.json().get("items") or [] if r.status_code < 300 else []
+    return voci[0]["snippet"]["title"] if voci else ""
+
+
 def autorizza(client_json, porta=8765, stampa=True):
     """Da lanciare sul PC, una volta per canale: apre il login Google e stampa il refresh token da mettere nei secret."""
     import http.server, urllib.parse, webbrowser
@@ -84,7 +92,7 @@ def autorizza(client_json, porta=8765, stampa=True):
         def log_message(self, *a):
             pass
 
-    print("Scegli il canale YouTube giusto (EN, IT o ES) nella pagina che si apre:\n" + url)
+    print("Scegli il canale YouTube giusto (EN, IT, ES o HI) nella pagina che si apre:\n" + url)
     webbrowser.open(url)
     srv = http.server.HTTPServer(("localhost", porta), H)
     while "code" not in codice and "error" not in codice:
@@ -99,7 +107,8 @@ def autorizza(client_json, porta=8765, stampa=True):
     if stampa:  # collega.py passa stampa=False: i valori vanno solo nei secret, mai a schermo
         print("\nRefresh token (mettilo nel secret YT_REFRESH_TOKEN_<LINGUA> su GitHub):\n" + r["refresh_token"])
         print(f"\nYT_CLIENT_ID = {c['client_id']}\nYT_CLIENT_SECRET = {c['client_secret']}")
-    return {"YT_CLIENT_ID": c["client_id"], "YT_CLIENT_SECRET": c["client_secret"], "refresh": r["refresh_token"]}
+    return {"YT_CLIENT_ID": c["client_id"], "YT_CLIENT_SECRET": c["client_secret"], "refresh": r["refresh_token"],
+            "canale": nome_canale(r.get("access_token", ""))}
 
 
 if __name__ == "__main__":

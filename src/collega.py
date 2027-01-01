@@ -38,6 +38,9 @@ def collega(social, lingua, argomenti):
         if not argomenti:
             sys.exit("Serve il JSON del client OAuth Google: python src/collega.py youtube it client.json")
         r = youtube_diretto.autorizza(argomenti[0], stampa=False)
+        canale = r.get("canale") or "nome non letto: YouTube Data API v3 e' attiva nel progetto Google?"
+        if input(f"   Canale scelto: {canale}. E' quello {lingua.upper()}? [s/N] ").strip().lower() not in ("s", "si", "sì"):
+            sys.exit("Niente salvato: rilancia il comando e scegli il canale giusto.")
         metti_secret("YT_CLIENT_ID", r["YT_CLIENT_ID"])
         metti_secret("YT_CLIENT_SECRET", r["YT_CLIENT_SECRET"])
         metti_secret(f"YT_REFRESH_TOKEN_{suf}", r["refresh"])
